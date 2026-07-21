@@ -1,0 +1,36 @@
+dependencies {
+    compileOnly project(':api')
+    compileOnly 'com.google.code.gson:gson:2.13.1'
+    compileOnly 'org.mongodb:mongodb-driver-sync:5.7.0'
+
+    testImplementation project(':api')
+    testImplementation 'com.google.code.gson:gson:2.13.1'
+    testImplementation 'org.mongodb:mongodb-driver-sync:5.7.0'
+    testImplementation 'org.xerial:sqlite-jdbc:3.50.3.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:6.1.0'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:6.1.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.23.0'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+base {
+    archivesName = "${rootProject.name}-common"
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+
+            pom {
+                name = project.name
+                description = "MCBelith MCPass Common"
+            }
+        }
+    }
+}

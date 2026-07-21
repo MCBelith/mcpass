@@ -1,0 +1,132 @@
+# Environment Variables
+
+[← Back to README](../README.md)
+
+MCPass is configured at runtime through the server's `config.yml`, not through
+environment variables. Environment variables come into play only when
+**building/publishing** the library modules to GitHub Packages and when
+**consuming** those packages (and MCIdentity's) from another project.
+
+> All example values below are placeholders. Replace them with your own
+> credentials and never commit real tokens.
+
+**Contents**
+
+1. [Publishing to GitHub Packages](#1-publishing-to-github-packages)
+2. [Consuming the published packages](#2-consuming-the-published-packages)
+3. [Runtime configuration](#3-runtime-configuration)
+
+---
+
+## 1. Publishing to GitHub Packages
+
+The `api`, `common`, and `bukkit` modules publish to the GitHub Packages Maven
+registry for `MCBelith/mcpass`. The Gradle publishing block reads two
+environment variables:
+
+| Variable | Required | Description |
+|---|---|---|
+| `GITHUB_ACTOR` | yes | The GitHub username (or CI actor) performing the publish. |
+| `GITHUB_TOKEN` | yes | A token with the `write:packages` scope. In GitHub Actions the automatically provided `GITHUB_TOKEN` is used. |
+
+```bash
+export GITHUB_ACTOR=your_github_username
+export GITHUB_TOKEN=your_github_token
+
+./gradlew publish
+```
+
+---
+
+## 2. Consuming the published packages
+
+GitHub Packages **always requires authentication**, even to read. Because MCPass
+compiles against MCIdentity, a build needs read access to **both** package
+registries. Provide a GitHub username and a Personal Access Token (classic) with
+the `read:packages` scope:
+
+| Variable | Required | Description |
+|---|---|---|
+| `GITHUB_ACTOR` | yes | The GitHub username reading the packages. |
+| `GITHUB_TOKEN` | yes | A Personal Access Token with the `read:packages` scope. |
+
+```bash
+export GITHUB_ACTOR=your_github_username
+export GITHUB_TOKEN=your_github_token
+```
+
+Gradle reads them for both registries:
+
+```groovy
+repositories {
+    maven {
+        url = "https://maven.pkg.github.com/MCBelith/mcpass"
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+    }
+    maven {
+        url = "https://maven.pkg.github.com/MCOriax/mcidentity"
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN")
+        }
+    }
+}
+```
+
+Alternatively, store them outside the project in
+`~/.gradle/gradle.properties` as `gpr.user` / `gpr.key`.
+
+---
+
+## 3. Runtime configuration
+
+The plugin has no runtime environment variables; a running server is configured
+entirely through `config.yml`:
+
+- **Enable flag** — `enable` (default `false`). The plugin generates no data
+  files and disables itself until this is set to `true`.
+- **Pass rules** — `pass.success_points` (default `100`): the points an ended
+  pass must reach to be labelled *Succeeded* rather than *Expired*.
+- **Storage backend** — `database.type` and its per backend connection section
+  (`sqlite`, `mysql`, `postgresql`, `mongodb`), or `central`.
+- **Central server** — when `database.type: central`, the `central_server`
+  section holds the deployment URL, bearer token, and timeout:
+
+  ```yaml
+  database:
+    type: central
+  central_server:
+    url: "https://server.com"
+    token: "your_server_api_token"
+    timeout_seconds: 10
+  ```
+
+- **Custom textures** — the `texture` section maps a pass id to a display item:
+
+  ```yaml
+  texture:
+    example_pass:
+      name: "season1"
+      custom_model_id: ""
+      head_custom_texture: ""
+  ```
+
+  Resolution order: a valid `custom_model_id` is applied as CustomModelData;
+  otherwise a `head_custom_texture` Base64 value is applied to a Player Head;
+  otherwise a plain Player Head is used.
+
+### Example MySQL configuration
+
+```yaml
+database:
+  type: mysql
+  mysql:
+    host: "db.internal"
+    port: 3306
+    database: "mcpass"
+    username: "your_mysql_user"
+    password: "your_mysql_password"
+```

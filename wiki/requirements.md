@@ -1,0 +1,93 @@
+# Requirements
+
+[← Back to README](../README.md)
+
+This document lists what **MCPass** needs to build and run (runtime
+requirements), what it is responsible for doing (functional requirements), and
+the qualities it must uphold (non functional requirements). See
+[System Architecture](system.md) for how these are implemented.
+
+**Contents**
+
+1. [Runtime requirements](#1-runtime-requirements)
+2. [Build requirements](#2-build-requirements)
+3. [Functional requirements](#3-functional-requirements)
+4. [Non functional requirements](#4-non-functional-requirements)
+5. [Out of scope](#5-out-of-scope)
+
+---
+
+## 1. Runtime requirements
+
+| Requirement | Detail |
+|---|---|
+| **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.1.x` API line. |
+| **Java** | **Java 25** or newer on the server. |
+| **MCIdentity** | Required. MCPass has a hard dependency on [MCIdentity](https://github.com/MCOriax/mcidentity) and refuses to load without it. |
+| **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |
+| **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client are downloaded at runtime via the plugin's `libraries` section, so no backend needs manual downloads. |
+
+This repository is a plugin extension for those servers — it is not a standalone
+application.
+
+---
+
+## 2. Build requirements
+
+| Requirement | Detail |
+|---|---|
+| **Gradle** | Use the bundled Gradle wrapper (`./gradlew`); it provisions its own **JDK 25** toolchain, so no system JDK 25 is required to build. |
+| **Multi project build** | The build is a Gradle multi project defined in `settings.gradle`; modules are `api`, `common`, `bukkit`, and the four `platforms:*` entry points. |
+| **MCIdentity packages** | The `bukkit` module compiles against MCIdentity's `api`, `common`, and `bukkit` artifacts, published to GitHub Packages. Reading them requires a GitHub token with the `read:packages` scope (see [Environment Variables](environment.md)). |
+| **Publishing (optional)** | The `api`, `common`, and `bukkit` library modules publish to GitHub Packages, which reads the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables. |
+
+---
+
+## 3. Functional requirements
+
+- **Pass system.** Players own passes (season/event/membership codes). Each pass
+  tracks its points and an optional expiry.
+- **One active pass.** A player may own many passes at once, but only one is
+  active; activating a pass deactivates the others.
+- **Player Head activation.** Passes are activated with a specific in-game item —
+  a Player Head tagged with the pass it activates.
+- **Identity binding.** All pass progress is keyed by the player's active
+  `identity_uuid` (fetched via `MCIdentityProvider`), never the base player UUID.
+- **Multi-tier menus.** An Active Pass menu (points, progress, remaining time),
+  an Available Passes menu (owned but inactive), and an Ended Passes menu
+  (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
+- **Custom textures.** Pass display items support custom textures from
+  `config.yml` (custom model data or Base64 head texture), falling back to a
+  plain Player Head.
+- **Selectable storage.** Pass data lives in SQLite (default), MySQL,
+  PostgreSQL, MongoDB, or the MCPass central server, all behind one `IMCPassDB`
+  contract.
+
+---
+
+## 4. Non functional requirements
+
+- **Multi platform.** One codebase runs on SpigotMC, PaperMC, and Folia,
+  including native compatibility with Folia's regionized scheduler.
+- **Performance.** Every storage operation runs asynchronously off the main game
+  thread and is combined with RAM caching of the active pass, keeping high
+  population servers lag free.
+- **Resilience.** Reads that fail resolve to safe fallbacks (empty results or
+  `false`) and are logged, so a storage hiccup never crashes gameplay; schema
+  initialization retries automatically.
+- **Security.** Administrative commands are permission gated, pass codes are
+  interpolated only as bound statement parameters, and central server calls
+  carry a bearer token over a pooled HTTP client that never follows redirects.
+- **Portability.** The SQLite schema matches the central server's, so a database
+  file can move between a game server and a central deployment.
+
+---
+
+## 5. Out of scope
+
+- MCPass does not manage identities; that is MCIdentity's job. MCPass only reads
+  the active identity UUID and binds pass data to it.
+- MCPass does not host the shared database itself; the MCPass central server owns
+  that when the `central` backend is used.
+- Reward delivery for completing a pass is left to server operators/other
+  plugins; MCPass tracks points, activation, and expiry.
