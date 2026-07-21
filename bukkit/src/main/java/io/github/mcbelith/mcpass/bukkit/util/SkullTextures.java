@@ -9,6 +9,7 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,6 +58,36 @@ public final class SkullTextures {
         if (profile != null) {
             target.setOwnerProfile(profile);
         }
+    }
+
+    /**
+     * Reads the custom head texture of a skull as the Base64 profile-property
+     * value MCPass stores, so an operator can set a pass's head from any player
+     * head they hold in-game instead of pasting a Base64 string.
+     *
+     * <p>The skull's owner profile is read through the platform-agnostic
+     * {@code org.bukkit.profile} API; its skin URL is wrapped back into the
+     * {@code {"textures":{"SKIN":{"url":"..."}}}} document and Base64-encoded, so
+     * the value round-trips through {@link #apply(SkullMeta, String)}.</p>
+     *
+     * @param meta the skull meta to read
+     * @return the Base64 texture value, or empty when the head carries no custom
+     *         skin
+     */
+    public static Optional<String> textureFromSkull(SkullMeta meta) {
+        if (meta == null) {
+            return Optional.empty();
+        }
+        PlayerProfile profile = meta.getOwnerProfile();
+        if (profile == null) {
+            return Optional.empty();
+        }
+        URL skin = profile.getTextures().getSkin();
+        if (skin == null) {
+            return Optional.empty();
+        }
+        String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + skin + "\"}}}";
+        return Optional.of(Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8)));
     }
 
     /**

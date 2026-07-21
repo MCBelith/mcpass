@@ -3,16 +3,19 @@ package io.github.mcbelith.mcpass.bukkit.gui;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.InventorySerialization;
+import io.github.mcbelith.mcpass.bukkit.util.SkullTextures;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Builds and drives the two-tier in-game pass editor.
@@ -22,11 +25,15 @@ import java.util.Locale;
  *
  * <p><strong>Item editor.</strong> A six-row menu whose top five rows (slots
  * 0–44) are a freely editable canvas and whose bottom row is a control bar
- * (Previous, page indicator, Save, Next) padded with tooltip-less black stained
- * glass filler. An operator lays items out in any slot; Save serializes the
- * canvas to Base64 — preserving each item's exact slot — writes it to the
- * {@code mcpass_items} page, and immediately re-opens the same page so the
- * on-screen state always matches what was stored.</p>
+ * padded with tooltip-less black stained glass filler. The bar carries Save and
+ * a page indicator, plus the centered controls: Previous Page (slot 48), Set
+ * Custom Head (slot 49), and Next Page (slot 50). The two page arrows appear
+ * only when there is a page to turn to. An operator lays items out in any slot;
+ * Save serializes the canvas to Base64 — preserving each item's exact slot —
+ * writes it to the {@code mcpass_items} page, and immediately re-opens the same
+ * page so the on-screen state always matches what was stored. Set Custom Head
+ * copies the texture of a player head the operator is holding onto the pass, so
+ * a pass head can be set entirely in-game.</p>
  */
 public final class PassEditorService {
 
@@ -52,9 +59,9 @@ public final class PassEditorService {
     private static final int CONTROL_BASE = CONTENT_SLOTS;
 
     /**
-     * Control bar slot of the Previous button.
+     * Control bar slot of the Save button.
      */
-    public static final int PREV_SLOT = CONTROL_BASE;
+    public static final int SAVE_SLOT = CONTROL_BASE + 1;
 
     /**
      * Control bar slot of the page indicator.
@@ -62,14 +69,21 @@ public final class PassEditorService {
     public static final int PAGE_INFO_SLOT = CONTROL_BASE + 2;
 
     /**
-     * Control bar slot of the Save button.
+     * Control bar slot of the Previous Page button (id 48), shown only when a
+     * previous page exists.
      */
-    public static final int SAVE_SLOT = CONTROL_BASE + 4;
+    public static final int PREV_SLOT = CONTROL_BASE + 3;
 
     /**
-     * Control bar slot of the Next button.
+     * Control bar slot of the Set Custom Head button (id 49).
      */
-    public static final int NEXT_SLOT = SIZE - 1;
+    public static final int HEAD_SLOT = CONTROL_BASE + 4;
+
+    /**
+     * Control bar slot of the Next Page button (id 50), shown only when a
+     * further page exists.
+     */
+    public static final int NEXT_SLOT = CONTROL_BASE + 5;
 
     /**
      * Content slots on a selection page (the top five rows).
@@ -141,16 +155,18 @@ public final class PassEditorService {
             }
         }
 
-        // Control bar: page navigation, the rest filler.
+        // Control bar: centered page navigation, the rest filler. The Previous
+        // (id 48) and Next (id 50) arrows appear only when there is a page to
+        // turn to.
         for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
             inventory.setItem(slot, GuiItems.filler());
         }
+        inventory.setItem(PAGE_INFO_SLOT, GuiItems.button(Material.PAPER,
+            "§fPage §b" + (page + 1) + " §7/ §b" + pageCount, List.of()));
         if (page > 0) {
             inventory.setItem(PREV_SLOT, GuiItems.button(Material.ARROW, "§aPrevious Page",
                 List.of("§7Go to page " + page)));
         }
-        inventory.setItem(SAVE_SLOT, GuiItems.button(Material.PAPER,
-            "§fPage §b" + (page + 1) + " §7/ §b" + pageCount, List.of()));
         if (page < pageCount - 1) {
             inventory.setItem(NEXT_SLOT, GuiItems.button(Material.ARROW, "§aNext Page",
                 List.of("§7Go to page " + (page + 2))));
@@ -200,14 +216,22 @@ public final class PassEditorService {
 
     /**
      * Opens the editor for a pass, creating its definition first when it does not
-     * exist yet, so an operator can define a brand-new pass by name.
+     * exist yet, so an operator can define a brand-new pass by name. Creating a
+     * new pass id requires the caller to hold the create permission; editing an
+     * existing pass does not.
      * @param player The viewer.
      * @param passId The pass id, opened at page one.
+     * @param canCreate Whether the caller may create a pass id that does not
+     *                  exist yet.
      */
-    public void openOrCreate(Player player, String passId) {
+    public void openOrCreate(Player player, String passId, boolean canCreate) {
         String id = passId.toLowerCase(Locale.ROOT);
         provider.getPassDefinition(id).thenAccept(existing -> {
             if (existing.isEmpty()) {
+                if (!canCreate) {
+                    message(player, "§cYou do not have permission to create the pass §f" + id + "§c.");
+                    return;
+                }
                 provider.savePassDefinition(id, "").thenRun(() -> {
                     heads.put(id, "");
                     openEditor(player, id, 1);
@@ -263,7 +287,11 @@ public final class PassEditorService {
      * @param items The stored item layout for the page.
      */
     private void buildAndOpenEditor(Player player, String passId, int page, int pageCount, ItemStack[] items) {
-        PassEditorHolder holder = new PassEditorHolder(passId, page);
+        // A page can be turned to when it is an already-saved further page, or a
+        // new page justified by the current page holding at least one item — so
+        // the Next arrow only appears when there is somewhere to go.
+        boolean hasNext = page < pageCount || pageHasContent(items);
+        PassEditorHolder holder = new PassEditorHolder(passId, page, hasNext);
         String title = "§8Editing §7" + capitalize(passId) + " §8(" + page + ")";
         Inventory inventory = Bukkit.createInventory(holder, SIZE, title);
         holder.setInventory(inventory);
@@ -278,22 +306,43 @@ public final class PassEditorService {
             inventory.setItem(slot, stored != null ? stored : GuiItems.filler());
         }
 
-        // Control bar.
+        // Control bar: Save and the page indicator, then the centered Previous
+        // (48) / Set Custom Head (49) / Next (50) controls. Page arrows appear
+        // only when there is a page to turn to.
         for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
             inventory.setItem(slot, GuiItems.filler());
         }
+        inventory.setItem(SAVE_SLOT, GuiItems.button(Material.EMERALD_BLOCK, "§aSave",
+            List.of("§7Save this page's items", "§7and re-open the editor")));
+        inventory.setItem(PAGE_INFO_SLOT, GuiItems.button(Material.PAPER,
+            "§fPage §b" + page, List.of("§7Saved pages: §f" + pageCount)));
         if (page > 1) {
             inventory.setItem(PREV_SLOT, GuiItems.button(Material.ARROW, "§aPrevious Page",
                 List.of("§7Edit page " + (page - 1))));
         }
-        inventory.setItem(PAGE_INFO_SLOT, GuiItems.button(Material.PAPER,
-            "§fPage §b" + page, List.of("§7Saved pages: §f" + pageCount)));
-        inventory.setItem(SAVE_SLOT, GuiItems.button(Material.EMERALD_BLOCK, "§aSave",
-            List.of("§7Save this page's items", "§7and re-open the editor")));
-        inventory.setItem(NEXT_SLOT, GuiItems.button(Material.ARROW, "§aNext Page",
-            List.of("§7Edit page " + (page + 1), "§8A new page is created when saved")));
+        inventory.setItem(HEAD_SLOT, GuiItems.button(Material.PLAYER_HEAD, "§bSet Custom Head",
+            List.of("§7Hold a player head and click", "§7to use its texture as this",
+                "§7pass's head in the menus")));
+        if (hasNext) {
+            inventory.setItem(NEXT_SLOT, GuiItems.button(Material.ARROW, "§aNext Page",
+                List.of("§7Edit page " + (page + 1), "§8A new page is created when saved")));
+        }
 
         player.openInventory(inventory);
+    }
+
+    /**
+     * Reports whether a stored page layout holds at least one item.
+     * @param items The deserialized page layout.
+     * @return true when any slot holds an item.
+     */
+    private static boolean pageHasContent(ItemStack[] items) {
+        for (ItemStack item : items) {
+            if (item != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -345,13 +394,48 @@ public final class PassEditorService {
         if (rawSlot == SAVE_SLOT) {
             return EditorAction.SAVE;
         }
+        if (rawSlot == HEAD_SLOT) {
+            return EditorAction.SET_HEAD;
+        }
         if (rawSlot == PREV_SLOT && holder.getPage() > 1) {
             return EditorAction.PREVIOUS;
         }
-        if (rawSlot == NEXT_SLOT) {
+        if (rawSlot == NEXT_SLOT && holder.hasNext()) {
             return EditorAction.NEXT;
         }
         return EditorAction.NONE;
+    }
+
+    /**
+     * Sets a pass's head texture from a player head the operator is holding,
+     * reading the head's own texture rather than a pasted Base64 string, then
+     * re-opens the same editor page so the menus reflect the new head.
+     * @param player The operator.
+     * @param holder The editor holder identifying the pass and page.
+     * @param cursor The item on the operator's cursor when Set Custom Head was
+     *               clicked.
+     */
+    public void setHeadFromItem(Player player, PassEditorHolder holder, ItemStack cursor) {
+        if (cursor == null || cursor.getType() != Material.PLAYER_HEAD
+                || !(cursor.getItemMeta() instanceof SkullMeta skull)) {
+            message(player, "§cHold a player head, then click Set Custom Head.");
+            return;
+        }
+        Optional<String> texture = SkullTextures.textureFromSkull(skull);
+        if (texture.isEmpty()) {
+            message(player, "§cThat head has no custom texture to copy.");
+            return;
+        }
+        String passId = holder.getPassId();
+        int page = holder.getPage();
+        provider.savePassDefinition(passId, texture.get()).thenRun(() -> {
+            heads.put(passId, texture.get());
+            message(player, "§aSet the head for pass §f" + passId + " §afrom the held item.");
+            openEditor(player, passId, page);
+        }).exceptionally(ex -> {
+            message(player, "§cCould not save the pass head. Please try again.");
+            return null;
+        });
     }
 
     /**
@@ -374,6 +458,8 @@ public final class PassEditorService {
         NONE,
         /** Save the current page. */
         SAVE,
+        /** Set the pass's custom head from a held player head. */
+        SET_HEAD,
         /** Edit the previous page. */
         PREVIOUS,
         /** Edit the next page. */

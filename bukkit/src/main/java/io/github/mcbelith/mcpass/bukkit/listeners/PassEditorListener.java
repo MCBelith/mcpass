@@ -102,6 +102,7 @@ public class PassEditorListener implements Listener {
             }
             switch (editorService.editorActionAt(holder, rawSlot)) {
                 case SAVE -> editorService.save(player, holder, event.getView().getTopInventory());
+                case SET_HEAD -> editorService.setHeadFromItem(player, holder, event.getCursor());
                 case PREVIOUS -> editorService.openEditor(player, holder.getPassId(), holder.getPage() - 1);
                 case NEXT -> editorService.openEditor(player, holder.getPassId(), holder.getPage() + 1);
                 case NONE -> {

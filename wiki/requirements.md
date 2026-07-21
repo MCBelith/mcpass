@@ -58,7 +58,10 @@ application.
   (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
 - **In-game editor.** Operators (`mcpass.editor`, op by default) design a pass's
   item layout across multiple pages and set its head texture from an in-game GUI,
-  persisted to the database. Item slots are preserved for custom layouts.
+  persisted to the database. Item slots are preserved for custom layouts. Page
+  arrows (slots 48 and 50) appear only when there is a page to turn to, and the
+  Set Custom Head button (slot 49) copies a held player head onto the pass.
+  Creating a new pass id is gated behind its own `mcpass.create` permission.
 - **Database-backed definitions.** Pass definitions (head texture) and their
   item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
   A pass without a texture falls back to a plain Player Head.

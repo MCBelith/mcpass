@@ -25,6 +25,12 @@ public class PassEditorHolder implements InventoryHolder {
     private final int page;
 
     /**
+     * Whether a further page exists to navigate to, so the click handler only
+     * turns to the next page when the Next button was actually shown.
+     */
+    private final boolean hasNext;
+
+    /**
      * The built inventory, assigned once populated.
      */
     private Inventory inventory;
@@ -33,10 +39,12 @@ public class PassEditorHolder implements InventoryHolder {
      * Creates a holder for one editor page.
      * @param passId The pass id being edited.
      * @param page The one-based page index.
+     * @param hasNext Whether a further page is available from this one.
      */
-    public PassEditorHolder(String passId, int page) {
+    public PassEditorHolder(String passId, int page, boolean hasNext) {
         this.passId = passId;
         this.page = page;
+        this.hasNext = hasNext;
     }
 
     /**
@@ -53,6 +61,14 @@ public class PassEditorHolder implements InventoryHolder {
      */
     public int getPage() {
         return page;
+    }
+
+    /**
+     * Reports whether a further page is available from this one.
+     * @return true when a Next button was shown for this page.
+     */
+    public boolean hasNext() {
+        return hasNext;
     }
 
     /**
