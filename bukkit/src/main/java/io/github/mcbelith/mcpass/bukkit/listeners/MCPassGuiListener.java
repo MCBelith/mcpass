@@ -13,9 +13,9 @@ import org.bukkit.inventory.InventoryHolder;
  * Handles clicks inside the pass menus.
  *
  * <p>The menus are read-only, so every click and drag is cancelled to keep items
- * from being taken. Clicks on the reserved bottom navigation row turn the page
- * by rebuilding it from the snapshot the {@link PassGuiHolder} carries — no extra
- * database query.</p>
+ * from being taken. Clicks on the control row turn the page by rebuilding it from
+ * the snapshot the {@link PassGuiHolder} carries, or open the Unavailable menu —
+ * no other slot does anything, since passes are activated only by their item.</p>
  */
 public class MCPassGuiListener implements Listener {
 
@@ -51,14 +51,16 @@ public class MCPassGuiListener implements Listener {
             return;
         }
 
-        PassGuiService.Nav nav = guiService.navAt(passHolder, event.getRawSlot());
-        switch (nav) {
+        switch (guiService.actionAt(passHolder, event.getRawSlot())) {
             case PREVIOUS -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getPage() - 1);
+                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getActivePass(),
+                passHolder.getPage() - 1);
             case NEXT -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getPage() + 1);
+                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getActivePass(),
+                passHolder.getPage() + 1);
+            case OPEN_UNAVAILABLE -> guiService.openUnavailableFor(player, passHolder.getIdentityUuid());
             case NONE -> {
-                // A content or filler slot: nothing to do beyond the cancel above.
+                // A content, filler, or active-pass slot: nothing to do beyond the cancel.
             }
         }
     }

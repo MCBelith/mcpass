@@ -7,6 +7,7 @@ import io.github.mcbelith.mcpass.bukkit.util.SkullTextures;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -62,11 +63,6 @@ public final class PassEditorService {
      * Control bar slot of the Save button.
      */
     public static final int SAVE_SLOT = CONTROL_BASE + 1;
-
-    /**
-     * Control bar slot of the page indicator.
-     */
-    public static final int PAGE_INFO_SLOT = CONTROL_BASE + 2;
 
     /**
      * Control bar slot of the Previous Page button (id 48), shown only when a
@@ -139,7 +135,7 @@ public final class PassEditorService {
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
         PassSelectionHolder holder = new PassSelectionHolder(ids, page);
-        String title = "§8Pass Editor" + (pageCount > 1 ? " §7(" + (page + 1) + "/" + pageCount + ")" : "");
+        String title = "§8Pass Editor - Page " + (page + 1);
         Inventory inventory = Bukkit.createInventory(holder, SIZE, title);
         holder.setInventory(inventory);
 
@@ -155,14 +151,11 @@ public final class PassEditorService {
             }
         }
 
-        // Control bar: centered page navigation, the rest filler. The Previous
-        // (id 48) and Next (id 50) arrows appear only when there is a page to
-        // turn to.
+        // Control bar: the Previous (id 48) and Next (id 50) arrows, shown only
+        // when there is a page to turn to. The page number is in the title.
         for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
             inventory.setItem(slot, GuiItems.filler());
         }
-        inventory.setItem(PAGE_INFO_SLOT, GuiItems.button(Material.PAPER,
-            "§fPage §b" + (page + 1) + " §7/ §b" + pageCount, List.of()));
         if (page > 0) {
             inventory.setItem(PREV_SLOT, GuiItems.button(Material.ARROW, "§aPrevious Page",
                 List.of("§7Go to page " + page)));
@@ -243,6 +236,34 @@ public final class PassEditorService {
     }
 
     /**
+     * Creates a new pass definition from a pass id and an optional Base64 head
+     * texture. A blank texture leaves the pass with the default plain Player
+     * Head. Reports back to the sender (player or console) and refuses to
+     * overwrite a pass that already exists.
+     * @param sender The command sender to report to.
+     * @param passId The pass id to create.
+     * @param headTexture The Base64 head texture, or blank for the default head.
+     */
+    public void createPass(CommandSender sender, String passId, String headTexture) {
+        String id = passId.toLowerCase(Locale.ROOT);
+        String texture = headTexture == null ? "" : headTexture;
+        provider.getPassDefinition(id).thenAccept(existing -> {
+            if (existing.isPresent()) {
+                sendMessage(sender, "§cPass §f" + id + " §calready exists.");
+                return;
+            }
+            provider.savePassDefinition(id, texture).thenRun(() -> {
+                heads.put(id, texture);
+                sendMessage(sender, "§aCreated pass §f" + id
+                    + (texture.isBlank() ? " §awith the default head." : " §awith a custom head."));
+            }).exceptionally(ex -> {
+                sendMessage(sender, "§cCould not create the pass. Please try again.");
+                return null;
+            });
+        });
+    }
+
+    /**
      * Sets a pass's head texture and refreshes the cache so menus reflect it.
      * @param player The operator.
      * @param passId The pass id.
@@ -292,7 +313,7 @@ public final class PassEditorService {
         // the Next arrow only appears when there is somewhere to go.
         boolean hasNext = page < pageCount || pageHasContent(items);
         PassEditorHolder holder = new PassEditorHolder(passId, page, hasNext);
-        String title = "§8Editing §7" + capitalize(passId) + " §8(" + page + ")";
+        String title = "§8Pass " + capitalize(passId) + " Editor - Page " + page;
         Inventory inventory = Bukkit.createInventory(holder, SIZE, title);
         holder.setInventory(inventory);
 
@@ -306,16 +327,14 @@ public final class PassEditorService {
             inventory.setItem(slot, stored != null ? stored : GuiItems.filler());
         }
 
-        // Control bar: Save and the page indicator, then the centered Previous
-        // (48) / Set Custom Head (49) / Next (50) controls. Page arrows appear
-        // only when there is a page to turn to.
+        // Control bar: Save at slot 46, then the centered Previous (48) / Set
+        // Custom Head (49) / Next (50) controls. Page arrows appear only when
+        // there is a page to turn to; the page number is in the title.
         for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
             inventory.setItem(slot, GuiItems.filler());
         }
         inventory.setItem(SAVE_SLOT, GuiItems.button(Material.EMERALD_BLOCK, "§aSave",
             List.of("§7Save this page's items", "§7and re-open the editor")));
-        inventory.setItem(PAGE_INFO_SLOT, GuiItems.button(Material.PAPER,
-            "§fPage §b" + page, List.of("§7Saved pages: §f" + pageCount)));
         if (page > 1) {
             inventory.setItem(PREV_SLOT, GuiItems.button(Material.ARROW, "§aPrevious Page",
                 List.of("§7Edit page " + (page - 1))));
@@ -478,6 +497,20 @@ public final class PassEditorService {
             return "";
         }
         return value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1);
+    }
+
+    /**
+     * Sends a message to a command sender, routing a player through their owning
+     * thread and a console sender directly.
+     * @param sender The recipient.
+     * @param text The message.
+     */
+    private void sendMessage(CommandSender sender, String text) {
+        if (sender instanceof Player player) {
+            message(player, text);
+        } else {
+            sender.sendMessage(text);
+        }
     }
 
     /**

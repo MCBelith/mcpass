@@ -2,7 +2,6 @@ package io.github.mcbelith.mcpass.bukkit.commands;
 
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
-import io.github.mcbelith.mcpass.bukkit.gui.PassGuiType;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
@@ -23,9 +22,12 @@ import java.util.function.Consumer;
  * <p>Subcommands:</p>
  * <ul>
  *   <li>{@code /mcpass help} — usage.</li>
+ *   <li>{@code /mcpass gui} — open the Available pass menu.</li>
  *   <li>{@code /mcpass list} — the passes owned by your active identity.</li>
  *   <li>{@code /mcpass active} — your active pass and its points.</li>
- *   <li>{@code /mcpass activate <passId>} — activate a pass for your active identity.</li>
+ *   <li>{@code /mcpass create <passId> [headTexture]} — create a pass definition;
+ *       the head texture is optional and defaults to a plain Player Head.
+ *       Requires {@code mcpass.create}.</li>
  *   <li>{@code /mcpass give <passId> [player]} — give a pass activation head
  *       (Player Head). Requires {@code mcpass.admin}.</li>
  *   <li>{@code /mcpass editor [passId]} — open the pass editor. Requires
@@ -34,7 +36,8 @@ import java.util.function.Consumer;
  * </ul>
  *
  * <p>Every pass operation is keyed by the sender's <em>active identity</em>,
- * resolved through MCIdentity — never the base player UUID.</p>
+ * resolved through MCIdentity — never the base player UUID. A pass is activated
+ * only by right-clicking its Player Head; there is no activate command.</p>
  */
 public class MCPassCommand implements CommandExecutor {
 
@@ -95,8 +98,8 @@ public class MCPassCommand implements CommandExecutor {
             case "give" -> handleGive(sender, args);
             case "list" -> handleList(sender);
             case "active" -> handleActive(sender);
-            case "activate" -> handleActivate(sender, args);
-            case "gui", "menu" -> handleGui(sender, args);
+            case "create" -> handleCreate(sender, args);
+            case "gui", "menu" -> handleGui(sender);
             case "editor" -> handleEditor(sender, args);
             case "texture" -> handleTexture(sender, args);
             default -> sendHelp(sender);
@@ -158,29 +161,16 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
-     * Opens a pass menu tier for the sender.
+     * Opens the Available pass menu for the sender. The Unavailable menu is
+     * reached from the button inside it, so the command takes no tier argument.
      * @param sender The command sender.
-     * @param args The command arguments; {@code args[1]} optionally selects the
-     *             tier (active, available, or ended).
      */
-    private void handleGui(CommandSender sender, String[] args) {
+    private void handleGui(CommandSender sender) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cOnly players can open the pass menu.");
             return;
         }
-        PassGuiType type = PassGuiType.ACTIVE;
-        if (args.length >= 2) {
-            switch (args[1].toLowerCase()) {
-                case "available" -> type = PassGuiType.AVAILABLE;
-                case "ended" -> type = PassGuiType.ENDED;
-                case "active" -> type = PassGuiType.ACTIVE;
-                default -> {
-                    player.sendMessage("§cUnknown menu: " + args[1] + " (active, available, ended)");
-                    return;
-                }
-            }
-        }
-        guiService.open(player, type);
+        guiService.open(player);
     }
 
     /**
@@ -246,7 +236,7 @@ public class MCPassCommand implements CommandExecutor {
             MCPassProvider.instance.getActivePass(identityUuid).thenAccept(optActive -> {
                 Player player = (Player) sender;
                 if (optActive.isEmpty()) {
-                    message(player, "§7You have no active pass. Activate one with a pass head or /mcpass activate.");
+                    message(player, "§7You have no active pass. Activate one with its pass head.");
                     return;
                 }
                 message(player, "§bActive pass: §f" + optActive.get().getMcpassId()
@@ -255,25 +245,28 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
-     * Activates a pass for the sender's active identity.
+     * Creates a pass definition from a pass id and an optional Base64 head
+     * texture. When no texture is given the pass uses the default — a plain
+     * Player Head. Requires the {@code mcpass.create} permission.
      * @param sender The command sender.
      * @param args The command arguments.
      */
-    private void handleActivate(CommandSender sender, String[] args) {
+    private void handleCreate(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(CREATE_PERMISSION)) {
+            sender.sendMessage("§cYou do not have permission to create a pass.");
+            return;
+        }
         if (args.length < 2) {
-            sender.sendMessage("§cUsage: /mcpass activate <passId>");
+            sender.sendMessage("§cUsage: /mcpass create <passId> [headTexture]");
+            return;
+        }
+        if (!MCPassProvider.hasDatabase()) {
+            sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
         String passId = args[1].toLowerCase();
-        withActiveIdentity(sender, identityUuid -> {
-            Player player = (Player) sender;
-            MCPassProvider.instance.setActivePass(identityUuid, passId)
-                .thenRun(() -> message(player, "§aActivated pass §f" + passId + "§a."))
-                .exceptionally(ex -> {
-                    message(player, "§cCould not activate that pass.");
-                    return null;
-                });
-        });
+        String headTexture = args.length >= 3 ? args[2] : "";
+        editorService.createPass(sender, passId, headTexture);
     }
 
     /**
@@ -320,10 +313,12 @@ public class MCPassCommand implements CommandExecutor {
      */
     private void sendHelp(CommandSender sender) {
         sender.sendMessage("§b/mcpass §7— MCPass commands:");
-        sender.sendMessage("§8- §f/mcpass gui [active|available|ended] §7— open the pass menu");
+        sender.sendMessage("§8- §f/mcpass gui §7— open the pass menu");
         sender.sendMessage("§8- §f/mcpass list §7— list your active identity's passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
-        sender.sendMessage("§8- §f/mcpass activate <passId> §7— activate a pass");
+        if (sender.hasPermission(CREATE_PERMISSION)) {
+            sender.sendMessage("§8- §f/mcpass create <passId> [headTexture] §7— create a pass (default head when omitted)");
+        }
         if (sender.hasPermission(EDITOR_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass editor [passId] §7— open the pass item editor");
             if (sender.hasPermission(CREATE_PERMISSION)) {

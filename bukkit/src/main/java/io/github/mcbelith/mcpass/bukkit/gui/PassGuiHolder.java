@@ -28,9 +28,15 @@ public class PassGuiHolder implements InventoryHolder {
     private final UUID identityUuid;
 
     /**
-     * The full, ordered snapshot of passes for this tier.
+     * The full, ordered snapshot of passes for this menu.
      */
     private final List<MCPass> passes;
+
+    /**
+     * The identity's active pass, shown in the control row of the Available
+     * menu; null when there is no active pass or on the Unavailable menu.
+     */
+    private final MCPass activePass;
 
     /**
      * The zero-based page index currently displayed.
@@ -44,15 +50,17 @@ public class PassGuiHolder implements InventoryHolder {
 
     /**
      * Creates a holder for one rendered page.
-     * @param type The tier.
+     * @param type The menu.
      * @param identityUuid The owning identity UUID.
-     * @param passes The full snapshot of passes for the tier.
+     * @param passes The full snapshot of passes for the menu.
+     * @param activePass The active pass shown in the control row, or null.
      * @param page The zero-based page index.
      */
-    public PassGuiHolder(PassGuiType type, UUID identityUuid, List<MCPass> passes, int page) {
+    public PassGuiHolder(PassGuiType type, UUID identityUuid, List<MCPass> passes, MCPass activePass, int page) {
         this.type = type;
         this.identityUuid = identityUuid;
         this.passes = passes;
+        this.activePass = activePass;
         this.page = page;
     }
 
@@ -73,11 +81,19 @@ public class PassGuiHolder implements InventoryHolder {
     }
 
     /**
-     * Gets the full snapshot of passes for this tier.
+     * Gets the full snapshot of passes for this menu.
      * @return The passes.
      */
     public List<MCPass> getPasses() {
         return passes;
+    }
+
+    /**
+     * Gets the active pass shown in the control row, if any.
+     * @return The active pass, or null.
+     */
+    public MCPass getActivePass() {
+        return activePass;
     }
 
     /**

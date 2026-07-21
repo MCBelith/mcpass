@@ -49,19 +49,26 @@ application.
   tracks its points and an optional expiry.
 - **One active pass.** A player may own many passes at once, but only one is
   active; activating a pass deactivates the others.
-- **Player Head activation.** Passes are activated with a specific in-game item —
-  a Player Head tagged with the pass it activates.
+- **Player Head activation.** Passes are activated *only* with a specific in-game
+  item — a Player Head tagged with the pass it activates. There is no activate
+  command.
 - **Identity binding.** All pass progress is keyed by the player's active
   `identity_uuid` (fetched via `MCIdentityProvider`), never the base player UUID.
-- **Multi-tier menus.** An Active Pass menu (points, progress, remaining time),
-  an Available Passes menu (owned but inactive), and an Ended Passes menu
-  (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
+- **Two player menus.** An Available Passes menu (owned but inactive) that also
+  shows the active pass in its control row (slot 49) and a button (slot 53) to
+  the Unavailable Passes menu, which lists ended passes labelled *Succeeded* or
+  *Expired*. Both paginate with Previous (slot 48) and Next (slot 50), and the
+  page number is shown in the inventory title (for example
+  `Available Passes - Page 1`).
 - **In-game editor.** Operators (`mcpass.editor`, op by default) design a pass's
   item layout across multiple pages and set its head texture from an in-game GUI,
   persisted to the database. Item slots are preserved for custom layouts. Page
   arrows (slots 48 and 50) appear only when there is a page to turn to, and the
-  Set Custom Head button (slot 49) copies a held player head onto the pass.
-  Creating a new pass id is gated behind its own `mcpass.create` permission.
+  Set Custom Head button (slot 49) copies a held player head onto the pass, and
+  the page number is shown in the inventory title rather than an item. Creating a
+  new pass id is gated behind its own `mcpass.create` permission, available both
+  as `/mcpass create <passId> [headTexture]` and by naming a new pass in the
+  editor.
 - **Database-backed definitions.** Pass definitions (head texture) and their
   item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
   A pass without a texture falls back to a plain Player Head.

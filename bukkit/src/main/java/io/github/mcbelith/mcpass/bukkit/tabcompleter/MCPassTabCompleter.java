@@ -12,9 +12,10 @@ import java.util.Locale;
 /**
  * Tab completion for {@code /mcpass}.
  *
- * <p>Completes the first-level subcommands, hiding the admin-only
- * {@code give} subcommand from senders without {@code mcpass.admin}, and offers
- * online player names for the target argument of {@code give}.</p>
+ * <p>Completes the first-level subcommands, hiding the permission-gated
+ * {@code create}, {@code editor}, {@code give}, and {@code texture} subcommands
+ * from senders without the matching permission, and offers online player names
+ * for the target argument of {@code give}.</p>
  */
 public class MCPassTabCompleter implements TabCompleter {
 
@@ -28,11 +29,19 @@ public class MCPassTabCompleter implements TabCompleter {
      */
     private static final String EDITOR_PERMISSION = "mcpass.editor";
 
+    /**
+     * Permission node guarding pass creation.
+     */
+    private static final String CREATE_PERMISSION = "mcpass.create";
+
     /** {@inheritDoc} */
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("help", "gui", "list", "active", "activate"));
+            List<String> subs = new ArrayList<>(List.of("help", "gui", "list", "active"));
+            if (sender.hasPermission(CREATE_PERMISSION)) {
+                subs.add("create");
+            }
             if (sender.hasPermission(EDITOR_PERMISSION)) {
                 subs.add("editor");
             }
@@ -41,11 +50,6 @@ public class MCPassTabCompleter implements TabCompleter {
                 subs.add("texture");
             }
             return filter(subs, args[0]);
-        }
-
-        // /mcpass gui [active|available|ended] — complete the tier name.
-        if (args.length == 2 && (args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("menu"))) {
-            return filter(new ArrayList<>(List.of("active", "available", "ended")), args[1]);
         }
 
         // /mcpass give <passId> [player] — complete online player names for the
