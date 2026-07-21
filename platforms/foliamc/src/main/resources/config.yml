@@ -1,0 +1,57 @@
+enable: false
+
+# --- Pass rules ---
+pass:
+  # Points an ended pass must reach to be labelled "Succeeded" (otherwise it is
+  # labelled "Expired" in the Ended Passes menu).
+  success_points: 100
+
+# --- Data storage ---
+# Pass data storage backend.
+# type: sqlite (default, zero configuration local file), mysql, postgresql,
+# mongodb, or central (the MCPass central REST server configured below).
+# Every pass row is keyed by the active identity UUID resolved through
+# MCIdentity, never a player's base UUID.
+database:
+  type: sqlite
+  sqlite:
+    # File name inside the plugin data folder
+    file: "mcpass.db"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "mcpass"
+    username: "root"
+    password: "password"
+  postgresql:
+    host: "localhost"
+    port: 5432
+    database: "mcpass"
+    username: "postgres"
+    password: "password"
+  mongodb:
+    uri: "mongodb://localhost:27017"
+    database: "mcpass"
+
+# Central server owning all pass data, used when database.type is "central".
+# Every game server on the network points at the same deployment.
+central_server:
+  # Base URL of the central server (no trailing slash)
+  url: "https://server.com"
+  # Bearer token matching the central server SERVER_API_TOKEN value
+  token: ""
+  # HTTP request timeout in seconds
+  timeout_seconds: 10
+
+# --- Custom pass textures ---
+# Each entry maps a pass id (the `name` field) to a display item shown in the
+# pass menus. Resolution order when rendering a pass:
+#   1. custom_model_id  — if set to a valid integer, applied as CustomModelData.
+#   2. head_custom_texture — otherwise, if set, applied as a Player Head texture
+#      (Base64 profile-property value).
+#   3. neither set — a plain Player Head is used.
+texture:
+  example_pass:
+    name: "season1"
+    custom_model_id: ""
+    head_custom_texture: ""
