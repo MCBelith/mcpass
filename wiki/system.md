@@ -187,7 +187,10 @@ The `bukkit` module holds everything that touches the server API:
   `PassGuiType`) with dynamic sizing, pagination and black-glass fillers; the
   database-backed head resolver (`PassHeadResolver`) that replaced the config
   texture section; and the two-tier item editor (`PassEditorService`,
-  `PassSelectionHolder`, `PassEditorHolder`, shared `GuiItems`).
+  `PassSelectionHolder`, `PassEditorHolder`, shared `GuiItems`). The editor
+  control bar centers the page arrows (slots 48 and 50, shown only when a page
+  exists to turn to) around a Set Custom Head button (slot 49) that copies a
+  held player head's texture onto the pass.
 - `bukkit/scheduler` — the `PlatformScheduler` abstraction and `Schedulers`
   registry that lets shared code schedule work without knowing the platform.
 - `bukkit/util` — the pass head item helper, the skull texture helper, and the

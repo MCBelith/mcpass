@@ -28,6 +28,9 @@ import java.util.function.Consumer;
  *   <li>{@code /mcpass activate <passId>} — activate a pass for your active identity.</li>
  *   <li>{@code /mcpass give <passId> [player]} — give a pass activation head
  *       (Player Head). Requires {@code mcpass.admin}.</li>
+ *   <li>{@code /mcpass editor [passId]} — open the pass editor. Requires
+ *       {@code mcpass.editor}; naming a pass that does not exist also requires
+ *       {@code mcpass.create}.</li>
  * </ul>
  *
  * <p>Every pass operation is keyed by the sender's <em>active identity</em>,
@@ -44,6 +47,14 @@ public class MCPassCommand implements CommandExecutor {
      * Permission node guarding the in-game pass editor (OP by default).
      */
     private static final String EDITOR_PERMISSION = "mcpass.editor";
+
+    /**
+     * Permission node guarding creation of a brand-new pass id through the
+     * editor (OP by default). Editing an existing pass needs only
+     * {@link #EDITOR_PERMISSION}; defining a pass that does not exist yet also
+     * needs this.
+     */
+    private static final String CREATE_PERMISSION = "mcpass.create";
 
     /**
      * The owning plugin.
@@ -114,7 +125,7 @@ public class MCPassCommand implements CommandExecutor {
             return;
         }
         if (args.length >= 2) {
-            editorService.openOrCreate(player, args[1].toLowerCase());
+            editorService.openOrCreate(player, args[1].toLowerCase(), sender.hasPermission(CREATE_PERMISSION));
         } else {
             editorService.openSelection(player);
         }
@@ -315,6 +326,9 @@ public class MCPassCommand implements CommandExecutor {
         sender.sendMessage("§8- §f/mcpass activate <passId> §7— activate a pass");
         if (sender.hasPermission(EDITOR_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass editor [passId] §7— open the pass item editor");
+            if (sender.hasPermission(CREATE_PERMISSION)) {
+                sender.sendMessage("§8  §7(naming a pass that does not exist creates it)");
+            }
         }
         if (sender.hasPermission(ADMIN_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass give <passId> [player] §7— give a pass activation head");
