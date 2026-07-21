@@ -104,19 +104,11 @@ entirely through `config.yml`:
     timeout_seconds: 10
   ```
 
-- **Custom textures** — the `texture` section maps a pass id to a display item:
-
-  ```yaml
-  texture:
-    example_pass:
-      name: "season1"
-      custom_model_id: ""
-      head_custom_texture: ""
-  ```
-
-  Resolution order: a valid `custom_model_id` is applied as CustomModelData;
-  otherwise a `head_custom_texture` Base64 value is applied to a Player Head;
-  otherwise a plain Player Head is used.
+- **Custom textures** — pass head textures are no longer configured in
+  `config.yml`. They live in the database (`mcpass_id.head_texture`) as a Base64
+  profile-property value and are set in-game with
+  `/mcpass texture <passId> <base64>`. A pass without a texture renders as a plain
+  Player Head. See [the editor guide](editor.md).
 
 ### Example MySQL configuration
 

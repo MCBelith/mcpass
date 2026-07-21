@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.commands;
 
+import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiType;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
@@ -40,6 +41,11 @@ public class MCPassCommand implements CommandExecutor {
     private static final String ADMIN_PERMISSION = "mcpass.admin";
 
     /**
+     * Permission node guarding the in-game pass editor (OP by default).
+     */
+    private static final String EDITOR_PERMISSION = "mcpass.editor";
+
+    /**
      * The owning plugin.
      */
     private final Plugin plugin;
@@ -50,13 +56,20 @@ public class MCPassCommand implements CommandExecutor {
     private final PassGuiService guiService;
 
     /**
+     * The service that builds and opens the pass editor menus.
+     */
+    private final PassEditorService editorService;
+
+    /**
      * Creates the executor.
      * @param plugin The owning plugin.
      * @param guiService The pass menu service.
+     * @param editorService The pass editor service.
      */
-    public MCPassCommand(Plugin plugin, PassGuiService guiService) {
+    public MCPassCommand(Plugin plugin, PassGuiService guiService, PassEditorService editorService) {
         this.plugin = plugin;
         this.guiService = guiService;
+        this.editorService = editorService;
     }
 
     /** {@inheritDoc} */
@@ -73,9 +86,64 @@ public class MCPassCommand implements CommandExecutor {
             case "active" -> handleActive(sender);
             case "activate" -> handleActivate(sender, args);
             case "gui", "menu" -> handleGui(sender, args);
+            case "editor" -> handleEditor(sender, args);
+            case "texture" -> handleTexture(sender, args);
             default -> sendHelp(sender);
         }
         return true;
+    }
+
+    /**
+     * Opens the pass editor for the sender. With no pass id it opens the
+     * selection menu; with a pass id it opens (creating if needed) that pass's
+     * item editor. Requires the {@code mcpass.editor} permission (OP by default).
+     * @param sender The command sender.
+     * @param args The command arguments; {@code args[1]} optionally names a pass.
+     */
+    private void handleEditor(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(EDITOR_PERMISSION)) {
+            sender.sendMessage("§cYou do not have permission to use the pass editor.");
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cOnly players can open the pass editor.");
+            return;
+        }
+        if (!MCPassProvider.hasDatabase()) {
+            sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
+            return;
+        }
+        if (args.length >= 2) {
+            editorService.openOrCreate(player, args[1].toLowerCase());
+        } else {
+            editorService.openSelection(player);
+        }
+    }
+
+    /**
+     * Sets the head texture of a pass definition to a Base64 profile value.
+     * Requires the {@code mcpass.admin} permission.
+     * @param sender The command sender.
+     * @param args The command arguments.
+     */
+    private void handleTexture(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(ADMIN_PERMISSION)) {
+            sender.sendMessage("§cYou do not have permission to use that.");
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cOnly players can use that.");
+            return;
+        }
+        if (args.length < 3) {
+            sender.sendMessage("§cUsage: /mcpass texture <passId> <base64>");
+            return;
+        }
+        if (!MCPassProvider.hasDatabase()) {
+            sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
+            return;
+        }
+        editorService.setTexture(player, args[1].toLowerCase(), args[2]);
     }
 
     /**
@@ -245,8 +313,12 @@ public class MCPassCommand implements CommandExecutor {
         sender.sendMessage("§8- §f/mcpass list §7— list your active identity's passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
         sender.sendMessage("§8- §f/mcpass activate <passId> §7— activate a pass");
+        if (sender.hasPermission(EDITOR_PERMISSION)) {
+            sender.sendMessage("§8- §f/mcpass editor [passId] §7— open the pass item editor");
+        }
         if (sender.hasPermission(ADMIN_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass give <passId> [player] §7— give a pass activation head");
+            sender.sendMessage("§8- §f/mcpass texture <passId> <base64> §7— set a pass head texture");
         }
     }
 }

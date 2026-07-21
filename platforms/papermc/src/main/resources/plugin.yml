@@ -17,5 +17,8 @@ libraries:
 
 permissions:
   mcpass.admin:
-    description: Allows administrative pass commands (mcpass give)
+    description: Allows administrative pass commands (mcpass give, mcpass texture)
+    default: op
+  mcpass.editor:
+    description: Allows opening the in-game pass item editor (mcpass editor)
     default: op

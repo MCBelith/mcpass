@@ -50,7 +50,8 @@ server.
 Pure Java contracts: interfaces and models only.
 
 - `api` — `PassProvider`, the service contract.
-- `api/model` — `MCPass`, the pass record.
+- `api/model` — `MCPass`, the owned pass record, and `MCPassDefinition`, the
+  global pass definition (head texture and editor items).
 - `api/db` — `IMCPassDB`, the persistence contract.
 
 ### `common` — [`common/`](../common/)
@@ -60,8 +61,8 @@ The cross platform data layer with selectable storage backends.
 - `common` — `MCPassProvider` (the `IMCPassDB` facade plus RAM active-pass cache
   sync) and `MCPassManager` (the `database.type` backend factory and cached
   active-pass state).
-- `common/model` — `SimpleMCPass`, the immutable pass value returned by every
-  backend.
+- `common/model` — `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable
+  pass and definition values returned by every backend.
 - `common/central` — `MCPassCentralServer`, the `IMCPassDB` implementation that
   calls the central REST server over a pooled `HttpClient`.
 - `common/db` — `AbstractSqlDB` (shared JDBC query logic) and the `SQLiteDB`,
@@ -100,8 +101,9 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
 - `SQLiteDB`, `MySQLDB`, and `PostgreSQLDB` share their query logic through
   `AbstractSqlDB` and differ only in schema DDL, insert-ignore, and the clamped
   point-add dialect.
-- `MongoDB` stores each pass as one document in the `mcpass` collection, keyed by
-  a unique `(identity_uuid, mcpass_id)` index.
+- `MongoDB` stores each pass as one document in the `mcpass_accounts` collection,
+  keyed by a unique `(identity_uuid, mcpass_id)` index, with pass definitions in
+  `mcpass_id` and editor item pages in `mcpass_items`.
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
   requests over one pooled HTTP client, carrying the bearer token from
   `central_server.token`.
@@ -115,13 +117,20 @@ transaction before activating the target.
 
 ## 5. Data model
 
-All backends persist the same `mcpass` table (or its document equivalent):
+### `mcpass_accounts` — pass ownership
+
+Ownership rows (formerly the `mcpass` table). Beyond the identity binding it now
+carries generalized account columns, so ownership can describe an identity, a
+world, a guild, or a clan while the plugin's own code path always writes
+`account_type = "identity"`.
 
 | Column | Type | Purpose |
 |---|---|---|
 | `id` | BIGINT AUTO_INCREMENT PRIMARY KEY | Row id. |
 | `identity_uuid` | VARCHAR(36) NOT NULL | The owning identity UUID. |
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
+| `account_type` | VARCHAR(64) NOT NULL DEFAULT 'identity' | Account kind (`identity`, or a custom type such as world/guild/clan). |
+| `account_uuid` | VARCHAR(36) | The account UUID; equal to `identity_uuid` for identity accounts. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
 | `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
 | `time_end` | TIMESTAMP NULL DEFAULT NULL | Expiry, or null for none. |
@@ -130,6 +139,36 @@ All backends persist the same `mcpass` table (or its document equivalent):
 
 A `UNIQUE (identity_uuid, mcpass_id)` constraint makes ownership idempotent and
 keys the per-identity isolation.
+
+### `mcpass_id` — pass definitions
+
+One row per pass, holding the head texture shown in the menus (a Base64
+profile-property value that replaced the old `texture:` config section).
+
+| Column | Type | Purpose |
+|---|---|---|
+| `id` | VARCHAR(255) PRIMARY KEY | The pass id (its name). |
+| `head_texture` | TEXT NOT NULL | Base64 head texture; blank for a plain head. |
+| `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
+| `updated_at` | TIMESTAMP | Last update time. |
+
+### `mcpass_items` — editor item pages
+
+The item layouts laid out in the in-game editor, one row per page so a pass can
+hold several pages of items. `contents` is the Base64 serialization of the
+page's 45-slot canvas, preserving each item's exact slot.
+
+| Column | Type | Purpose |
+|---|---|---|
+| `pass_id` | VARCHAR(255) NOT NULL → `mcpass_id(id)` | The owning pass. |
+| `index` | INT NOT NULL DEFAULT 1 | The one-based page index. |
+| `contents` | TEXT | Base64 item layout for the page. |
+| `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
+| `updated_at` | TIMESTAMP | Last update time. |
+
+A `UNIQUE (pass_id, index)` constraint keys each page so saving replaces it in
+place. `index` is a reserved word in some dialects, so it is quoted (backticks on
+MySQL, double quotes on SQLite and PostgreSQL).
 
 ---
 
@@ -142,13 +181,17 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command and its
   completion.
 - `bukkit/listeners` — pass activation on a Player Head right-click, the
-  MCIdentity equip/unequip cache sync, and the read-only GUI click handler.
+  MCIdentity equip/unequip cache sync, the read-only GUI click handler, and the
+  editor click/drag handler (`PassEditorListener`).
 - `bukkit/gui` — the multi-tier pass menus (`PassGuiService`, `PassGuiHolder`,
-  `PassGuiType`) with dynamic sizing, pagination, black-glass fillers, and the
-  config-driven texture resolver (`PassTextureConfig`).
+  `PassGuiType`) with dynamic sizing, pagination and black-glass fillers; the
+  database-backed head resolver (`PassHeadResolver`) that replaced the config
+  texture section; and the two-tier item editor (`PassEditorService`,
+  `PassSelectionHolder`, `PassEditorHolder`, shared `GuiItems`).
 - `bukkit/scheduler` — the `PlatformScheduler` abstraction and `Schedulers`
   registry that lets shared code schedule work without knowing the platform.
-- `bukkit/util` — the pass head item helper and the skull texture helper.
+- `bukkit/util` — the pass head item helper, the skull texture helper, and the
+  `InventorySerialization` Base64 item codec used by the editor.
 
 MCIdentity is used here in exactly three places: reading the active identity via
 `MCIdentityProvider`, and reacting to `MCIdentityEquipEvent` /

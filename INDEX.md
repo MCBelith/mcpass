@@ -43,7 +43,7 @@ Interfaces and models only, no implementation.
 | [`api/`](api/) | API module root. |
 | [`api/build.gradle`](api/build.gradle) | API module build configuration. |
 | [`api/src/main/java/io/github/mcbelith/mcpass/api/`](api/src/main/java/io/github/mcbelith/mcpass/api/) | Root contracts, including `PassProvider`. |
-| [`api/src/main/java/io/github/mcbelith/mcpass/api/model/`](api/src/main/java/io/github/mcbelith/mcpass/api/model/) | The `MCPass` pass record interface. |
+| [`api/src/main/java/io/github/mcbelith/mcpass/api/model/`](api/src/main/java/io/github/mcbelith/mcpass/api/model/) | The `MCPass` pass record and `MCPassDefinition` pass definition interfaces. |
 | [`api/src/main/java/io/github/mcbelith/mcpass/api/db/`](api/src/main/java/io/github/mcbelith/mcpass/api/db/) | The `IMCPassDB` persistence contract. |
 
 ### `common` — cross-platform data layer
@@ -56,7 +56,7 @@ PostgreSQL, MongoDB, or the MCPass central server.
 | [`common/`](common/) | Common module root. |
 | [`common/build.gradle`](common/build.gradle) | Common module build configuration. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/`](common/src/main/java/io/github/mcbelith/mcpass/common/) | `MCPassProvider` (facade + RAM active-pass cache) and `MCPassManager` (backend factory). |
-| [`common/src/main/java/io/github/mcbelith/mcpass/common/model/`](common/src/main/java/io/github/mcbelith/mcpass/common/model/) | `SimpleMCPass`, the immutable pass value. |
+| [`common/src/main/java/io/github/mcbelith/mcpass/common/model/`](common/src/main/java/io/github/mcbelith/mcpass/common/model/) | `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable pass and definition values. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/db/`](common/src/main/java/io/github/mcbelith/mcpass/common/db/) | `AbstractSqlDB` and the `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/central/`](common/src/main/java/io/github/mcbelith/mcpass/common/central/) | `MCPassCentralServer`, the REST backend. |
 | [`common/src/test/java/io/github/mcbelith/mcpass/common/`](common/src/test/java/io/github/mcbelith/mcpass/common/) | Provider, factory, and SQLite round-trip tests. |
@@ -73,10 +73,10 @@ MCIdentity.
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/) | `AbstractMCPassPlugin`, the shared enable/disable lifecycle and database wiring. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/) | The `/mcpass` command executor. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/) | Tab completion for `/mcpass`. |
-| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + MCIdentity equip/unequip sync, and the GUI click listener. |
-| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/) | The multi-tier pass menus, dynamic sizing/pagination, and config-driven texture resolution. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + MCIdentity equip/unequip sync, the read-only GUI click listener, and the editor click/drag listener. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/) | The multi-tier pass menus with pagination and fillers, the database-backed head resolver, and the two-tier item editor (selection + editor). |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/scheduler/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/scheduler/) | The `PlatformScheduler` abstraction, `Schedulers` registry, and Bukkit implementation. |
-| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/) | The pass head item helper and skull texture helper. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/) | The pass head item helper, skull texture helper, and the Base64 inventory serializer. |
 
 ### Platform entry points — [`platforms/`](platforms/)
 
@@ -96,6 +96,7 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 |---|---|
 | [`wiki/`](wiki/) | Human-facing documentation root directory. |
 | [`wiki/api.md`](wiki/api.md) | Developer API usage for `MCPassProvider`. |
+| [`wiki/editor.md`](wiki/editor.md) | In-game pass item editor, head textures, and account types. |
 | [`wiki/environment.md`](wiki/environment.md) | Environment configuration and variables. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |

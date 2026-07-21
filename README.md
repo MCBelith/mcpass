@@ -41,6 +41,9 @@ and RAM-cached, keeping high-population servers lag-free.
 - **Menus.** A multi-tier menu shows your Active pass (points, progress, time
   left), your Available (owned, inactive) passes, and your Ended passes
   (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
+- **In-game editor.** Operators design a pass's item layout and set its head
+  texture from an in-game GUI (`/mcpass editor`), so passes are defined in the
+  database rather than a config file. See [the editor guide](wiki/editor.md).
 
 ## 📚 Documentation
 
@@ -64,7 +67,9 @@ in `config.yml`:
   authenticated API across a whole network.
 
 Every backend implements the same `IMCPassDB` contract, mirroring the storage
-abstraction used by MCIdentity.
+abstraction used by MCIdentity. Alongside pass ownership (`mcpass_accounts`), the
+backends store pass definitions and their head textures (`mcpass_id`) and the
+per-pass item pages built in the editor (`mcpass_items`).
 
 ## 📋 Requirements
 

@@ -23,13 +23,22 @@ public class MCPassTabCompleter implements TabCompleter {
      */
     private static final String ADMIN_PERMISSION = "mcpass.admin";
 
+    /**
+     * Permission node guarding the in-game pass editor.
+     */
+    private static final String EDITOR_PERMISSION = "mcpass.editor";
+
     /** {@inheritDoc} */
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("help", "gui", "list", "active", "activate"));
+            if (sender.hasPermission(EDITOR_PERMISSION)) {
+                subs.add("editor");
+            }
             if (sender.hasPermission(ADMIN_PERMISSION)) {
                 subs.add("give");
+                subs.add("texture");
             }
             return filter(subs, args[0]);
         }

@@ -7,7 +7,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
+import io.github.mcbelith.mcpass.common.model.SimpleMCPassDefinition;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -117,6 +119,10 @@ public class MCPassCentralServer implements IMCPassDB {
         JsonObject body = new JsonObject();
         body.addProperty("identityUuid", identityUuid.toString());
         body.addProperty("mcpassId", mcpassId);
+        // The account is an identity, so the generalized account fields mirror
+        // the identity binding: type "identity", uuid = identity.
+        body.addProperty("accountType", "identity");
+        body.addProperty("accountUuid", identityUuid.toString());
         return send("POST", "/v1/passes", body).thenAccept(response -> {
             if (response.statusCode() / 100 != 2) {
                 throw new IllegalStateException("Failed to create pass on central server: status " + response.statusCode());
@@ -228,6 +234,65 @@ public class MCPassCentralServer implements IMCPassDB {
             .exceptionally(ex -> false);
     }
 
+    // --- Pass definitions and editor item pages ---
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Void> savePassDefinition(String passId, String headTexture) {
+        JsonObject body = new JsonObject();
+        body.addProperty("headTexture", headTexture == null ? "" : headTexture);
+        return write("PUT", "/v1/definitions/" + enc(passId), body);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
+        return read("/v1/definitions/" + enc(passId), Optional.empty(),
+            json -> Optional.of(toDefinition(json.getAsJsonObject())));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
+        return read("/v1/definitions", Collections.emptyList(), json -> {
+            List<MCPassDefinition> definitions = new ArrayList<>();
+            for (JsonElement element : json.getAsJsonArray()) {
+                definitions.add(toDefinition(element.getAsJsonObject()));
+            }
+            return definitions;
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
+        JsonObject body = new JsonObject();
+        body.addProperty("contents", contentsBase64 == null ? "" : contentsBase64);
+        return write("PUT", "/v1/definitions/" + enc(passId) + "/items/" + page, body);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
+        String path = "/v1/definitions/" + enc(passId) + "/items/" + page;
+        return read(path, Optional.empty(), json -> {
+            JsonObject o = json.getAsJsonObject();
+            return o.has("contents") && !o.get("contents").isJsonNull()
+                ? Optional.of(o.get("contents").getAsString())
+                : Optional.empty();
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Integer> getPassItemPageCount(String passId) {
+        String path = "/v1/definitions/" + enc(passId) + "/items/pages";
+        return read(path, 0, json -> {
+            JsonObject o = json.getAsJsonObject();
+            return o.has("pages") && !o.get("pages").isJsonNull() ? o.get("pages").getAsInt() : 0;
+        });
+    }
+
     /** {@inheritDoc} */
     @Override
     public void shutdown() {
@@ -327,6 +392,18 @@ public class MCPassCentralServer implements IMCPassDB {
         int points = o.has("points") && !o.get("points").isJsonNull() ? o.get("points").getAsInt() : 0;
         Instant timeEnd = parseInstant(o.get("timeEnd"));
         return new SimpleMCPass(id, identityUuid, mcpassId, active, points, timeEnd);
+    }
+
+    /**
+     * Deserializes a pass definition from its JSON form.
+     * @param o The JSON object with the definition fields.
+     * @return the definition view.
+     */
+    private static MCPassDefinition toDefinition(JsonObject o) {
+        String id = o.get("id").getAsString();
+        String headTexture = o.has("headTexture") && !o.get("headTexture").isJsonNull()
+            ? o.get("headTexture").getAsString() : "";
+        return new SimpleMCPassDefinition(id, headTexture);
     }
 
     /**

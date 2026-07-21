@@ -6,11 +6,14 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
+import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
+import io.github.mcbelith.mcpass.common.model.SimpleMCPassDefinition;
 import org.bson.Document;
 import org.bson.conversions.Bson;
 
@@ -102,19 +105,40 @@ public class MongoDB implements IMCPassDB {
     }
 
     /**
-     * Returns the pass collection handle.
-     * @return The {@code mcpass} collection.
+     * Returns the pass ownership collection handle.
+     * @return The {@code mcpass_accounts} collection.
      */
     private MongoCollection<Document> passes() {
-        return database.getCollection("mcpass");
+        return database.getCollection("mcpass_accounts");
+    }
+
+    /**
+     * Returns the pass definition collection handle.
+     * @return The {@code mcpass_id} collection, keyed by pass id in {@code _id}.
+     */
+    private MongoCollection<Document> definitions() {
+        return database.getCollection("mcpass_id");
+    }
+
+    /**
+     * Returns the editor item pages collection handle.
+     * @return The {@code mcpass_items} collection.
+     */
+    private MongoCollection<Document> items() {
+        return database.getCollection("mcpass_items");
     }
 
     /** {@inheritDoc} */
     @Override
     public CompletableFuture<Void> initializeSchema() {
-        return CompletableFuture.runAsync(() -> passes().createIndex(
-            new Document("identity_uuid", 1).append("mcpass_id", 1),
-            new IndexOptions().unique(true)), executor);
+        return CompletableFuture.runAsync(() -> {
+            passes().createIndex(
+                new Document("identity_uuid", 1).append("mcpass_id", 1),
+                new IndexOptions().unique(true));
+            items().createIndex(
+                new Document("pass_id", 1).append("index", 1),
+                new IndexOptions().unique(true));
+        }, executor);
     }
 
     /** {@inheritDoc} */
@@ -126,6 +150,10 @@ public class MongoDB implements IMCPassDB {
             Bson insert = Updates.combine(
                 Updates.setOnInsert("identity_uuid", identityUuid.toString()),
                 Updates.setOnInsert("mcpass_id", mcpassId),
+                // The account is an identity, so the generalized account fields
+                // mirror the identity binding: type "identity", uuid = identity.
+                Updates.setOnInsert("account_type", "identity"),
+                Updates.setOnInsert("account_uuid", identityUuid.toString()),
                 Updates.setOnInsert("is_active", false),
                 Updates.setOnInsert("points", 0),
                 Updates.setOnInsert("time_end", null),
@@ -225,6 +253,78 @@ public class MongoDB implements IMCPassDB {
                 Updates.currentDate("updated_at"))));
     }
 
+    // --- Pass definitions and editor item pages ---
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Void> savePassDefinition(String passId, String headTexture) {
+        String texture = headTexture == null ? "" : headTexture;
+        return CompletableFuture.runAsync(() -> {
+            Date now = new Date();
+            Bson update = Updates.combine(
+                Updates.setOnInsert("created_at", now),
+                Updates.set("head_texture", texture),
+                Updates.set("updated_at", now));
+            definitions().updateOne(Filters.eq("_id", passId), update, new UpdateOptions().upsert(true));
+        }, executor);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
+        return supplyAsync(Optional.empty(), () -> {
+            Document doc = definitions().find(Filters.eq("_id", passId)).first();
+            return doc == null ? Optional.empty() : Optional.of(toDefinition(doc));
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
+        return supplyAsync(Collections.emptyList(), () -> {
+            List<MCPassDefinition> result = new ArrayList<>();
+            for (Document doc : definitions().find().sort(Sorts.ascending("_id"))) {
+                result.add(toDefinition(doc));
+            }
+            return result;
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
+        String contents = contentsBase64 == null ? "" : contentsBase64;
+        return runAsync(() -> {
+            Date now = new Date();
+            Bson filter = Filters.and(Filters.eq("pass_id", passId), Filters.eq("index", page));
+            Bson update = Updates.combine(
+                Updates.setOnInsert("created_at", now),
+                Updates.set("contents", contents),
+                Updates.set("updated_at", now));
+            items().updateOne(filter, update, new UpdateOptions().upsert(true));
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
+        return supplyAsync(Optional.empty(), () -> {
+            Document doc = items().find(Filters.and(
+                Filters.eq("pass_id", passId), Filters.eq("index", page))).first();
+            return doc == null ? Optional.empty() : Optional.ofNullable(doc.getString("contents"));
+        });
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Integer> getPassItemPageCount(String passId) {
+        return supplyAsync(0, () -> {
+            Document doc = items().find(Filters.eq("pass_id", passId))
+                .sort(Sorts.descending("index")).first();
+            return doc == null ? 0 : doc.getInteger("index", 0);
+        });
+    }
+
     /** {@inheritDoc} */
     @Override
     public void shutdown() {
@@ -250,6 +350,17 @@ public class MongoDB implements IMCPassDB {
         Date end = doc.get("time_end", Date.class);
         Instant timeEnd = end == null ? null : end.toInstant();
         return new SimpleMCPass(-1L, identityUuid, mcpassId, active, points, timeEnd);
+    }
+
+    /**
+     * Deserializes a pass definition document into the immutable definition view.
+     * @param doc The definition document, keyed by pass id in {@code _id}.
+     * @return The definition view.
+     */
+    private static MCPassDefinition toDefinition(Document doc) {
+        String id = doc.getString("_id");
+        String headTexture = doc.getString("head_texture");
+        return new SimpleMCPassDefinition(id, headTexture);
     }
 
     /**

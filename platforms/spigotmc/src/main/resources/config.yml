@@ -42,16 +42,3 @@ central_server:
   token: ""
   # HTTP request timeout in seconds
   timeout_seconds: 10
-
-# --- Custom pass textures ---
-# Each entry maps a pass id (the `name` field) to a display item shown in the
-# pass menus. Resolution order when rendering a pass:
-#   1. custom_model_id  — if set to a valid integer, applied as CustomModelData.
-#   2. head_custom_texture — otherwise, if set, applied as a Player Head texture
-#      (Base64 profile-property value).
-#   3. neither set — a plain Player Head is used.
-texture:
-  example_pass:
-    name: "season1"
-    custom_model_id: ""
-    head_custom_texture: ""
