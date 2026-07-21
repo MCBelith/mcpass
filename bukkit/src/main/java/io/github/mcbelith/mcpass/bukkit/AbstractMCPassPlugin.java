@@ -2,10 +2,12 @@ package io.github.mcbelith.mcpass.bukkit;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
+import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
-import io.github.mcbelith.mcpass.bukkit.gui.PassTextureConfig;
+import io.github.mcbelith.mcpass.bukkit.gui.PassHeadResolver;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassGuiListener;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassListener;
+import io.github.mcbelith.mcpass.bukkit.listeners.PassEditorListener;
 import io.github.mcbelith.mcpass.bukkit.scheduler.PlatformScheduler;
 import io.github.mcbelith.mcpass.bukkit.scheduler.PlatformTask;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
@@ -55,6 +57,11 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
     private volatile PlatformTask storageRetryTask;
 
     /**
+     * Cache of pass head textures, reloaded once the schema is initialized.
+     */
+    private volatile PassHeadResolver headResolver;
+
+    /**
      * Supplies the platform specific scheduler installed during {@link #onEnable()}.
      * @return the scheduler implementation for this platform.
      */
@@ -80,17 +87,25 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
             return;
         }
 
+        // The head resolver is created before the database so the schema-init
+        // callback can populate it as soon as storage is ready.
+        headResolver = new PassHeadResolver();
+
         setupDatabase();
+        if (!MCPassProvider.hasDatabase()) {
+            return; // setupDatabase disabled the plugin (unknown database type)
+        }
 
-        PassTextureConfig textures = PassTextureConfig.parse(getConfig().getConfigurationSection("texture"));
         int successPoints = getConfig().getInt("pass.success_points", 100);
-        PassGuiService guiService = new PassGuiService(this, textures, successPoints);
+        PassGuiService guiService = new PassGuiService(this, headResolver, successPoints);
+        PassEditorService editorService = new PassEditorService(MCPassProvider.instance, headResolver);
 
-        getCommand("mcpass").setExecutor(new MCPassCommand(this, guiService));
+        getCommand("mcpass").setExecutor(new MCPassCommand(this, guiService, editorService));
         getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
 
         getServer().getPluginManager().registerEvents(new MCPassListener(this), this);
         getServer().getPluginManager().registerEvents(new MCPassGuiListener(guiService), this);
+        getServer().getPluginManager().registerEvents(new PassEditorListener(editorService), this);
 
         getLogger().info("MCPassPlugin has been enabled!");
     }
@@ -149,6 +164,11 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
             if (ex == null) {
                 storageInitialized = true;
                 cancelStorageRetryTask();
+                // Load pass head textures now that the definition tables exist.
+                PassHeadResolver resolver = headResolver;
+                if (resolver != null && MCPassProvider.hasDatabase()) {
+                    resolver.reload(MCPassProvider.instance);
+                }
                 getLogger().info("Connected to " + type + " storage and initialized the mcpass schema");
             } else {
                 getLogger().warning("Failed to initialize the " + type + " storage: " + ex.getMessage()

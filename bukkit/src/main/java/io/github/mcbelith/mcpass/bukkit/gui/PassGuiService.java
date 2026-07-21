@@ -57,9 +57,9 @@ public final class PassGuiService {
     private final Plugin plugin;
 
     /**
-     * The parsed pass texture configuration.
+     * Resolves each pass's display head from its database definition.
      */
-    private final PassTextureConfig textures;
+    private final PassHeadResolver heads;
 
     /**
      * Points required for an ended pass to count as "Succeeded".
@@ -69,12 +69,12 @@ public final class PassGuiService {
     /**
      * Creates the service.
      * @param plugin The owning plugin.
-     * @param textures The parsed texture configuration.
+     * @param heads The head resolver backed by the pass definitions.
      * @param successPoints The success point goal used to label ended passes.
      */
-    public PassGuiService(Plugin plugin, PassTextureConfig textures, int successPoints) {
+    public PassGuiService(Plugin plugin, PassHeadResolver heads, int successPoints) {
         this.plugin = plugin;
-        this.textures = textures;
+        this.heads = heads;
         this.successPoints = Math.max(1, successPoints);
     }
 
@@ -263,7 +263,7 @@ public final class PassGuiService {
                 lore.add("§7Ended: §f" + (pass.getTimeEnd() == null ? "unknown" : pass.getTimeEnd().toString()));
             }
         }
-        return textures.resolve(plugin, pass.getMcpassId(), name, lore);
+        return heads.resolve(pass.getMcpassId(), name, lore);
     }
 
     /**
@@ -271,13 +271,7 @@ public final class PassGuiService {
      * @return The filler item.
      */
     private static ItemStack filler() {
-        ItemStack pane = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
-        ItemMeta meta = pane.getItemMeta();
-        if (meta != null) {
-            meta.setHideTooltip(true);
-            pane.setItemMeta(meta);
-        }
-        return pane;
+        return GuiItems.filler();
     }
 
     /**
