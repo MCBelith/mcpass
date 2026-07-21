@@ -3,6 +3,7 @@ package io.github.mcbelith.mcpass.common;
 import io.github.mcbelith.mcpass.api.PassProvider;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -128,6 +129,66 @@ public class MCPassProvider implements PassProvider {
      */
     public Optional<String> getCachedActivePass(UUID identityUuid) {
         return MCPassManager.getCachedActivePass(identityUuid);
+    }
+
+    // --- Pass definitions and editor item pages ---
+
+    /**
+     * Creates or updates a pass definition and its head texture. The pass id is
+     * lower-cased so it matches the ownership pass codes.
+     * @param passId The pass id.
+     * @param headTexture The Base64 head texture value, or blank for a plain head.
+     * @return A CompletableFuture that completes when the definition is saved.
+     */
+    public CompletableFuture<Void> savePassDefinition(String passId, String headTexture) {
+        return database.savePassDefinition(lower(passId), headTexture);
+    }
+
+    /**
+     * Retrieves a single pass definition by id.
+     * @param passId The pass id.
+     * @return A CompletableFuture containing the definition if it exists.
+     */
+    public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
+        return database.getPassDefinition(lower(passId));
+    }
+
+    /**
+     * Retrieves every pass definition, used to populate the editor selection menu.
+     * @return A CompletableFuture containing all definitions.
+     */
+    public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
+        return database.getPassDefinitions();
+    }
+
+    /**
+     * Saves one page of editor item contents for a pass.
+     * @param passId The pass id.
+     * @param page The one-based page index.
+     * @param contentsBase64 The Base64-encoded item layout for the page.
+     * @return A CompletableFuture that completes when the page is saved.
+     */
+    public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
+        return database.savePassItems(lower(passId), page, contentsBase64);
+    }
+
+    /**
+     * Retrieves one page of a pass's editor item contents.
+     * @param passId The pass id.
+     * @param page The one-based page index.
+     * @return A CompletableFuture containing the Base64 contents if the page exists.
+     */
+    public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
+        return database.getPassItems(lower(passId), page);
+    }
+
+    /**
+     * Reports the highest saved page index for a pass, or {@code 0} when none.
+     * @param passId The pass id.
+     * @return A CompletableFuture with the highest saved page index.
+     */
+    public CompletableFuture<Integer> getPassItemPageCount(String passId) {
+        return database.getPassItemPageCount(lower(passId));
     }
 
     /**

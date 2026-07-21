@@ -56,29 +56,67 @@ public class MySQLDB extends AbstractSqlDB {
     @Override
     protected String[] schemaStatements() {
         return new String[] {
-            "CREATE TABLE IF NOT EXISTS mcpass ("
+            "CREATE TABLE IF NOT EXISTS mcpass_accounts ("
                 + "id BIGINT AUTO_INCREMENT PRIMARY KEY, "
                 + "identity_uuid VARCHAR(36) NOT NULL, "
                 + "mcpass_id VARCHAR(255) NOT NULL, "
+                + "account_type VARCHAR(64) NOT NULL DEFAULT 'identity', "
+                + "account_uuid VARCHAR(36) NULL DEFAULT NULL, "
                 + "is_active BOOLEAN NOT NULL DEFAULT FALSE, "
                 + "points INT NOT NULL DEFAULT 0, "
                 + "time_end TIMESTAMP NULL DEFAULT NULL, "
                 + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
                 + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
-                + "UNIQUE KEY uq_mcpass_identity (identity_uuid, mcpass_id))"
+                + "UNIQUE KEY uq_mcpass_identity (identity_uuid, mcpass_id))",
+            "CREATE TABLE IF NOT EXISTS mcpass_id ("
+                + "id VARCHAR(255) PRIMARY KEY, "
+                + "head_texture TEXT NOT NULL, "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)",
+            "CREATE TABLE IF NOT EXISTS mcpass_items ("
+                + "pass_id VARCHAR(255) NOT NULL, "
+                + "`index` INT NOT NULL DEFAULT 1, "
+                + "contents TEXT, "
+                + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
+                + "UNIQUE KEY uq_mcpass_items_page (pass_id, `index`), "
+                + "FOREIGN KEY (pass_id) REFERENCES mcpass_id(id))"
         };
     }
 
     /** {@inheritDoc} */
     @Override
     protected String insertPassIgnoreSql() {
-        return "INSERT IGNORE INTO mcpass (identity_uuid, mcpass_id) VALUES (?, ?)";
+        return "INSERT IGNORE INTO mcpass_accounts (identity_uuid, mcpass_id, account_type, account_uuid) "
+             + "VALUES (?, ?, ?, ?)";
     }
 
     /** {@inheritDoc} */
     @Override
     protected String addPointsSql() {
-        return "UPDATE mcpass SET points = GREATEST(0, points + ?), updated_at = CURRENT_TIMESTAMP "
+        return "UPDATE mcpass_accounts SET points = GREATEST(0, points + ?), updated_at = CURRENT_TIMESTAMP "
              + "WHERE identity_uuid = ? AND mcpass_id = ?";
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected String indexColumn() {
+        // MySQL treats INDEX as a reserved word and quotes identifiers with
+        // backticks rather than the double quotes SQLite and PostgreSQL use.
+        return "`index`";
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected String upsertPassDefinitionSql() {
+        return "INSERT INTO mcpass_id (id, head_texture) VALUES (?, ?) "
+             + "ON DUPLICATE KEY UPDATE head_texture = VALUES(head_texture), updated_at = CURRENT_TIMESTAMP";
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected String upsertPassItemsSql() {
+        return "INSERT INTO mcpass_items (pass_id, `index`, contents) VALUES (?, ?, ?) "
+             + "ON DUPLICATE KEY UPDATE contents = VALUES(contents), updated_at = CURRENT_TIMESTAMP";
     }
 }
