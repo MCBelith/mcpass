@@ -33,8 +33,10 @@ and RAM-cached, keeping high-population servers lag-free.
 ## 🎫 How it works
 
 - **Activation item.** Passes are activated *only* with a specific item — a Player
-  Head. Right-clicking it activates the tagged pass for your active identity;
-  there is no activate command.
+  Head whose persistent data container carries the `mcpass_id` it activates and an
+  `account_type`. Right-clicking it activates that pass for your active identity;
+  activation reads only the container, never the item's name or lore, and there is
+  no activate command. Grab your own activation item with `/mcpass get <passId>`.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
 - **Identity-bound.** Every pass row is keyed by `identity_uuid`, resolved via

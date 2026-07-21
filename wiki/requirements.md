@@ -50,8 +50,11 @@ application.
 - **One active pass.** A player may own many passes at once, but only one is
   active; activating a pass deactivates the others.
 - **Player Head activation.** Passes are activated *only* with a specific in-game
-  item — a Player Head tagged with the pass it activates. There is no activate
-  command.
+  item — a Player Head whose persistent data container carries the `mcpass_id` it
+  activates and an `account_type`. Activation reads only that container, never the
+  item's name or lore, and activates for the active identity when the type is
+  `identity`. There is no activate command; players fetch their own activation
+  item with `/mcpass get <passId>`.
 - **Identity binding.** All pass progress is keyed by the player's active
   `identity_uuid` (fetched via `MCIdentityProvider`), never the base player UUID.
 - **Two player menus.** An Available Passes menu (owned but inactive) that also
@@ -69,6 +72,10 @@ application.
   new pass id is gated behind its own `mcpass.create` permission, available both
   as `/mcpass create <passId> [headTexture]` and by naming a new pass in the
   editor.
+- **Bounded editor memory.** The editor loads only the page an operator opens,
+  never every page of every pass. A loaded page is kept while anyone views it and
+  for `GUI.in_memory_count_down` minutes after the last viewer leaves; reopening a
+  page resets that countdown, which the editor shows on a clock (slot 45).
 - **Database-backed definitions.** Pass definitions (head texture) and their
   item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
   A pass without a texture falls back to a plain Player Head.

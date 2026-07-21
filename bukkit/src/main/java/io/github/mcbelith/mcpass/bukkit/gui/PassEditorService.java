@@ -5,6 +5,7 @@ import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.InventorySerialization;
 import io.github.mcbelith.mcpass.bukkit.util.SkullTextures;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Builds and drives the two-tier in-game pass editor.
@@ -26,15 +28,21 @@ import java.util.Optional;
  *
  * <p><strong>Item editor.</strong> A six-row menu whose top five rows (slots
  * 0–44) are a freely editable canvas and whose bottom row is a control bar
- * padded with tooltip-less black stained glass filler. The bar carries Save and
- * a page indicator, plus the centered controls: Previous Page (slot 48), Set
- * Custom Head (slot 49), and Next Page (slot 50). The two page arrows appear
- * only when there is a page to turn to. An operator lays items out in any slot;
- * Save serializes the canvas to Base64 — preserving each item's exact slot —
- * writes it to the {@code mcpass_items} page, and immediately re-opens the same
- * page so the on-screen state always matches what was stored. Set Custom Head
- * copies the texture of a player head the operator is holding onto the pass, so
- * a pass head can be set entirely in-game.</p>
+ * padded with tooltip-less black stained glass filler. The bar carries an
+ * in-memory countdown (slot 45) and Save (slot 46), plus the centered controls:
+ * Previous Page (slot 48), Set Custom Head (slot 49), and Next Page (slot 50).
+ * The two page arrows appear only when there is a page to turn to, and the page
+ * number is shown in the title rather than an item. An operator lays items out in
+ * any slot; Save serializes the canvas to Base64 — preserving each item's exact
+ * slot — writes it to the {@code mcpass_items} page, and immediately re-opens the
+ * same page so the on-screen state always matches what was stored. Set Custom
+ * Head copies the texture of a player head the operator is holding onto the pass,
+ * so a pass head can be set entirely in-game.</p>
+ *
+ * <p>Only the page an operator opens is loaded into RAM. The loaded page is kept
+ * by a shared {@link PassPageMemory}: it stays while anyone is viewing it and for
+ * a configurable window after the last viewer leaves, and the editor shows that
+ * countdown so operators know how long the page lingers in memory.</p>
  */
 public final class PassEditorService {
 
@@ -58,6 +66,11 @@ public final class PassEditorService {
      * First slot of the control bar (bottom row).
      */
     private static final int CONTROL_BASE = CONTENT_SLOTS;
+
+    /**
+     * Control bar slot of the in-memory countdown indicator.
+     */
+    public static final int COUNTDOWN_SLOT = CONTROL_BASE;
 
     /**
      * Control bar slot of the Save button.
@@ -97,13 +110,21 @@ public final class PassEditorService {
     private final PassHeadResolver heads;
 
     /**
+     * Keeps only the item page an operator is viewing in memory, and for a
+     * configurable window after they leave it.
+     */
+    private final PassPageMemory pageMemory;
+
+    /**
      * Creates the editor service.
      * @param provider The pass provider.
      * @param heads The head resolver used to render passes in the selection menu.
+     * @param pageMemory The in-memory retention for opened item pages.
      */
-    public PassEditorService(MCPassProvider provider, PassHeadResolver heads) {
+    public PassEditorService(MCPassProvider provider, PassHeadResolver heads, PassPageMemory pageMemory) {
         this.provider = provider;
         this.heads = heads;
+        this.pageMemory = pageMemory;
     }
 
     // --- Selection menu ---
@@ -291,12 +312,19 @@ public final class PassEditorService {
      */
     public void openEditor(Player player, String passId, int page) {
         int target = Math.max(1, page);
-        provider.getPassItemPageCount(passId).thenCompose(count ->
-            provider.getPassItems(passId, target).thenAccept(contents -> {
-                ItemStack[] items = InventorySerialization.fromBase64(contents.orElse(""));
-                int pageCount = Math.max(count, target);
-                Schedulers.runForEntity(player, () -> buildAndOpenEditor(player, passId, target, pageCount, items));
-            }));
+        // Only the opened page is loaded, and it is reused from memory while it is
+        // still retained rather than re-read from the database.
+        String cached = pageMemory.get(passId, target);
+        CompletableFuture<String> contentsFuture = cached != null
+            ? CompletableFuture.completedFuture(cached)
+            : provider.getPassItems(passId, target).thenApply(contents -> contents.orElse(""));
+        provider.getPassItemPageCount(passId).thenCombine(contentsFuture, (count, contents) -> {
+            ItemStack[] items = InventorySerialization.fromBase64(contents);
+            int pageCount = Math.max(count, target);
+            Schedulers.runForEntity(player, () ->
+                buildAndOpenEditor(player, passId, target, pageCount, contents, items));
+            return null;
+        });
     }
 
     /**
@@ -305,9 +333,16 @@ public final class PassEditorService {
      * @param passId The pass id.
      * @param page The one-based page.
      * @param pageCount The highest known page index.
+     * @param contents The loaded page contents (Base64) to retain in memory.
      * @param items The stored item layout for the page.
      */
-    private void buildAndOpenEditor(Player player, String passId, int page, int pageCount, ItemStack[] items) {
+    private void buildAndOpenEditor(Player player, String passId, int page, int pageCount,
+                                    String contents, ItemStack[] items) {
+        // Retain this page and reset its eviction countdown: the operator is now
+        // viewing it, so it must not be dropped from memory until they leave.
+        pageMemory.put(passId, page, contents);
+        pageMemory.acquire(passId, page);
+
         // A page can be turned to when it is an already-saved further page, or a
         // new page justified by the current page holding at least one item — so
         // the Next arrow only appears when there is somewhere to go.
@@ -333,6 +368,7 @@ public final class PassEditorService {
         for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
             inventory.setItem(slot, GuiItems.filler());
         }
+        inventory.setItem(COUNTDOWN_SLOT, countdownItem());
         inventory.setItem(SAVE_SLOT, GuiItems.button(Material.EMERALD_BLOCK, "§aSave",
             List.of("§7Save this page's items", "§7and re-open the editor")));
         if (page > 1) {
@@ -365,6 +401,32 @@ public final class PassEditorService {
     }
 
     /**
+     * Builds the control-bar item that shows how long the open page is kept in
+     * memory. The countdown only elapses once every operator has left the page,
+     * so while it is open the full retention window is shown.
+     * @return The countdown indicator item.
+     */
+    private ItemStack countdownItem() {
+        long minutes = Math.max(1, (pageMemory.retentionMillis() + 59_999L) / 60_000L);
+        return GuiItems.button(Material.CLOCK, "§bPage kept in memory",
+            List.of("§7Only the open page is loaded.",
+                "§7It is dropped §f" + minutes + "m §7after the",
+                "§7last operator leaves this page."));
+    }
+
+    /**
+     * Releases the operator's hold on an editor page, so its in-memory eviction
+     * countdown starts once no operator is left on it. Called when the editor
+     * inventory closes — which also covers changing page, since that closes the
+     * previous page first.
+     * @param passId The pass id of the closed page.
+     * @param page The one-based page index of the closed page.
+     */
+    public void releasePage(String passId, int page) {
+        pageMemory.release(passId, page, System.currentTimeMillis());
+    }
+
+    /**
      * Serializes the editor canvas, saves it as the pass's page, and re-opens the
      * same page once the write completes so on-screen state matches storage.
      * @param player The editor.
@@ -386,6 +448,9 @@ public final class PassEditorService {
         String passId = holder.getPassId();
         int page = holder.getPage();
         provider.savePassItems(passId, page, encoded).thenRun(() -> {
+            // Refresh the retained copy so the re-open (and any other viewer)
+            // sees exactly what was just written, without a database round trip.
+            pageMemory.put(passId, page, encoded);
             message(player, "§aSaved page §f" + page + " §aof pass §f" + passId + "§a.");
             openEditor(player, passId, page);
         }).exceptionally(ex -> {

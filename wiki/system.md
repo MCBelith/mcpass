@@ -67,6 +67,9 @@ The cross platform data layer with selectable storage backends.
   calls the central REST server over a pooled `HttpClient`.
 - `common/db` — `AbstractSqlDB` (shared JDBC query logic) and the `SQLiteDB`,
   `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends.
+- `common/cache` — `PassPageMemory`, the reference-counted, time-limited store
+  that keeps only the editor item page an operator is viewing (and for a window
+  after they leave) in memory.
 
 ### `bukkit` — [`bukkit/`](../bukkit/)
 
@@ -177,12 +180,15 @@ MySQL, double quotes on SQLite and PostgreSQL).
 The `bukkit` module holds everything that touches the server API:
 
 - `bukkit` — `AbstractMCPassPlugin`, the enable/disable lifecycle, config
-  loading, and database wiring.
+  loading, database wiring, and the ticker that evicts expired editor pages from
+  `PassPageMemory`.
 - `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command and its
   completion.
-- `bukkit/listeners` — pass activation on a Player Head right-click, the
-  MCIdentity equip/unequip cache sync, the read-only GUI click handler, and the
-  editor click/drag handler (`PassEditorListener`).
+- `bukkit/listeners` — pass activation on a Player Head right-click (reading the
+  head's `mcpass_id` and `account_type` from its PDC), the MCIdentity
+  equip/unequip cache sync, the read-only GUI click handler, and the editor
+  click/drag/close handler (`PassEditorListener`, whose close release drives the
+  page's in-memory countdown).
 - `bukkit/gui` — the two fixed six-row player menus (`PassGuiService`,
   `PassGuiHolder`, `PassGuiType`): Available (with the active pass at slot 49 and
   an Unavailable button at slot 53) and Unavailable, both paginated with the page
@@ -191,7 +197,9 @@ The `bukkit` module holds everything that touches the server API:
   (`PassEditorService`, `PassSelectionHolder`, `PassEditorHolder`, shared
   `GuiItems`). The editor control bar centers the page arrows (slots 48 and 50,
   shown only when a page exists to turn to) around a Set Custom Head button
-  (slot 49) that copies a held player head's texture onto the pass.
+  (slot 49) that copies a held player head's texture onto the pass, with an
+  in-memory countdown clock at slot 45; the editor loads only the open page and
+  retains it through `PassPageMemory`.
 - `bukkit/scheduler` — the `PlatformScheduler` abstraction and `Schedulers`
   registry that lets shared code schedule work without knowing the platform.
 - `bukkit/util` — the pass head item helper, the skull texture helper, and the

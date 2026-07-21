@@ -90,6 +90,15 @@ entirely through `config.yml`:
   files and disables itself until this is set to `true`.
 - **Pass rules** — `pass.success_points` (default `100`): the points an ended
   pass must reach to be labelled *Succeeded* rather than *Expired*.
+- **GUI** — `GUI.in_memory_count_down` (default `5`): minutes an editor item page
+  is kept in memory after the last operator viewing it changes page or closes the
+  menu. Only the open page is loaded; its countdown starts when no one is viewing
+  it and resets whenever it is reopened.
+
+  ```yaml
+  GUI:
+    in_memory_count_down: 5
+  ```
 - **Storage backend** — `database.type` and its per backend connection section
   (`sqlite`, `mysql`, `postgresql`, `mongodb`), or `central`.
 - **Central server** — when `database.type: central`, the `central_server`
