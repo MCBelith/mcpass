@@ -1,27 +1,24 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
 /**
- * The three tiers of the pass menu system.
+ * The two player-facing pass menus.
  */
 public enum PassGuiType {
 
     /**
-     * The single active pass, with its points, progress, and remaining time.
-     */
-    ACTIVE("Active Pass"),
-
-    /**
-     * Owned passes that are not active and have not ended.
+     * Owned passes that are not active and have not ended. The single active
+     * pass is shown alongside them in the control row, never in the content
+     * grid.
      */
     AVAILABLE("Available Passes"),
 
     /**
-     * Passes that have ended, labelled Succeeded or Expired.
+     * Passes that have ended, each labelled Succeeded or Expired in its lore.
      */
-    ENDED("Ended Passes");
+    UNAVAILABLE("Unavailable Passes");
 
     /**
-     * The human-readable inventory title for this tier.
+     * The human-readable inventory title for this menu, before the page suffix.
      */
     private final String title;
 
@@ -33,7 +30,7 @@ public enum PassGuiType {
     }
 
     /**
-     * Gets the inventory title for this tier.
+     * Gets the inventory title for this menu.
      * @return The title.
      */
     public String getTitle() {

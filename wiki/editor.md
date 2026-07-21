@@ -36,6 +36,7 @@ edit existing passes while reserving the creation of new pass ids for admins.
 
 | Command | Description |
 |---|---|
+| `/mcpass create <passId> [headTexture]` | Create a pass definition. The head texture is optional; omit it to use the default plain Player Head. Requires `mcpass.create`. |
 | `/mcpass editor` | Open the selection menu listing every pass definition. |
 | `/mcpass editor <passId>` | Open the item editor for a pass. Creating the definition when it does not exist requires `mcpass.create`. |
 | `/mcpass texture <passId> <base64>` | Set a pass's head texture to a Base64 profile-property value. |
@@ -45,11 +46,14 @@ edit existing passes while reserving the creation of new pass ids for admins.
 ## 3. Editing workflow
 
 1. **Selection menu.** `/mcpass editor` opens a read-only, paginated list of every
-   pass. Each pass shows as its head; click one to edit it. When no passes exist
-   yet, create one with `/mcpass editor <passId>`.
-2. **Item editor.** The editor is a six-row menu. The top five rows (slots 0–44)
-   are a freely editable canvas; empty slots show a tooltip-less black stained
-   glass filler, and the bottom row is a control bar:
+   pass, titled `Pass Editor - Page {n}`. Each pass shows as its head; click one
+   to edit it. When no passes exist yet, create one with `/mcpass create <passId>`
+   or `/mcpass editor <passId>`.
+2. **Item editor.** The editor is a six-row menu titled
+   `Pass {Id} Editor - Page {n}` (for example `Pass Vip Editor - Page 1`), so the
+   page number lives in the title rather than an item. The top five rows (slots
+   0–44) are a freely editable canvas; empty slots show a tooltip-less black
+   stained glass filler, and the bottom row is a control bar:
    - **Save** — an emerald block. Saving writes the page and immediately re-opens
      it, so what you see always matches what is stored.
    - **Previous Page (slot 48) / Next Page (slot 50)** — move between pages. The

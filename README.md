@@ -32,18 +32,21 @@ and RAM-cached, keeping high-population servers lag-free.
 
 ## 🎫 How it works
 
-- **Activation item.** Passes are activated with a specific item — a Player
-  Head. Right-clicking it activates the tagged pass for your active identity.
+- **Activation item.** Passes are activated *only* with a specific item — a Player
+  Head. Right-clicking it activates the tagged pass for your active identity;
+  there is no activate command.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
 - **Identity-bound.** Every pass row is keyed by `identity_uuid`, resolved via
   `MCIdentityProvider.getActiveIdentity(playerUuid)`.
-- **Menus.** A multi-tier menu shows your Active pass (points, progress, time
-  left), your Available (owned, inactive) passes, and your Ended passes
-  (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
+- **Menus.** The Available Passes menu lists your owned, inactive passes and shows
+  your active pass in its control row, with a button through to the Unavailable
+  Passes menu of Ended passes (labelled *Succeeded* or *Expired*). Both paginate,
+  with the page number shown in the title.
 - **In-game editor.** Operators design a pass's item layout and set its head
-  texture from an in-game GUI (`/mcpass editor`), so passes are defined in the
-  database rather than a config file. See [the editor guide](wiki/editor.md).
+  texture from an in-game GUI, and define passes with `/mcpass create` or
+  `/mcpass editor`, so passes live in the database rather than a config file. See
+  [the editor guide](wiki/editor.md).
 
 ## 📚 Documentation
 

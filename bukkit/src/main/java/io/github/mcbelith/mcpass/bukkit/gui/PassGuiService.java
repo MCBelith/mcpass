@@ -20,13 +20,25 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Builds and opens the pass menus.
+ * Builds and opens the two player-facing pass menus.
  *
- * <p>Inventory size scales with the number of passes to show: nine items per
- * content row (1–9 items fill one row, 10–18 fill two, and so on). When the
- * passes exceed a single 54-slot page the menu paginates — the bottom row is
- * reserved for the Previous/Next navigation controls and a page indicator, and
- * every empty slot is filled with a tooltip-less black stained glass pane.</p>
+ * <p>Both menus are a fixed six-row inventory whose top five rows (slots 0–44)
+ * are the paginated content grid and whose bottom row is a control bar. The page
+ * number lives in the inventory title (for example {@code Available Passes - Page
+ * 1}) rather than an item, and every unused slot is a tooltip-less black stained
+ * glass pane.</p>
+ *
+ * <ul>
+ *   <li><strong>Available</strong> — owned passes that are inactive and not
+ *   ended. The control bar shows Previous&nbsp;(slot 48), the active pass
+ *   (slot 49), Next&nbsp;(slot 50), and a button to open the Unavailable menu
+ *   (slot 53).</li>
+ *   <li><strong>Unavailable</strong> — ended passes, each labelled Succeeded or
+ *   Expired, with Previous&nbsp;(slot 48) and Next&nbsp;(slot 50).</li>
+ * </ul>
+ *
+ * <p>Passes are activated only by right-clicking their Player Head, so these
+ * menus are read-only; clicks drive pagination and the Unavailable button only.</p>
  */
 public final class PassGuiService {
 
@@ -36,20 +48,39 @@ public final class PassGuiService {
     private static final int ROW = 9;
 
     /**
-     * Maximum inventory rows Bukkit allows.
+     * Both menus are always six rows.
      */
-    private static final int MAX_ROWS = 6;
+    private static final int SIZE = 6 * ROW;
 
     /**
-     * Maximum inventory slots (six rows).
+     * Content slots: the top five rows. The bottom row is the control bar.
      */
-    private static final int MAX_SLOTS = MAX_ROWS * ROW;
+    private static final int CONTENT_SLOTS = SIZE - ROW;
 
     /**
-     * Content slots on a paginated page: the top five rows, leaving the bottom
-     * row for navigation.
+     * First slot of the control bar (bottom row).
      */
-    private static final int PAGINATED_CONTENT_SLOTS = (MAX_ROWS - 1) * ROW;
+    private static final int CONTROL_BASE = CONTENT_SLOTS;
+
+    /**
+     * Control bar slot of the Previous Page button.
+     */
+    public static final int PREV_SLOT = CONTROL_BASE + 3;
+
+    /**
+     * Control bar slot of the active pass (Available menu only).
+     */
+    public static final int ACTIVE_SLOT = CONTROL_BASE + 4;
+
+    /**
+     * Control bar slot of the Next Page button.
+     */
+    public static final int NEXT_SLOT = CONTROL_BASE + 5;
+
+    /**
+     * Control bar slot of the Unavailable menu button (Available menu only).
+     */
+    public static final int UNAVAILABLE_SLOT = SIZE - 1;
 
     /**
      * The owning plugin.
@@ -79,13 +110,12 @@ public final class PassGuiService {
     }
 
     /**
-     * Resolves the player's active identity and opens the requested tier for it.
+     * Resolves the player's active identity and opens the Available menu for it.
      * Runs the lookups asynchronously and opens the inventory on the player's
      * owning thread.
      * @param player The viewer.
-     * @param type The tier to open.
      */
-    public void open(Player player, PassGuiType type) {
+    public void open(Player player) {
         if (!MCPassProvider.hasDatabase() || !MCIdentityProvider.hasDatabase()) {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
@@ -98,132 +128,144 @@ public final class PassGuiService {
             }
             UUID identityUuid = optIdentity.get();
             MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
-                List<MCPass> tierList = filterTier(new ArrayList<>(all), type);
-                Schedulers.runForEntity(player, () -> openPage(player, type, identityUuid, tierList, 0));
+                List<MCPass> snapshot = new ArrayList<>(all);
+                List<MCPass> available = filter(snapshot, Bucket.AVAILABLE);
+                MCPass active = firstOrNull(filter(snapshot, Bucket.ACTIVE));
+                Schedulers.runForEntity(player, () ->
+                    openPage(player, PassGuiType.AVAILABLE, identityUuid, available, active, 0));
             });
         });
     }
 
     /**
-     * Builds one page of a tier and opens it for the player. Must be called on
+     * Re-reads the identity's passes and opens the Unavailable (ended) menu.
+     * Used by the Unavailable button on the Available menu, so it reuses the
+     * identity already resolved rather than resolving it again.
+     * @param player The viewer.
+     * @param identityUuid The owning identity UUID.
+     */
+    public void openUnavailableFor(Player player, UUID identityUuid) {
+        MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
+            List<MCPass> ended = filter(new ArrayList<>(all), Bucket.ENDED);
+            Schedulers.runForEntity(player, () ->
+                openPage(player, PassGuiType.UNAVAILABLE, identityUuid, ended, null, 0));
+        });
+    }
+
+    /**
+     * Builds one page of a menu and opens it for the player. Must be called on
      * the player's owning thread.
      * @param player The viewer.
-     * @param type The tier.
+     * @param type The menu.
      * @param identityUuid The owning identity UUID.
-     * @param passes The full snapshot of passes for the tier.
+     * @param passes The full snapshot of passes for the menu.
+     * @param activePass The active pass shown in the control row, or null.
      * @param requestedPage The zero-based page to show.
      */
-    public void openPage(Player player, PassGuiType type, UUID identityUuid, List<MCPass> passes, int requestedPage) {
+    public void openPage(Player player, PassGuiType type, UUID identityUuid,
+                         List<MCPass> passes, MCPass activePass, int requestedPage) {
         int total = passes.size();
-        boolean paginated = total > MAX_SLOTS;
-
-        int size;
-        int contentSlots;
-        int pageCount;
-        if (!paginated) {
-            int rows = Math.min(MAX_ROWS, Math.max(1, (int) Math.ceil(total / (double) ROW)));
-            size = rows * ROW;
-            contentSlots = size;
-            pageCount = 1;
-        } else {
-            size = MAX_SLOTS;
-            contentSlots = PAGINATED_CONTENT_SLOTS;
-            pageCount = (int) Math.ceil(total / (double) contentSlots);
-        }
-
+        int pageCount = Math.max(1, (int) Math.ceil(total / (double) CONTENT_SLOTS));
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
-        PassGuiHolder holder = new PassGuiHolder(type, identityUuid, passes, page);
-        String title = "§8" + type.getTitle() + (paginated ? " §7(" + (page + 1) + "/" + pageCount + ")" : "");
-        Inventory inventory = Bukkit.createInventory(holder, size, title);
+        PassGuiHolder holder = new PassGuiHolder(type, identityUuid, passes, activePass, page);
+        String title = "§8" + type.getTitle() + " - Page " + (page + 1);
+        Inventory inventory = Bukkit.createInventory(holder, SIZE, title);
         holder.setInventory(inventory);
 
-        // Content slots.
-        int start = page * contentSlots;
-        for (int slot = 0; slot < contentSlots; slot++) {
+        // Content grid.
+        int start = page * CONTENT_SLOTS;
+        for (int slot = 0; slot < CONTENT_SLOTS; slot++) {
             int passIndex = start + slot;
-            if (passIndex < total) {
-                inventory.setItem(slot, renderPass(passes.get(passIndex), type));
-            } else {
-                inventory.setItem(slot, filler());
-            }
+            inventory.setItem(slot, passIndex < total ? renderPass(passes.get(passIndex), type) : filler());
         }
 
-        // Navigation row (paginated only).
-        if (paginated) {
-            int base = size - ROW;
-            for (int slot = base; slot < size; slot++) {
-                inventory.setItem(slot, filler());
-            }
-            if (page > 0) {
-                inventory.setItem(base, navButton("§aPrevious Page", "§7Go to page " + page));
-            }
-            inventory.setItem(base + 4, pageIndicator(page + 1, pageCount));
-            if (page < pageCount - 1) {
-                inventory.setItem(base + ROW - 1, navButton("§aNext Page", "§7Go to page " + (page + 2)));
-            }
+        // Control bar.
+        for (int slot = CONTROL_BASE; slot < SIZE; slot++) {
+            inventory.setItem(slot, filler());
+        }
+        if (page > 0) {
+            inventory.setItem(PREV_SLOT, navButton("§aPrevious Page", "§7Go to page " + page));
+        }
+        if (page < pageCount - 1) {
+            inventory.setItem(NEXT_SLOT, navButton("§aNext Page", "§7Go to page " + (page + 2)));
+        }
+        if (type == PassGuiType.AVAILABLE) {
+            inventory.setItem(ACTIVE_SLOT, activePassItem(activePass));
+            inventory.setItem(UNAVAILABLE_SLOT, unavailableButton());
         }
 
-        // Empty-state hint.
+        // Empty-state hint in the middle of the content grid.
         if (total == 0) {
-            inventory.setItem(size >= 5 ? 4 : 0, emptyItem(type));
+            inventory.setItem(CONTENT_SLOTS / 2, emptyItem(type));
         }
 
         player.openInventory(inventory);
     }
 
     /**
-     * Reports whether a slot on a rendered page is a navigation control (part of
-     * the reserved bottom row on a paginated page).
+     * Reports the control action for a clicked slot.
      * @param holder The menu holder.
-     * @param slot The clicked slot.
-     * @return The navigation action, or {@link Nav#NONE} for a non-nav slot.
+     * @param slot The clicked raw slot.
+     * @return The action, or {@link Action#NONE} for a content or filler slot.
      */
-    public Nav navAt(PassGuiHolder holder, int slot) {
+    public Action actionAt(PassGuiHolder holder, int slot) {
         int total = holder.getPasses().size();
-        if (total <= MAX_SLOTS) {
-            return Nav.NONE; // single page: no navigation row
+        int pageCount = Math.max(1, (int) Math.ceil(total / (double) CONTENT_SLOTS));
+        if (slot == PREV_SLOT && holder.getPage() > 0) {
+            return Action.PREVIOUS;
         }
-        int size = MAX_SLOTS;
-        int base = size - ROW;
-        if (slot == base && holder.getPage() > 0) {
-            return Nav.PREVIOUS;
+        if (slot == NEXT_SLOT && holder.getPage() < pageCount - 1) {
+            return Action.NEXT;
         }
-        int pageCount = (int) Math.ceil(total / (double) PAGINATED_CONTENT_SLOTS);
-        if (slot == base + ROW - 1 && holder.getPage() < pageCount - 1) {
-            return Nav.NEXT;
+        if (holder.getType() == PassGuiType.AVAILABLE && slot == UNAVAILABLE_SLOT) {
+            return Action.OPEN_UNAVAILABLE;
         }
-        return Nav.NONE;
+        return Action.NONE;
     }
 
     /**
-     * Navigation actions produced by a click on the reserved bottom row.
+     * Control actions produced by a click on a menu.
      */
-    public enum Nav {
-        /** No navigation for this slot. */
+    public enum Action {
+        /** No action for this slot (content, filler, or the active pass). */
         NONE,
         /** Turn to the previous page. */
         PREVIOUS,
         /** Turn to the next page. */
-        NEXT
+        NEXT,
+        /** Open the Unavailable menu. */
+        OPEN_UNAVAILABLE
     }
 
     // --- Rendering ---
 
     /**
-     * Partitions all owned passes down to the ones belonging to a tier. A pass
-     * whose expiry is in the past is always "ended"; among the rest, the active
-     * pass is the single ACTIVE entry and the others are AVAILABLE.
-     * @param all Every pass the identity owns.
-     * @param type The tier to keep.
-     * @return The passes in that tier.
+     * The three logical buckets a pass falls into for the two menus.
      */
-    private List<MCPass> filterTier(List<MCPass> all, PassGuiType type) {
+    private enum Bucket {
+        /** The single active, non-ended pass. */
+        ACTIVE,
+        /** Inactive, non-ended passes. */
+        AVAILABLE,
+        /** Passes whose expiry is in the past. */
+        ENDED
+    }
+
+    /**
+     * Filters all owned passes down to a bucket. A pass whose expiry is in the
+     * past is always ended; among the rest, the active pass is ACTIVE and the
+     * others are AVAILABLE.
+     * @param all Every pass the identity owns.
+     * @param bucket The bucket to keep.
+     * @return The passes in that bucket.
+     */
+    private List<MCPass> filter(List<MCPass> all, Bucket bucket) {
         Instant now = Instant.now();
         List<MCPass> result = new ArrayList<>();
         for (MCPass pass : all) {
             boolean ended = pass.getTimeEnd() != null && pass.getTimeEnd().isBefore(now);
-            boolean matches = switch (type) {
+            boolean matches = switch (bucket) {
                 case ENDED -> ended;
                 case ACTIVE -> !ended && pass.isActive();
                 case AVAILABLE -> !ended && !pass.isActive();
@@ -236,34 +278,75 @@ public final class PassGuiService {
     }
 
     /**
-     * Builds the display item for a pass, with tier-appropriate lore.
+     * Returns the first element of a list, or null when it is empty.
+     * @param list The list.
+     * @return The first element, or null.
+     */
+    private static MCPass firstOrNull(List<MCPass> list) {
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /**
+     * Builds the display item for a pass in the content grid, with
+     * menu-appropriate lore.
      * @param pass The pass.
-     * @param type The tier being rendered.
+     * @param type The menu being rendered.
      * @return The rendered item.
      */
     private ItemStack renderPass(MCPass pass, PassGuiType type) {
         String name = "§b" + capitalize(pass.getMcpassId());
         List<String> lore = new ArrayList<>();
-        switch (type) {
-            case ACTIVE -> {
-                lore.add("§7Status: §aActive");
-                lore.add("§7Points: §f" + pass.getPoints());
-                lore.add("§7Progress: §f" + progressPercent(pass.getPoints()) + "%");
-                lore.add("§7Time left: §f" + remaining(pass.getTimeEnd()));
-            }
-            case AVAILABLE -> {
-                lore.add("§7Status: §eInactive");
-                lore.add("§7Points: §f" + pass.getPoints());
-                lore.add("§8Activate with a pass head or /mcpass activate " + pass.getMcpassId());
-            }
-            case ENDED -> {
-                boolean succeeded = pass.getPoints() >= successPoints;
-                lore.add("§7Final status: " + (succeeded ? "§aSucceeded" : "§cExpired"));
-                lore.add("§7Points: §f" + pass.getPoints() + " §8/ " + successPoints);
-                lore.add("§7Ended: §f" + (pass.getTimeEnd() == null ? "unknown" : pass.getTimeEnd().toString()));
-            }
+        if (type == PassGuiType.AVAILABLE) {
+            lore.add("§7Status: §eInactive");
+            lore.add("§7Points: §f" + pass.getPoints());
+            lore.add("§8Activate with its pass head");
+        } else {
+            boolean succeeded = pass.getPoints() >= successPoints;
+            lore.add("§7Final status: " + (succeeded ? "§aSucceeded" : "§cExpired"));
+            lore.add("§7Points: §f" + pass.getPoints() + " §8/ " + successPoints);
+            lore.add("§7Ended: §f" + (pass.getTimeEnd() == null ? "unknown" : pass.getTimeEnd().toString()));
         }
         return heads.resolve(pass.getMcpassId(), name, lore);
+    }
+
+    /**
+     * Builds the active pass item shown in the control row of the Available menu,
+     * or a placeholder when there is no active pass.
+     * @param active The active pass, or null.
+     * @return The rendered item.
+     */
+    private ItemStack activePassItem(MCPass active) {
+        if (active == null) {
+            ItemStack book = new ItemStack(Material.BOOK);
+            ItemMeta meta = book.getItemMeta();
+            if (meta != null) {
+                meta.setDisplayName("§7No active pass");
+                meta.setLore(List.of("§8Activate one with its pass head"));
+                book.setItemMeta(meta);
+            }
+            return book;
+        }
+        List<String> lore = new ArrayList<>();
+        lore.add("§7Status: §aActive");
+        lore.add("§7Points: §f" + active.getPoints());
+        lore.add("§7Progress: §f" + progressPercent(active.getPoints()) + "%");
+        lore.add("§7Time left: §f" + remaining(active.getTimeEnd()));
+        return heads.resolve(active.getMcpassId(), "§aActive: §b" + capitalize(active.getMcpassId()), lore);
+    }
+
+    /**
+     * Builds the button that opens the Unavailable menu.
+     * @return The button item.
+     */
+    private static ItemStack unavailableButton() {
+        ItemStack chest = new ItemStack(Material.CHEST);
+        ItemMeta meta = chest.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName("§eUnavailable Passes");
+            meta.setLore(List.of("§7View ended passes —", "§7succeeded or expired"));
+            chest.setItemMeta(meta);
+        }
+        return chest;
     }
 
     /**
@@ -292,36 +375,17 @@ public final class PassGuiService {
     }
 
     /**
-     * Builds the page indicator shown in the middle of the navigation row.
-     * @param page The one-based current page.
-     * @param pageCount The total page count.
-     * @return The indicator item.
-     */
-    private static ItemStack pageIndicator(int page, int pageCount) {
-        ItemStack paper = new ItemStack(Material.PAPER);
-        ItemMeta meta = paper.getItemMeta();
-        if (meta != null) {
-            meta.setDisplayName("§fPage §b" + page + " §7/ §b" + pageCount);
-            paper.setItemMeta(meta);
-        }
-        return paper;
-    }
-
-    /**
-     * Builds the empty-state hint item for a tier.
-     * @param type The tier.
+     * Builds the empty-state hint item for a menu.
+     * @param type The menu.
      * @return The hint item.
      */
     private static ItemStack emptyItem(PassGuiType type) {
         ItemStack book = new ItemStack(Material.BOOK);
         ItemMeta meta = book.getItemMeta();
         if (meta != null) {
-            String text = switch (type) {
-                case ACTIVE -> "§7You have no active pass.";
-                case AVAILABLE -> "§7You have no available passes.";
-                case ENDED -> "§7You have no ended passes.";
-            };
-            meta.setDisplayName(text);
+            meta.setDisplayName(type == PassGuiType.AVAILABLE
+                ? "§7You have no available passes."
+                : "§7You have no unavailable passes.");
             book.setItemMeta(meta);
         }
         return book;
