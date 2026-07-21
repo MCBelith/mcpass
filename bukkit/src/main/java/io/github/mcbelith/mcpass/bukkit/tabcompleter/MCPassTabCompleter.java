@@ -38,7 +38,7 @@ public class MCPassTabCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("help", "gui", "list", "active"));
+            List<String> subs = new ArrayList<>(List.of("help", "gui", "get", "list", "active"));
             if (sender.hasPermission(CREATE_PERMISSION)) {
                 subs.add("create");
             }

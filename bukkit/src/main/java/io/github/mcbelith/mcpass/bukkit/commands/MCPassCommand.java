@@ -25,6 +25,8 @@ import java.util.function.Consumer;
  *   <li>{@code /mcpass gui} — open the Available pass menu.</li>
  *   <li>{@code /mcpass list} — the passes owned by your active identity.</li>
  *   <li>{@code /mcpass active} — your active pass and its points.</li>
+ *   <li>{@code /mcpass get <passId>} — get your own activation item for an
+ *       existing pass, to right-click and activate it.</li>
  *   <li>{@code /mcpass create <passId> [headTexture]} — create a pass definition;
  *       the head texture is optional and defaults to a plain Player Head.
  *       Requires {@code mcpass.create}.</li>
@@ -96,6 +98,7 @@ public class MCPassCommand implements CommandExecutor {
 
         switch (args[0].toLowerCase()) {
             case "give" -> handleGive(sender, args);
+            case "get" -> handleGet(sender, args);
             case "list" -> handleList(sender);
             case "active" -> handleActive(sender);
             case "create" -> handleCreate(sender, args);
@@ -210,6 +213,40 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
+     * Gives the sender their own activation head for an existing pass, so a
+     * player can obtain the item they right-click to activate a pass. Unlike
+     * {@code give}, it always targets the sender and only works for a pass that
+     * has been defined.
+     * @param sender The command sender.
+     * @param args The command arguments; {@code args[1]} is the pass id.
+     */
+    private void handleGet(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cOnly players can get a pass item.");
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage("§cUsage: /mcpass get <passId>");
+            return;
+        }
+        if (!MCPassProvider.hasDatabase()) {
+            sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
+            return;
+        }
+        String passId = args[1].toLowerCase();
+        MCPassProvider.instance.getPassDefinition(passId).thenAccept(existing -> {
+            if (existing.isEmpty()) {
+                message(player, "§cThere is no pass named §f" + passId + "§c.");
+                return;
+            }
+            Schedulers.runForEntity(player, () -> {
+                player.getInventory().addItem(PassHeadItem.create(plugin, passId, "§bPass: §f" + passId));
+                player.sendMessage("§aYou received the activation head for pass §f" + passId + "§a.");
+            });
+        });
+    }
+
+    /**
      * Lists the passes owned by the sender's active identity.
      * @param sender The command sender.
      */
@@ -314,6 +351,7 @@ public class MCPassCommand implements CommandExecutor {
     private void sendHelp(CommandSender sender) {
         sender.sendMessage("§b/mcpass §7— MCPass commands:");
         sender.sendMessage("§8- §f/mcpass gui §7— open the pass menu");
+        sender.sendMessage("§8- §f/mcpass get <passId> §7— get a pass's activation item");
         sender.sendMessage("§8- §f/mcpass list §7— list your active identity's passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
         if (sender.hasPermission(CREATE_PERMISSION)) {

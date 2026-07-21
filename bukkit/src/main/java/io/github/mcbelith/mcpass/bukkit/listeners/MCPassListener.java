@@ -71,6 +71,14 @@ public class MCPassListener implements Listener {
 
         Player player = event.getPlayer();
         String passId = optPassId.get();
+        String accountType = PassHeadItem.readAccountType(plugin, event.getItem());
+
+        // Only identity-bound pass items are activated for now; other account
+        // types (world, guild, clan…) are reserved for later and held here.
+        if (!PassHeadItem.ACCOUNT_TYPE_IDENTITY.equalsIgnoreCase(accountType)) {
+            player.sendMessage("§cThis pass item is bound to an unsupported account type.");
+            return;
+        }
 
         if (!MCPassProvider.hasDatabase()) {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");

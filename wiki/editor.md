@@ -15,6 +15,7 @@ rather than `config.yml`.
 4. [How items are stored](#4-how-items-are-stored)
 5. [Head textures](#5-head-textures)
 6. [Account types](#6-account-types)
+7. [In-memory page retention](#7-in-memory-page-retention)
 
 ---
 
@@ -54,8 +55,10 @@ edit existing passes while reserving the creation of new pass ids for admins.
    page number lives in the title rather than an item. The top five rows (slots
    0–44) are a freely editable canvas; empty slots show a tooltip-less black
    stained glass filler, and the bottom row is a control bar:
-   - **Save** — an emerald block. Saving writes the page and immediately re-opens
-     it, so what you see always matches what is stored.
+   - **In-memory countdown (slot 45)** — a clock showing how long this page stays
+     in memory after operators leave it (see [In-memory page retention](#7-in-memory-page-retention)).
+   - **Save (slot 46)** — an emerald block. Saving writes the page and immediately
+     re-opens it, so what you see always matches what is stored.
    - **Previous Page (slot 48) / Next Page (slot 50)** — move between pages. The
      arrows appear only when there is a page to turn to: Previous once you are
      past page one, and Next when a later saved page exists or the current page
@@ -106,3 +109,33 @@ with the active identity UUID, keeping every pass bound to its identity. The
 columns exist so the same schema can describe other owners — a world, a guild, or
 a clan — letting the system grow beyond per-identity passes without another
 migration.
+
+Each activation head carries the same `account_type` in its persistent data
+container (alongside the `mcpass_id` it activates). Right-clicking a head reads
+only that container — never the item's name or lore, which players can change —
+and activates the pass for the player's active identity when the type is
+`identity`.
+
+---
+
+## 7. In-memory page retention
+
+The editor never loads every page of every pass into RAM. It loads **only the
+page an operator opens**, and keeps that page in memory while at least one
+operator is viewing it and for a short window after the last one leaves.
+
+- Changing page or closing the menu starts the page's countdown; it is dropped
+  from memory once the countdown elapses.
+- If another operator opens the same page while it is counting down, the
+  countdown is cancelled and only restarts when that operator leaves too.
+- The clock at slot 45 shows the configured window, and saving refreshes the
+  retained copy so a re-open never re-reads the database.
+
+The window is set in `config.yml` (minutes):
+
+```yaml
+GUI:
+  # Minutes an editor item page is kept in memory after the last operator
+  # viewing it changes page or closes the menu.
+  in_memory_count_down: 5
+```

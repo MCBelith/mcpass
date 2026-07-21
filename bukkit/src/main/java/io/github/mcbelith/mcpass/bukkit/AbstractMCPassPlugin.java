@@ -14,6 +14,7 @@ import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.tabcompleter.MCPassTabCompleter;
 import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -57,6 +58,21 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
     private volatile PlatformTask storageRetryTask;
 
     /**
+     * Default minutes an unviewed editor page is kept in memory.
+     */
+    private static final int DEFAULT_MEMORY_COUNTDOWN_MINUTES = 5;
+
+    /**
+     * How often expired editor pages are swept from memory, in milliseconds.
+     */
+    private static final long PAGE_SWEEP_PERIOD_MILLIS = 30_000L;
+
+    /**
+     * The ticker that evicts editor pages whose in-memory countdown elapsed.
+     */
+    private volatile PlatformTask pageSweepTask;
+
+    /**
      * Cache of pass head textures, reloaded once the schema is initialized.
      */
     private volatile PassHeadResolver headResolver;
@@ -98,7 +114,16 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
 
         int successPoints = getConfig().getInt("pass.success_points", 100);
         PassGuiService guiService = new PassGuiService(this, headResolver, successPoints);
-        PassEditorService editorService = new PassEditorService(MCPassProvider.instance, headResolver);
+
+        // Editor item pages are held in memory only while viewed and for a
+        // configurable window afterwards; a ticker evicts the ones whose
+        // countdown has elapsed.
+        int memoryMinutes = Math.max(0, getConfig().getInt("GUI.in_memory_count_down", DEFAULT_MEMORY_COUNTDOWN_MINUTES));
+        PassPageMemory pageMemory = new PassPageMemory(memoryMinutes * 60_000L);
+        pageSweepTask = Schedulers.runAsyncAtFixedRate(
+            () -> pageMemory.evictExpired(System.currentTimeMillis()),
+            PAGE_SWEEP_PERIOD_MILLIS, PAGE_SWEEP_PERIOD_MILLIS);
+        PassEditorService editorService = new PassEditorService(MCPassProvider.instance, headResolver, pageMemory);
 
         getCommand("mcpass").setExecutor(new MCPassCommand(this, guiService, editorService));
         getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
@@ -113,6 +138,12 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         cancelStorageRetryTask();
+
+        PlatformTask sweep = pageSweepTask;
+        if (sweep != null) {
+            sweep.cancel();
+            pageSweepTask = null;
+        }
 
         if (MCPassProvider.hasDatabase()) {
             MCPassProvider.instance.shutdown();

@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -50,6 +51,20 @@ public class PassEditorListener implements Listener {
             handleSelectionClick(event, selectionHolder);
         } else if (holder instanceof PassEditorHolder editorHolder) {
             handleEditorClick(event, editorHolder);
+        }
+    }
+
+    /**
+     * Releases an editor page's in-memory hold when its inventory closes, which
+     * starts the page's eviction countdown once no operator is left on it.
+     * Changing page also fires this, because opening the next page closes the
+     * current one first.
+     * @param event The close event.
+     */
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof PassEditorHolder editorHolder) {
+            editorService.releasePage(editorHolder.getPassId(), editorHolder.getPage());
         }
     }
 
