@@ -56,9 +56,15 @@ application.
 - **Multi-tier menus.** An Active Pass menu (points, progress, remaining time),
   an Available Passes menu (owned but inactive), and an Ended Passes menu
   (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
-- **Custom textures.** Pass display items support custom textures from
-  `config.yml` (custom model data or Base64 head texture), falling back to a
-  plain Player Head.
+- **In-game editor.** Operators (`mcpass.editor`, op by default) design a pass's
+  item layout across multiple pages and set its head texture from an in-game GUI,
+  persisted to the database. Item slots are preserved for custom layouts.
+- **Database-backed definitions.** Pass definitions (head texture) and their
+  item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
+  A pass without a texture falls back to a plain Player Head.
+- **Generalized ownership.** The `mcpass_accounts` table records an
+  `account_type` and `account_uuid`, so ownership can describe an identity (the
+  default) or a custom owner such as a world, guild, or clan.
 - **Selectable storage.** Pass data lives in SQLite (default), MySQL,
   PostgreSQL, MongoDB, or the MCPass central server, all behind one `IMCPassDB`
   contract.
