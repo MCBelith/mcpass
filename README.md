@@ -1,1 +1,79 @@
-# mcpass
+# MCBelith Pass Plugin
+
+## Project Overview
+
+* **Platform:** [github.com](https://github.com)
+* **Organization:** [MCBelith](https://github.com/MCBelith)
+* **Repository:** [mcpass](https://github.com/MCBelith/mcpass)
+* **Documentation:** [mcbelith.github.io](https://mcbelith.github.io/)
+
+A cross-platform "pass" system for Minecraft servers. MCPass **fully supports
+SpigotMC, PaperMC, and Folia** from a single universal jar, including native
+compatibility with Folia's regionalized multi-threading architecture.
+
+## 🌟 Overview
+
+MCPass gives every character its own collection of passes (season passes, event
+passes, membership tiers — a pass is just a code you define). A player may own
+**many passes at once, but only one is active** at a time. A pass is activated
+by right-clicking a specific in-game item — a **Player Head** tagged with the
+pass it activates.
+
+MCPass has a **hard dependency on [MCIdentity](https://github.com/MCOriax/mcidentity)**.
+All pass progress is strictly bound to the player's **active identity UUID**
+(fetched through `MCIdentityProvider`), never the player's base UUID — so each
+identity a player owns keeps its own independent passes, points, and progress,
+exactly as MCIdentity intends.
+
+Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
+**PostgreSQL**, or **MongoDB**, or be owned by the MCPass central server and
+accessed through asynchronous REST calls. Every backend is fully asynchronous
+and RAM-cached, keeping high-population servers lag-free.
+
+## 🎫 How it works
+
+- **Activation item.** Passes are activated with a specific item — a Player
+  Head. Right-clicking it activates the tagged pass for your active identity.
+- **One active pass.** Owning many passes is fine; activating one automatically
+  deactivates the others.
+- **Identity-bound.** Every pass row is keyed by `identity_uuid`, resolved via
+  `MCIdentityProvider.getActiveIdentity(playerUuid)`.
+- **Menus.** A multi-tier menu shows your Active pass (points, progress, time
+  left), your Available (owned, inactive) passes, and your Ended passes
+  (labelled *Succeeded* or *Expired*), with dynamic sizing and pagination.
+
+## 📚 Documentation
+
+Detailed documentation lives on the project website: **<https://mcbelith.github.io/>**
+
+- [Requirements](wiki/requirements.md) — what MCPass needs to build and run.
+- [Developer API Usage](wiki/api.md) — integrating with `MCPassProvider`.
+- [Environment Variables](wiki/environment.md) — publishing/consuming config.
+- [System Architecture](wiki/system.md) — modules, storage, and platforms.
+
+## 💾 Data Storage
+
+The plugin supports multiple storage backends, selected with `database.type`
+in `config.yml`:
+
+- **SQLite** (default) — a zero-configuration local file; works out of the box.
+- **MySQL** / MariaDB — for networks with an existing MySQL-compatible server.
+- **PostgreSQL** — for networks that prefer PostgreSQL.
+- **MongoDB** — document-oriented storage.
+- **Central server** — the MCPass central REST server, sharing one
+  authenticated API across a whole network.
+
+Every backend implements the same `IMCPassDB` contract, mirroring the storage
+abstraction used by MCIdentity.
+
+## 📋 Requirements
+
+- **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
+- A **SpigotMC**, **PaperMC**, or **Folia** server (build `26.1.x` API line).
+- **MCIdentity** installed on the server (hard dependency).
+- No external database is required by default (SQLite). MySQL, PostgreSQL,
+  MongoDB, or a reachable MCPass central server deployment are needed only when
+  configured as the backend.
+
+This repository is a plugin extension for those servers — it is not a
+standalone application.
