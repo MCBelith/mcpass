@@ -38,7 +38,7 @@ application.
 |---|---|
 | **Gradle** | Use the bundled Gradle wrapper (`./gradlew`); it provisions its own **JDK 25** toolchain, so no system JDK 25 is required to build. |
 | **Multi project build** | The build is a Gradle multi project defined in `settings.gradle`; modules are `api`, `common`, `bukkit`, and the four `platforms:*` entry points. |
-| **MCIdentity packages** | The `bukkit` module compiles against MCIdentity's `api`, `common`, and `bukkit` artifacts, published to GitHub Packages. Reading them requires a GitHub token with the `read:packages` scope (see [Environment Variables](environment.md)). |
+| **MCIdentity packages** | None. No module compiles against MCIdentity; the `bukkit` module binds to it at runtime through `MCIdentityBridge`. Building MCPass therefore needs no GitHub token and no authenticated package registry. |
 | **Publishing (optional)** | The `api`, `common`, and `bukkit` library modules publish to GitHub Packages, which reads the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables. |
 
 ---

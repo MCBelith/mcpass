@@ -15,14 +15,6 @@ repositories {
         name = "sonatype"
         url = "https://oss.sonatype.org/content/repositories/snapshots"
     }
-    maven {
-        name = "MCIdentityGitHubPackages"
-        url = "https://maven.pkg.github.com/MCOriax/mcidentity"
-        credentials {
-            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
-            password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
-        }
-    }
 }
 
 dependencies {
@@ -35,11 +27,6 @@ dependencies {
     implementation project(':platforms:spigotmc')
     implementation project(':platforms:papermc')
     implementation project(':platforms:foliamc')
-
-    // MCIdentity is provided by the server at runtime (hard depend); never shaded.
-    compileOnly 'io.github.mcoriax:api:2.0.0'
-    compileOnly 'io.github.mcoriax:common:2.0.0'
-    compileOnly 'io.github.mcoriax:bukkit:2.0.0'
 
     // Database drivers not bundled by the server itself. Declared compileOnly
     // and downloaded at runtime via the plugin.yml `libraries` section instead
@@ -56,6 +43,10 @@ dependencies {
     // conflict. Platform detection is done by runtime reflection, so no
     // compile-time Paper or Spigot dependency is required.
     compileOnly 'dev.folia:folia-api:26.1.2.build.8-stable'
+
+    // MCIdentity is deliberately absent here and in every other module. The
+    // bundled bukkit module reaches it through MethodHandles at runtime, so the
+    // universal jar builds without an authenticated package repository.
 }
 
 // Captured at configuration time so the plugin.yml exclusion rule below stays

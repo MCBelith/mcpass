@@ -7,14 +7,6 @@ repositories {
         name = "papermc-repo"
         url = "https://repo.papermc.io/repository/maven-public/"
     }
-    maven {
-        name = "MCIdentityGitHubPackages"
-        url = "https://maven.pkg.github.com/MCOriax/mcidentity"
-        credentials {
-            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
-            password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
-        }
-    }
 }
 
 dependencies {
@@ -25,11 +17,6 @@ dependencies {
     compileOnly project(':api')
     compileOnly project(':common')
     compileOnly project(':bukkit')
-
-    // MCIdentity is provided by the server at runtime (hard depend); never shaded.
-    compileOnly 'io.github.mcoriax:api:2.0.0'
-    compileOnly 'io.github.mcoriax:common:2.0.0'
-    compileOnly 'io.github.mcoriax:bukkit:2.0.0'
 
     // Database drivers not bundled by the server itself. Declared compileOnly
     // and downloaded at runtime via the plugin.yml `libraries` section instead

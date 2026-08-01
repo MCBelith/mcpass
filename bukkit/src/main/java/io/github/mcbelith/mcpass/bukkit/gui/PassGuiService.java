@@ -1,9 +1,10 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
+import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
-import io.github.mcoriax.mcidentity.common.MCIdentityProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -93,6 +95,11 @@ public final class PassGuiService {
     private final PassHeadResolver heads;
 
     /**
+     * Resolves the viewer's active identity through MCIdentity.
+     */
+    private final MCIdentityBridge identity;
+
+    /**
      * Points required for an ended pass to count as "Succeeded".
      */
     private final int successPoints;
@@ -101,11 +108,13 @@ public final class PassGuiService {
      * Creates the service.
      * @param plugin The owning plugin.
      * @param heads The head resolver backed by the pass definitions.
+     * @param identity The MCIdentity bridge.
      * @param successPoints The success point goal used to label ended passes.
      */
-    public PassGuiService(Plugin plugin, PassHeadResolver heads, int successPoints) {
+    public PassGuiService(Plugin plugin, PassHeadResolver heads, MCIdentityBridge identity, int successPoints) {
         this.plugin = plugin;
         this.heads = heads;
+        this.identity = identity;
         this.successPoints = Math.max(1, successPoints);
     }
 
@@ -116,24 +125,24 @@ public final class PassGuiService {
      * @param player The viewer.
      */
     public void open(Player player) {
-        if (!MCPassProvider.hasDatabase() || !MCIdentityProvider.hasDatabase()) {
+        if (!MCPassProvider.hasDatabase() || !identity.isReady()) {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        UUID playerUuid = player.getUniqueId();
-        MCIdentityProvider.instance.getActiveIdentity(playerUuid).thenAccept(optIdentity -> {
-            if (optIdentity.isEmpty()) {
-                message(player, "§cYou need an active identity before opening the pass menu.");
-                return;
-            }
-            UUID identityUuid = optIdentity.get();
-            MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
-                List<MCPass> snapshot = new ArrayList<>(all);
-                List<MCPass> available = filter(snapshot, Bucket.AVAILABLE);
-                MCPass active = firstOrNull(filter(snapshot, Bucket.ACTIVE));
-                Schedulers.runForEntity(player, () ->
-                    openPage(player, PassGuiType.AVAILABLE, identityUuid, available, active, 0));
-            });
+        // Resolved synchronously from MCIdentity's RAM session cache; only the
+        // pass lookup that follows touches the database.
+        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
+        if (optIdentity.isEmpty()) {
+            player.sendMessage("§cYou need an active identity before opening the pass menu.");
+            return;
+        }
+        UUID identityUuid = optIdentity.get().identityUuid();
+        MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
+            List<MCPass> snapshot = new ArrayList<>(all);
+            List<MCPass> available = filter(snapshot, Bucket.AVAILABLE);
+            MCPass active = firstOrNull(filter(snapshot, Bucket.ACTIVE));
+            Schedulers.runForEntity(player, () ->
+                openPage(player, PassGuiType.AVAILABLE, identityUuid, available, active, 0));
         });
     }
 
@@ -439,18 +448,5 @@ public final class PassGuiService {
             return "";
         }
         return value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1);
-    }
-
-    /**
-     * Sends a message to a player on the thread that owns them.
-     * @param player The recipient.
-     * @param text The message.
-     */
-    private void message(Player player, String text) {
-        Schedulers.runForEntity(player, () -> {
-            if (player.isOnline()) {
-                player.sendMessage(text);
-            }
-        });
     }
 }

@@ -5,7 +5,14 @@
 MCPass is configured at runtime through the server's `config.yml`, not through
 environment variables. Environment variables come into play only when
 **building/publishing** the library modules to GitHub Packages and when
-**consuming** those packages (and MCIdentity's) from another project.
+**consuming** those packages from another project.
+
+> [!NOTE]
+> **Building MCPass itself needs no credentials.** MCPass reaches MCIdentity
+> through runtime reflection rather than a compile-time artifact, so no module
+> declares an MCIdentity dependency and no authenticated package registry is
+> read during a build. A clean checkout builds with `./gradlew build` and
+> nothing else.
 
 > All example values below are placeholders. Replace them with your own
 > credentials and never commit real tokens.
@@ -40,10 +47,10 @@ export GITHUB_TOKEN=your_github_token
 
 ## 2. Consuming the published packages
 
-GitHub Packages **always requires authentication**, even to read. Because MCPass
-compiles against MCIdentity, a build needs read access to **both** package
-registries. Provide a GitHub username and a Personal Access Token (classic) with
-the `read:packages` scope:
+This section applies to **another project consuming MCPass**, not to building
+MCPass itself. GitHub Packages **always requires authentication**, even to read,
+so provide a GitHub username and a Personal Access Token (classic) with the
+`read:packages` scope:
 
 | Variable | Required | Description |
 |---|---|---|
@@ -55,19 +62,12 @@ export GITHUB_ACTOR=your_github_username
 export GITHUB_TOKEN=your_github_token
 ```
 
-Gradle reads them for both registries:
+Gradle reads them for the MCPass registry:
 
 ```groovy
 repositories {
     maven {
         url = "https://maven.pkg.github.com/MCBelith/mcpass"
-        credentials {
-            username = System.getenv("GITHUB_ACTOR")
-            password = System.getenv("GITHUB_TOKEN")
-        }
-    }
-    maven {
-        url = "https://maven.pkg.github.com/MCOriax/mcidentity"
         credentials {
             username = System.getenv("GITHUB_ACTOR")
             password = System.getenv("GITHUB_TOKEN")

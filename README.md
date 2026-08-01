@@ -19,11 +19,13 @@ passes, membership tiers — a pass is just a code you define). A player may own
 by right-clicking a specific in-game item — a **Player Head** tagged with the
 pass it activates.
 
-MCPass has a **hard dependency on [MCIdentity](https://github.com/MCOriax/mcidentity)**.
-All pass progress is strictly bound to the player's **active identity UUID**
-(fetched through `MCIdentityProvider`), never the player's base UUID — so each
-identity a player owns keeps its own independent passes, points, and progress,
-exactly as MCIdentity intends.
+MCPass has a **hard runtime dependency on
+[MCIdentity](https://github.com/MCOriax/mcidentity)**. All pass progress is
+strictly bound to the player's **active identity UUID**, never the player's base
+UUID — so each identity a player owns keeps its own independent passes, points,
+and progress, exactly as MCIdentity intends. MCIdentity is reached through
+runtime reflection rather than a compile-time artifact, so building MCPass needs
+no GitHub token and no authenticated package registry.
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
 **PostgreSQL**, or **MongoDB**, or be owned by the MCPass central server and
@@ -39,8 +41,8 @@ and RAM-cached, keeping high-population servers lag-free.
   no activate command. Grab your own activation item with `/mcpass get <passId>`.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
-- **Identity-bound.** Every pass row is keyed by `identity_uuid`, resolved via
-  `MCIdentityProvider.getActiveIdentity(playerUuid)`.
+- **Identity-bound.** Every pass row is keyed by `identity_uuid`, read
+  synchronously from MCIdentity's RAM session cache through `MCIdentityBridge`.
 - **Menus.** The Available Passes menu lists your owned, inactive passes and shows
   your active pass in its control row, with a button through to the Unavailable
   Passes menu of Ended passes (labelled *Succeeded* or *Expired*). Both paginate,
@@ -80,7 +82,8 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (build `26.1.x` API line).
-- **MCIdentity** installed on the server (hard dependency).
+- **MCIdentity** installed on the server (hard runtime dependency; not needed to
+  build).
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCPass central server deployment are needed only when
   configured as the backend.

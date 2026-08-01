@@ -1,12 +1,11 @@
 package io.github.mcbelith.mcpass.bukkit.listeners;
 
+import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
+import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
-import io.github.mcoriax.mcidentity.bukkit.event.MCIdentityEquipEvent;
-import io.github.mcoriax.mcidentity.bukkit.event.MCIdentityUnequipEvent;
-import io.github.mcoriax.mcidentity.common.MCIdentityProvider;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,6 +31,12 @@ import java.util.UUID;
  *   identity through MCIdentity, the RAM active-pass cache is refreshed so pass
  *   data always follows the active identity, never the base player UUID.</li>
  * </ol>
+ *
+ * <p>The identity sync handlers are not {@code @EventHandler} methods: MCPass
+ * does not compile against MCIdentity, so its event types cannot appear in a
+ * method signature here. {@link #onIdentityEquipped(UUID)} and
+ * {@link #onIdentityUnequipped(UUID)} are subscribed reflectively instead, by
+ * {@link MCIdentityBridge#subscribeIdentitySwaps}.</p>
  */
 public class MCPassListener implements Listener {
 
@@ -41,11 +46,18 @@ public class MCPassListener implements Listener {
     private final Plugin plugin;
 
     /**
+     * Resolves the acting player's active identity through MCIdentity.
+     */
+    private final MCIdentityBridge identity;
+
+    /**
      * Creates the listener.
      * @param plugin The owning plugin.
+     * @param identity The MCIdentity bridge.
      */
-    public MCPassListener(Plugin plugin) {
+    public MCPassListener(Plugin plugin, MCIdentityBridge identity) {
         this.plugin = plugin;
+        this.identity = identity;
     }
 
     /**
@@ -84,40 +96,42 @@ public class MCPassListener implements Listener {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        if (!MCIdentityProvider.hasDatabase()) {
+        if (!identity.isReady()) {
             player.sendMessage("§cMCIdentity is not ready yet. Try again shortly.");
             return;
         }
 
-        UUID playerUuid = player.getUniqueId();
-        MCIdentityProvider.instance.getActiveIdentity(playerUuid).thenAccept(optIdentity -> {
-            if (optIdentity.isEmpty()) {
-                // No identity is a full stop: passes are never bound to the base
-                // player UUID, so hold activation until an identity is equipped.
-                message(player, "§cYou need an active identity before activating a pass.");
-                return;
-            }
-            UUID identityUuid = optIdentity.get();
-            MCPassProvider.instance.setActivePass(identityUuid, passId)
-                .thenRun(() -> message(player, "§aActivated pass §f" + passId.toLowerCase() + "§a for your active identity."))
-                .exceptionally(ex -> {
-                    message(player, "§cCould not activate that pass. Please try again.");
-                    return null;
-                });
-        });
+        // The identity comes from MCIdentity's RAM session cache, so it resolves
+        // synchronously here on the thread that owns the interacting player.
+        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
+        if (optIdentity.isEmpty()) {
+            // No identity is a full stop: passes are never bound to the base
+            // player UUID, so hold activation until an identity is equipped.
+            player.sendMessage("§cYou need an active identity before activating a pass.");
+            return;
+        }
+
+        UUID identityUuid = optIdentity.get().identityUuid();
+        MCPassProvider.instance.setActivePass(identityUuid, passId)
+            .thenRun(() -> message(player, "§aActivated pass §f" + passId.toLowerCase() + "§a for your active identity."))
+            .exceptionally(ex -> {
+                message(player, "§cCould not activate that pass. Please try again.");
+                return null;
+            });
     }
 
     /**
      * When an identity is equipped, load its active pass into the RAM cache so
      * hot-path lookups resolve without a database round trip.
-     * @param event The equip event.
+     *
+     * <p>Subscribed reflectively through
+     * {@link MCIdentityBridge#subscribeIdentitySwaps}, not by annotation.</p>
+     * @param identityUuid The identity that was equipped.
      */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onIdentityEquip(MCIdentityEquipEvent event) {
+    public void onIdentityEquipped(UUID identityUuid) {
         if (!MCPassProvider.hasDatabase()) {
             return;
         }
-        UUID identityUuid = event.getIdentityUuid();
         MCPassProvider.instance.getActivePass(identityUuid).thenAccept(optActive ->
             MCPassManager.cacheActivePass(identityUuid, optActive.map(p -> p.getMcpassId()).orElse(null)));
     }
@@ -125,11 +139,13 @@ public class MCPassListener implements Listener {
     /**
      * When an identity is unequipped, drop its cached active pass; pass data is
      * reloaded the next time the identity is equipped.
-     * @param event The unequip event.
+     *
+     * <p>Subscribed reflectively through
+     * {@link MCIdentityBridge#subscribeIdentitySwaps}, not by annotation.</p>
+     * @param identityUuid The identity that was unequipped.
      */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onIdentityUnequip(MCIdentityUnequipEvent event) {
-        MCPassManager.cacheActivePass(event.getIdentityUuid(), null);
+    public void onIdentityUnequipped(UUID identityUuid) {
+        MCPassManager.cacheActivePass(identityUuid, null);
     }
 
     /**
