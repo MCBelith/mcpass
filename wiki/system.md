@@ -33,7 +33,7 @@ api        pure Java contracts (interfaces + models, no implementation)
 common     cross platform data layer (storage backends, provider, manager)
   ▲
 bukkit     shared Bukkit platform core (lifecycle, command, listeners, GUI)
-  ▲          └── the only module that depends on MCIdentity
+  ▲          └── the only module that talks to MCIdentity (reflectively)
 platforms  spigotmc | papermc | foliamc | engine entry points
 ```
 
@@ -88,9 +88,12 @@ The four concrete plugin entry points (see
 - `api` and `common` are pure Java and must never import a Bukkit, platform, or
   MCIdentity type; they can be unit tested without a server.
 - Platform code lives only in `bukkit` and the `platforms:*` modules.
-- **MCIdentity is consumed only from `bukkit`** (as a `compileOnly` dependency),
-  where the active identity UUID is resolved and pass data is bound to it. The
-  data layer stays independent of MCIdentity.
+- **MCIdentity is consumed only from `bukkit`**, and only through the
+  `bukkit/identity` package, where the active identity UUID is resolved and pass
+  data is bound to it. It is **not** a build dependency of any module: the bridge
+  binds `MethodHandle`s to the running MCIdentity plugin at enable time, so the
+  project compiles with no MCIdentity artifact and no authenticated package
+  registry. The data layer stays independent of MCIdentity either way.
 - Every storage backend implements the same `IMCPassDB` contract from `api`, so
   gameplay code never knows which storage is active.
 
@@ -205,9 +208,25 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/util` — the pass head item helper, the skull texture helper, and the
   `InventorySerialization` Base64 item codec used by the editor.
 
-MCIdentity is used here in exactly three places: reading the active identity via
-`MCIdentityProvider`, and reacting to `MCIdentityEquipEvent` /
-`MCIdentityUnequipEvent` to keep the RAM active-pass cache in sync.
+- `bukkit/identity` — the MCIdentity boundary: `MCIdentityBridge` and the local
+  `ActiveIdentity` model.
+
+MCIdentity is used here in exactly three places, all of them behind
+`MCIdentityBridge`: reading the active identity from MCIdentity's RAM session
+cache, and reacting to `MCIdentityEquipEvent` / `MCIdentityUnequipEvent` to keep
+the RAM active-pass cache in sync.
+
+None of those three name an MCIdentity type at compile time. The bridge binds
+`MethodHandle`s — chosen over `java.lang.reflect.Method` because these calls sit
+on hot paths and a bound handle invokes at close to direct-call speed — against
+`MCIdentityProvider.hasDatabase`, `MCIdentityManager.getSession`,
+`ActiveIdentitySession.identityUuid` / `identityKey`, and
+`IdentityKey.getProfessionCode`. The two events cannot be `@EventHandler`
+methods, since that would put their types in a method signature, so they are
+registered through `PluginManager.registerEvent` with a class resolved by
+`Class.forName` and an executor that reads the identity UUID through a handle.
+Identity resolution is now synchronous: the session cache is RAM only, so a pass
+head right-click or menu open no longer waits on a database round trip.
 
 ---
 

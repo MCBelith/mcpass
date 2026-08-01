@@ -2,10 +2,11 @@ package io.github.mcbelith.mcpass.bukkit.commands;
 
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
+import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
+import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
-import io.github.mcoriax.mcidentity.common.MCIdentityProvider;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -13,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -77,15 +79,23 @@ public class MCPassCommand implements CommandExecutor {
     private final PassEditorService editorService;
 
     /**
+     * Resolves the sender's active identity through MCIdentity.
+     */
+    private final MCIdentityBridge identity;
+
+    /**
      * Creates the executor.
      * @param plugin The owning plugin.
      * @param guiService The pass menu service.
      * @param editorService The pass editor service.
+     * @param identity The MCIdentity bridge.
      */
-    public MCPassCommand(Plugin plugin, PassGuiService guiService, PassEditorService editorService) {
+    public MCPassCommand(Plugin plugin, PassGuiService guiService, PassEditorService editorService,
+                         MCIdentityBridge identity) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.editorService = editorService;
+        this.identity = identity;
     }
 
     /** {@inheritDoc} */
@@ -318,17 +328,18 @@ public class MCPassCommand implements CommandExecutor {
             sender.sendMessage("§cOnly players can use that.");
             return;
         }
-        if (!MCPassProvider.hasDatabase() || !MCIdentityProvider.hasDatabase()) {
+        if (!MCPassProvider.hasDatabase() || !identity.isReady()) {
             sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        MCIdentityProvider.instance.getActiveIdentity(player.getUniqueId()).thenAccept(optIdentity -> {
-            if (optIdentity.isEmpty()) {
-                message(player, "§cYou need an active identity first.");
-                return;
-            }
-            action.accept(optIdentity.get());
-        });
+        // MCIdentity's RAM session cache answers synchronously, so the identity
+        // is resolved on the thread running the command.
+        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
+        if (optIdentity.isEmpty()) {
+            sender.sendMessage("§cYou need an active identity first.");
+            return;
+        }
+        action.accept(optIdentity.get().identityUuid());
     }
 
     /**

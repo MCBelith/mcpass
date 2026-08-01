@@ -87,6 +87,14 @@ MCIdentityProvider.instance.getActiveIdentity(playerUuid).thenAccept(optIdentity
 });
 ```
 
+That sample compiles against MCIdentity. MCPass itself no longer does: it binds
+to MCIdentity at runtime with `java.lang.invoke.MethodHandle`s and reads the
+active identity from MCIdentity's RAM session cache
+(`MCIdentityManager.getSession`), which answers synchronously instead of taking a
+database round trip. If you would rather not add an MCIdentity artifact to your
+own build either, `io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge` in
+this repository is a working reference for that binding.
+
 ---
 
 ## 3. API Usage

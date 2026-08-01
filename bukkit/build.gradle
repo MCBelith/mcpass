@@ -11,31 +11,17 @@ repositories {
         name = "sonatype"
         url = "https://oss.sonatype.org/content/repositories/snapshots"
     }
-    // MCPass has a hard dependency on MCIdentity. Its api/common/bukkit modules
-    // are published to GitHub Packages, which always requires authentication
-    // (a token with the read:packages scope) even for public packages. See
-    // wiki/api.md for the credential setup.
-    maven {
-        name = "MCIdentityGitHubPackages"
-        url = "https://maven.pkg.github.com/MCOriax/mcidentity"
-        credentials {
-            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
-            password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
-        }
-    }
 }
 
 dependencies {
     api project(':api')
     api project(':common')
 
-    // MCIdentity — provided by the server at runtime (hard depend in plugin.yml),
-    // so it is compiled against but never shaded. Version tracks the published
-    // MCIdentity release line.
-    compileOnly 'io.github.mcoriax:api:2.0.0'
-    compileOnly 'io.github.mcoriax:common:2.0.0'
-    compileOnly 'io.github.mcoriax:bukkit:2.0.0'
-
+    // MCIdentity is NOT a build dependency. It is reached at runtime through
+    // MCIdentityBridge, which binds MethodHandles to the classes loaded from the
+    // running MCIdentity plugin. That removes the authenticated GitHub Packages
+    // repository this module used to need just to compile, so the project builds
+    // with no credentials at all.
     compileOnly 'org.spigotmc:spigot-api:26.1.2-R0.1-SNAPSHOT'
 }
 
