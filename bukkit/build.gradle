@@ -22,7 +22,7 @@ dependencies {
     // running MCIdentity plugin. That removes the authenticated GitHub Packages
     // repository this module used to need just to compile, so the project builds
     // with no credentials at all.
-    compileOnly 'org.spigotmc:spigot-api:26.1.2-R0.1-SNAPSHOT'
+    compileOnly 'org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT'
 }
 
 base {

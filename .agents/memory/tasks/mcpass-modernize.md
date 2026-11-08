@@ -48,3 +48,13 @@ tools read passes by account and need the account model first.
 ### Task 1 — plan/mcpass-modernize
 
 Created this record and ignored `.agents/plans/`. Nothing else changed.
+
+### Task 2 — build/gradle-plugin
+
+The root build is now `io.github.mcengine.build-logic` 0.1.0 with only the POM
+values that differ (`pomUrl`, `mcbelith` developer); `settings.gradle` resolves the
+plugin from `MCEngine/gradle-plugin`. Shadow lost its version in every module.
+Every platform compiles against Minecraft 26.3 (`spigot-api 26.3-R0.1-SNAPSHOT`,
+`paper-api 26.3.build.+`, `folia-api 26.3.build.5-alpha`), as MCAgents does.
+Published artifactIds become `mcpass-api`, `mcpass-common`, `mcpass-bukkit`.
+`./gradlew build` passes. Docs updated: requirements, environment, README, INDEX.
