@@ -24,8 +24,8 @@ MCPass has a **hard runtime dependency on
 strictly bound to the player's **active identity UUID**, never the player's base
 UUID — so each identity a player owns keeps its own independent passes, points,
 and progress, exactly as MCIdentity intends. MCIdentity is reached through
-runtime reflection rather than a compile-time artifact, so building MCPass needs
-no GitHub token and no authenticated package registry.
+runtime reflection rather than a compile-time artifact; the build itself comes
+from the shared [MCEngine convention plugin](https://github.com/MCEngine/gradle-plugin).
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
 **PostgreSQL**, or **MongoDB**, or be owned by the MCPass central server and
@@ -81,7 +81,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 ## 📋 Requirements
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
-- A **SpigotMC**, **PaperMC**, or **Folia** server (build `26.1.x` API line).
+- A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
 - **MCIdentity** installed on the server (hard runtime dependency; not needed to
   build).
 - No external database is required by default (SQLite). MySQL, PostgreSQL,

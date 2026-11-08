@@ -1,61 +1,14 @@
-allprojects {
-    group = project.property('project-group')
-    version = "${project.property('project-version')}"
-
-    repositories {
-        mavenCentral()
-    }
+// The shared build logic — group and version from gradle.properties, Maven
+// Central, the Java 25 toolchain, UTF-8, GitHub Packages publishing and Shadow —
+// comes from the MCEngine convention plugin. Only what differs from its defaults
+// is set here. See https://github.com/MCEngine/gradle-plugin
+plugins {
+    id 'io.github.mcengine.build-logic' version '0.1.0'
 }
 
-subprojects {
-    // Skip projects that don't have their own build.gradle file (e.g., the 'platforms' intermediate folder)
-    if (!file('build.gradle').exists()) {
-        return
-    }
-
-    apply plugin: 'java'
-
-    java {
-        toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
-        }
-    }
-
-    // The pure Java library modules and the bukkit core are published to
-    // GitHub Packages; the platform jars are distributed as plugin artifacts.
-    if (project.name != 'api' && project.name != 'common' && project.name != 'bukkit') {
-        return
-    }
-
-    apply plugin: 'maven-publish'
-
-    publishing {
-        repositories {
-            maven {
-                name = "GitHubPackages"
-                url = "https://maven.pkg.github.com/${project.property('git-org-name')}/${project.property('git-repository')}"
-                credentials {
-                    username = System.getenv("GITHUB_ACTOR")
-                    password = System.getenv("GITHUB_TOKEN")
-                }
-            }
-        }
-
-        publications.withType(MavenPublication) {
-            pom {
-                url = "https://mcbelith.github.io/"
-                developers {
-                    developer {
-                        id = "mcbelith"
-                        name = "MCBelith"
-                        url = "https://github.com/MCBelith"
-                    }
-                }
-            }
-        }
-    }
-}
-
-tasks.register('clean', Delete) {
-    delete rootProject.layout.buildDirectory
+mcengineBuild {
+    pomUrl = 'https://mcbelith.github.io/'
+    developerId = 'mcbelith'
+    developerName = 'MCBelith'
+    developerUrl = 'https://github.com/MCBelith'
 }

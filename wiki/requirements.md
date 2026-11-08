@@ -21,7 +21,7 @@ the qualities it must uphold (non functional requirements). See
 
 | Requirement | Detail |
 |---|---|
-| **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.1.x` API line. |
+| **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` API line. |
 | **Java** | **Java 25** or newer on the server. |
 | **MCIdentity** | Required. MCPass has a hard dependency on [MCIdentity](https://github.com/MCOriax/mcidentity) and refuses to load without it. |
 | **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |

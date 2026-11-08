@@ -16,8 +16,8 @@ Agent rules live in this repository's [`AGENTS.md`](AGENTS.md).
 | [`README.md`](README.md) | Human-facing project overview. |
 | [`AGENTS.md`](AGENTS.md) | Agent rules and workflow for this repository. |
 | [`DESIGN.md`](DESIGN.md) | Shared "Silver Glass" design system reference. |
-| [`build.gradle`](build.gradle) | Root Gradle multi-project build configuration. |
-| [`settings.gradle`](settings.gradle) | Gradle module inclusion. |
+| [`build.gradle`](build.gradle) | Root build: applies the MCEngine convention plugin `io.github.mcengine.build-logic`. |
+| [`settings.gradle`](settings.gradle) | Gradle module inclusion and the convention plugin repository. |
 | [`gradle.properties`](gradle.properties) | Project identity and version. |
 | [`gradlew`](gradlew) | Gradle wrapper (Unix). |
 | [`gradlew.bat`](gradlew.bat) | Gradle wrapper (Windows). |
