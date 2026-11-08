@@ -32,13 +32,15 @@ api        pure Java contracts (interfaces + models, no implementation)
   ▲
 common     cross platform data layer (storage backends, provider, manager)
   ▲
+tools      MCAgents AI tools + reflective adapter (depends on api only)
+  ▲
 bukkit     shared Bukkit platform core (lifecycle, command, listeners, GUI)
-  ▲          └── the only module that talks to MCIdentity (reflectively)
+  ▲          └── the only module that talks to MCIdentity and MCAgents (reflectively)
 platforms  spigotmc | papermc | foliamc | engine entry points
 ```
 
 Higher modules depend on lower ones, never the reverse. The pure Java modules
-(`api`, `common`) never import a platform type and are unit tested without a
+(`api`, `common`, `tools`) never import a platform type and are unit tested without a
 server.
 
 ---
@@ -50,8 +52,9 @@ server.
 Pure Java contracts: interfaces and models only.
 
 - `api` — `PassProvider`, the service contract.
-- `api/model` — `MCPass`, the owned pass record, and `MCPassDefinition`, the
-  global pass definition (head texture and editor items).
+- `api/model` — `MCPass`, the owned pass record, `MCPassDefinition`, the
+  global pass definition (head texture and editor items), and `Account` /
+  `AccountTypes`, the `(account_type, account_uuid)` owner key.
 - `api/db` — `IMCPassDB`, the persistence contract.
 
 ### `common` — [`common/`](../common/)
@@ -61,6 +64,8 @@ The cross platform data layer with selectable storage backends.
 - `common` — `MCPassProvider` (the `IMCPassDB` facade plus RAM active-pass cache
   sync) and `MCPassManager` (the `database.type` backend factory and cached
   active-pass state).
+- `common/account` — `AccountResolver`, `AccountLookup`, and `IdentitySource`:
+  which account owns a player's passes (identity, player, or none).
 - `common/model` — `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable
   pass and definition values returned by every backend.
 - `common/central` — `MCPassCentralServer`, the `IMCPassDB` implementation that
@@ -71,10 +76,18 @@ The cross platform data layer with selectable storage backends.
   that keeps only the editor item page an operator is viewing (and for a window
   after they leave) in memory.
 
+### `tools` — [`tools/`](../tools/)
+
+The read-only MCAgents AI tools (`mcpass_get_my_passes`,
+`mcpass_get_my_active_pass`, `mcpass_list_passes`), the `PassToolPort` they read
+through, and `MCAgentsToolAdapter`, which exposes them to MCAgents by
+reflection. See [AI tools](ai-tools.md).
+
 ### `bukkit` — [`bukkit/`](../bukkit/)
 
 The shared Bukkit platform core reused by every entry point, and the only module
-that consumes MCIdentity (see [Bukkit platform layer](#6-bukkit-platform-layer)).
+that consumes MCIdentity and MCAgents (see
+[Bukkit platform layer](#6-bukkit-platform-layer)).
 
 ### `platforms` — [`platforms/`](../platforms/)
 
@@ -85,8 +98,8 @@ The four concrete plugin entry points (see
 
 ## 3. Dependency rules
 
-- `api` and `common` are pure Java and must never import a Bukkit, platform, or
-  MCIdentity type; they can be unit tested without a server.
+- `api`, `common`, and `tools` are pure Java and must never import a Bukkit,
+  platform, MCIdentity, or MCAgents type; they can be unit tested without a server.
 - Platform code lives only in `bukkit` and the `platforms:*` modules.
 - **MCIdentity is consumed only from `bukkit`**, and only through the
   `bukkit/identity` package, where `AccountBinding` picks identity accounts when
@@ -224,6 +237,9 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/util` — the pass head item helper, the skull texture helper, and the
   `InventorySerialization` Base64 item codec used by the editor.
 
+- `bukkit/agents` — the MCAgents boundary: `MCAgentsBridge` registers the tools
+  with a running MCAgents through its provider, and `BukkitPassToolPort` gives
+  them read access to online players, accounts, and passes.
 - `bukkit/identity` — the MCIdentity boundary: `AccountBinding`, `MCIdentityBridge`,
   and the local `ActiveIdentity` model.
 

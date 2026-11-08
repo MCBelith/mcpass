@@ -17,6 +17,11 @@ dependencies {
     api project(':api')
     api project(':common')
 
+    // The MCAgents tool definitions. compileOnly so the published bukkit
+    // library does not drag the tools module into its consumers' POMs; the
+    // engine bundles the classes instead.
+    compileOnly project(':tools')
+
     // MCIdentity is NOT a build dependency. It is reached at runtime through
     // MCIdentityBridge, which binds MethodHandles to the classes loaded from the
     // running MCIdentity plugin. That removes the authenticated GitHub Packages

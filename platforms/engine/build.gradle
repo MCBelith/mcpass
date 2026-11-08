@@ -20,6 +20,7 @@ repositories {
 dependencies {
     implementation project(':api')
     implementation project(':common')
+    implementation project(':tools')
     implementation project(':bukkit')
 
     // The three platform modules are bundled so the universal jar carries every

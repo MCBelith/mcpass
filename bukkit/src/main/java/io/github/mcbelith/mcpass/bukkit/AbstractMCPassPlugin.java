@@ -1,6 +1,8 @@
 package io.github.mcbelith.mcpass.bukkit;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.bukkit.agents.BukkitPassToolPort;
+import io.github.mcbelith.mcpass.bukkit.agents.MCAgentsBridge;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
@@ -18,6 +20,7 @@ import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.account.AccountResolver;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
+import io.github.mcbelith.mcpass.tools.PassTools;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -179,6 +182,10 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
         binding.identity().ifPresent(identity -> identity.subscribeIdentitySwaps(this,
             passListener::onIdentityEquipped,
             passListener::onIdentityUnequipped));
+
+        // MCAgents is optional too: with it installed, players' AI agents can
+        // read their own passes through the read-only MCPass tools.
+        MCAgentsBridge.register(this, PassTools.all(new BukkitPassToolPort(this, accountResolver)));
 
         getLogger().info("MCPassPlugin has been enabled!");
     }

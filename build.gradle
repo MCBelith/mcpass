@@ -7,6 +7,7 @@ plugins {
 }
 
 mcengineBuild {
+    publishedModules.add('tools')
     pomUrl = 'https://mcbelith.github.io/'
     developerId = 'mcbelith'
     developerName = 'MCBelith'

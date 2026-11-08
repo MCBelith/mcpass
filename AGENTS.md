@@ -28,10 +28,11 @@ Do not cross-reference another repository's agent rules.
   the project's standard suite — `./gradlew test` (the pure-Java `api`/`common`
   modules carry the unit tests) — and fix any errors. Verify code security for
   modified files before completing the task.
-* **Modularity:** Keep the module boundaries intact — `api` and `common` are pure
-  Java and must never import a Bukkit, platform, or MCIdentity type. Platform
+* **Modularity:** Keep the module boundaries intact — `api`, `common`, and `tools` are
+  pure Java and must never import a Bukkit, platform, MCIdentity, or MCAgents type. Platform
   code lives only in `bukkit` and the `platforms:*` modules; MCIdentity is
-  consumed only from `bukkit`.
+  consumed only from `bukkit`, and MCAgents only through the reflective adapter in
+  `tools` and `bukkit/agents`.
 * **Account binding (project rule):** All pass data MUST be keyed by an
   account, `(account_type, account_uuid)`, chosen through `AccountResolver`:
   the active identity (`identity`) when MCIdentity is bound, the player

@@ -68,6 +68,18 @@ PostgreSQL, MongoDB, or the MCPass central server.
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/central/`](common/src/main/java/io/github/mcbelith/mcpass/common/central/) | `MCPassCentralServer`, the REST backend. |
 | [`common/src/test/java/io/github/mcbelith/mcpass/common/`](common/src/test/java/io/github/mcbelith/mcpass/common/) | Provider, factory, account resolver, SQLite round-trip, and 0.5.x migration tests. |
 
+### `tools` — MCAgents AI tools
+
+Pure Java. The read-only MCAgents tools and the reflective adapter that exposes
+them without compiling against MCAgents.
+
+| Directory / File | Purpose |
+|---|---|
+| [`tools/`](tools/) | Tools module root. |
+| [`tools/build.gradle`](tools/build.gradle) | Tools module build (`compileOnly` api, published as `mcpass-tools`). |
+| [`tools/src/main/java/io/github/mcbelith/mcpass/tools/`](tools/src/main/java/io/github/mcbelith/mcpass/tools/) | `PluginTool`, `ToolCaller`, `MCAgentsToolAdapter`, `PassToolPort`, `PassTools`, and the `mcpass_get_my_passes`, `mcpass_get_my_active_pass`, `mcpass_list_passes` tools. |
+| [`tools/src/test/java/io/github/mcbelith/mcpass/tools/`](tools/src/test/java/io/github/mcbelith/mcpass/tools/) | Tool and adapter tests. |
+
 ### `bukkit` — shared Bukkit platform core
 
 Reused by every platform entry point. The only module that talks to MCIdentity,
@@ -80,6 +92,7 @@ and it does so reflectively rather than by compiling against it.
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/) | `AbstractMCPassPlugin`, the shared enable/disable lifecycle and database wiring. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/) | The `/mcpass` command executor. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/) | Tab completion for `/mcpass`. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/) | The MCAgents boundary: `MCAgentsBridge` (reflective tool registration) and `BukkitPassToolPort`. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/) | The MCIdentity boundary: `AccountBinding` (identity, player, or no accounts), `MCIdentityBridge` (MethodHandle binding, RAM session lookup, reflective event subscription), and the local `ActiveIdentity` model. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + MCIdentity equip/unequip sync, the read-only GUI click listener, and the editor click/drag listener. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/) | The multi-tier pass menus with pagination and fillers, the database-backed head resolver, and the two-tier item editor (selection + editor). |
@@ -106,5 +119,6 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 | [`wiki/api.md`](wiki/api.md) | Developer API usage for `MCPassProvider`. |
 | [`wiki/editor.md`](wiki/editor.md) | In-game pass item editor, head textures, and account types. |
 | [`wiki/environment.md`](wiki/environment.md) | Environment configuration and variables. |
+| [`wiki/ai-tools.md`](wiki/ai-tools.md) | The MCAgents AI tools and how they are bound. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |

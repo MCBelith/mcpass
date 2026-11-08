@@ -1,0 +1,82 @@
+package io.github.mcbelith.mcpass.tools;
+
+import io.github.mcbelith.mcpass.api.model.Account;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PassToolsTest {
+
+    private final UUID player = UUID.randomUUID();
+    private final UUID other = UUID.randomUUID();
+    private FakePort port;
+    private ToolCaller caller;
+
+    @BeforeEach
+    void setUp() {
+        port = new FakePort();
+        port.online.add(player);
+        caller = new ToolCaller("player", player.toString());
+        port.passes.add(new FakePort.Pass(Account.player(player), "season1", true, 40, null));
+        port.passes.add(new FakePort.Pass(Account.player(player), "event", false, 5, Instant.parse("2030-01-01T00:00:00Z")));
+        port.passes.add(new FakePort.Pass(Account.player(other), "secret", true, 999, null));
+    }
+
+    @Test
+    void listsOnlyTheCallersOwnPasses() {
+        String answer = new MyPassesTool(port).execute(Map.of("player", other.toString()), caller).join();
+        assertTrue(answer.startsWith("Your passes (2):"), answer);
+        assertTrue(answer.contains("- season1 (active): 40 points, never ends"), answer);
+        assertTrue(answer.contains("- event: 5 points, ends 2030-01-01T00:00:00Z"), answer);
+        assertEquals(List.of(Account.player(player)), port.asked);
+    }
+
+    @Test
+    void readsTheActivePass() {
+        assertEquals("Your active pass:\n- season1 (active): 40 points, never ends",
+            new MyActivePassTool(port).execute(Map.of(), caller).join());
+        port.passes.clear();
+        assertEquals(MyActivePassTool.NONE, new MyActivePassTool(port).execute(Map.of(), caller).join());
+    }
+
+    @Test
+    void refusesCallersThatAreNotOnlinePlayers() {
+        PluginTool tool = new MyPassesTool(port);
+        assertEquals(PassTools.NOT_A_PLAYER, tool.execute(Map.of(), new ToolCaller("server", "x")).join());
+        assertEquals(PassTools.NOT_A_PLAYER, tool.execute(Map.of(), ToolCaller.UNKNOWN).join());
+        assertEquals(PassTools.NOT_A_PLAYER,
+            tool.execute(Map.of(), new ToolCaller("player", other.toString())).join());
+        assertTrue(port.asked.isEmpty());
+    }
+
+    @Test
+    void reportsWhyAPlayerHasNoAccount() {
+        port.noAccount = "You need an active identity first.";
+        assertEquals("Error: You need an active identity first.",
+            new MyPassesTool(port).execute(Map.of(), caller).join());
+    }
+
+    @Test
+    void listsDefinitionsForAnyCaller() {
+        assertEquals("This server defines no passes yet.",
+            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+        port.definitions.add(new FakePort.Definition("season2"));
+        port.definitions.add(new FakePort.Definition("season1"));
+        assertEquals("Passes on this server (2): season1, season2",
+            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+    }
+
+    @Test
+    void namesAreUniqueAndCategorized() {
+        List<PluginTool> tools = PassTools.all(port);
+        assertEquals(3, tools.stream().map(PluginTool::getName).distinct().count());
+        tools.forEach(tool -> assertEquals(List.of(PassTools.CATEGORY_ID), tool.getCategories()));
+    }
+}
