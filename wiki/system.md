@@ -89,8 +89,10 @@ The four concrete plugin entry points (see
   MCIdentity type; they can be unit tested without a server.
 - Platform code lives only in `bukkit` and the `platforms:*` modules.
 - **MCIdentity is consumed only from `bukkit`**, and only through the
-  `bukkit/identity` package, where the active identity UUID is resolved and pass
-  data is bound to it. It is **not** a build dependency of any module: the bridge
+  `bukkit/identity` package, where `AccountBinding` picks identity accounts when
+  MCIdentity is bound and player accounts when it is not; the pure-Java
+  `common/account` package holds that rule. MCIdentity is **not** a build
+  dependency of any module: the bridge
   binds `MethodHandle`s to the running MCIdentity plugin at enable time, so the
   project compiles with no MCIdentity artifact and no authenticated package
   registry. The data layer stays independent of MCIdentity either way.
@@ -108,11 +110,13 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   `AbstractSqlDB` and differ only in schema DDL, insert-ignore, and the clamped
   point-add dialect.
 - `MongoDB` stores each pass as one document in the `mcpass_accounts` collection,
-  keyed by a unique `(identity_uuid, mcpass_id)` index, with pass definitions in
+  keyed by a unique `(account_type, account_uuid, mcpass_id)` index, with pass definitions in
   `mcpass_id` and editor item pages in `mcpass_items`.
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
   requests over one pooled HTTP client, carrying the bearer token from
-  `central_server.token`.
+  `central_server.token`. Pass calls go to
+  `/v1/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
+  item pages to `/v1/definitions/...`.
 
 The SQLite schema matches the central server's, so a database file can move
 between a game server and a central deployment. The single-active-pass rule is
@@ -125,26 +129,38 @@ transaction before activating the target.
 
 ### `mcpass_accounts` — pass ownership
 
-Ownership rows (formerly the `mcpass` table). Beyond the identity binding it now
-carries generalized account columns, so ownership can describe an identity, a
-world, a guild, or a clan while the plugin's own code path always writes
-`account_type = "identity"`.
+Ownership rows (formerly the `mcpass` table), keyed by the owning account — the
+same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
+`identity` accounts when MCIdentity is bound and `player` accounts when it is
+not; the API accepts any lower-case account type, such as `clan`.
 
 | Column | Type | Purpose |
 |---|---|---|
 | `id` | BIGINT AUTO_INCREMENT PRIMARY KEY | Row id. |
-| `identity_uuid` | VARCHAR(36) NOT NULL | The owning identity UUID. |
+| `account_type` | VARCHAR(64) NOT NULL | Account kind: `identity`, `player`, or a custom type. |
+| `account_uuid` | VARCHAR(36) NOT NULL | The account UUID: the identity UUID or the player UUID. |
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
-| `account_type` | VARCHAR(64) NOT NULL DEFAULT 'identity' | Account kind (`identity`, or a custom type such as world/guild/clan). |
-| `account_uuid` | VARCHAR(36) | The account UUID; equal to `identity_uuid` for identity accounts. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
 | `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
 | `time_end` | TIMESTAMP NULL DEFAULT NULL | Expiry, or null for none. |
 | `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
 | `updated_at` | TIMESTAMP (ON UPDATE CURRENT_TIMESTAMP) | Last update time. |
 
-A `UNIQUE (identity_uuid, mcpass_id)` constraint makes ownership idempotent and
-keys the per-identity isolation.
+A `UNIQUE (account_type, account_uuid, mcpass_id)` constraint
+(`uq_mcpass_accounts_account`) makes ownership idempotent and keys the
+per-account isolation.
+
+**Upgrading from 0.5.x.** Tables written by 0.5.x carry an `identity_uuid`
+owner column, a nullable `account_uuid`, and `UNIQUE (identity_uuid, mcpass_id)`.
+On the first start, before any other schema statement, each backend converts the
+table in place when it finds `identity_uuid`: every row keeps its id and data,
+`account_uuid` takes the identity UUID where it was empty, `account_type` stays
+`identity`, the old column and its unique key are dropped, and the new unique key
+is added. SQLite rebuilds the table inside one transaction (it cannot drop a
+column a constraint names); PostgreSQL runs `ALTER TABLE` inside one transaction;
+MySQL/MariaDB runs repeat-safe `ALTER TABLE` steps. MongoDB moves
+`identity_uuid` into `account_uuid` with one pipeline update and drops the old
+`identity_uuid_1_mcpass_id_1` index.
 
 ### `mcpass_id` — pass definitions
 
@@ -208,10 +224,17 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/util` — the pass head item helper, the skull texture helper, and the
   `InventorySerialization` Base64 item codec used by the editor.
 
-- `bukkit/identity` — the MCIdentity boundary: `MCIdentityBridge` and the local
-  `ActiveIdentity` model.
+- `bukkit/identity` — the MCIdentity boundary: `AccountBinding`, `MCIdentityBridge`,
+  and the local `ActiveIdentity` model.
 
-MCIdentity is used here in exactly three places, all of them behind
+`AccountBinding` runs once at enable time. Without MCIdentity installed, every
+player's passes belong to their `player` account. With MCIdentity bound, they
+belong to the equipped identity, and a player with none equipped is told to equip
+one. With MCIdentity installed but unreadable (an incompatible version), pass
+features stay off for everyone and the log says why, so new player passes never
+hide the identities' existing ones.
+
+When bound, MCIdentity is used in exactly three places, all of them behind
 `MCIdentityBridge`: reading the active identity from MCIdentity's RAM session
 cache, and reacting to `MCIdentityEquipEvent` / `MCIdentityUnequipEvent` to keep
 the RAM active-pass cache in sync.
@@ -251,7 +274,7 @@ schedulers slot in without changing shared code.
 
 - **Asynchronous storage.** Every storage operation runs off the main game
   thread on a dedicated worker pool, so the game thread is never blocked.
-- **RAM caching.** The active pass per identity is cached in memory by
+- **RAM caching.** The active pass per account is cached in memory by
   `MCPassManager` and refreshed on identity equip and on activation.
 - **Safe fallbacks.** Failed reads resolve to empty results or `false` and are
   logged, so a storage failure degrades gracefully instead of crashing gameplay.

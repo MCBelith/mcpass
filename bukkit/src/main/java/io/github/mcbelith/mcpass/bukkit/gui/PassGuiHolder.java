@@ -1,11 +1,11 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
  * {@link InventoryHolder} that marks an inventory as an MCPass menu and carries
@@ -23,9 +23,9 @@ public class PassGuiHolder implements InventoryHolder {
     private final PassGuiType type;
 
     /**
-     * The identity UUID whose passes are shown.
+     * The account whose passes are shown.
      */
-    private final UUID identityUuid;
+    private final Account account;
 
     /**
      * The full, ordered snapshot of passes for this menu.
@@ -33,7 +33,7 @@ public class PassGuiHolder implements InventoryHolder {
     private final List<MCPass> passes;
 
     /**
-     * The identity's active pass, shown in the control row of the Available
+     * The account's active pass, shown in the control row of the Available
      * menu; null when there is no active pass or on the Unavailable menu.
      */
     private final MCPass activePass;
@@ -51,14 +51,14 @@ public class PassGuiHolder implements InventoryHolder {
     /**
      * Creates a holder for one rendered page.
      * @param type The menu.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param passes The full snapshot of passes for the menu.
      * @param activePass The active pass shown in the control row, or null.
      * @param page The zero-based page index.
      */
-    public PassGuiHolder(PassGuiType type, UUID identityUuid, List<MCPass> passes, MCPass activePass, int page) {
+    public PassGuiHolder(PassGuiType type, Account account, List<MCPass> passes, MCPass activePass, int page) {
         this.type = type;
-        this.identityUuid = identityUuid;
+        this.account = account;
         this.passes = passes;
         this.activePass = activePass;
         this.page = page;
@@ -73,11 +73,11 @@ public class PassGuiHolder implements InventoryHolder {
     }
 
     /**
-     * Gets the owning identity UUID.
-     * @return The identity UUID.
+     * Gets the account whose passes are shown.
+     * @return The owning account.
      */
-    public UUID getIdentityUuid() {
-        return identityUuid;
+    public Account getAccount() {
+        return account;
     }
 
     /**

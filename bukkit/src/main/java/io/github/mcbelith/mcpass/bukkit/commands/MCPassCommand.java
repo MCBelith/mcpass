@@ -1,12 +1,13 @@
 package io.github.mcbelith.mcpass.bukkit.commands;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
-import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
-import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.account.AccountLookup;
+import io.github.mcbelith.mcpass.common.account.AccountResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -14,7 +15,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -25,7 +25,7 @@ import java.util.function.Consumer;
  * <ul>
  *   <li>{@code /mcpass help} — usage.</li>
  *   <li>{@code /mcpass gui} — open the Available pass menu.</li>
- *   <li>{@code /mcpass list} — the passes owned by your active identity.</li>
+ *   <li>{@code /mcpass list} — the passes you own.</li>
  *   <li>{@code /mcpass active} — your active pass and its points.</li>
  *   <li>{@code /mcpass get <passId>} — get your own activation item for an
  *       existing pass, to right-click and activate it.</li>
@@ -39,8 +39,8 @@ import java.util.function.Consumer;
  *       {@code mcpass.create}.</li>
  * </ul>
  *
- * <p>Every pass operation is keyed by the sender's <em>active identity</em>,
- * resolved through MCIdentity — never the base player UUID. A pass is activated
+ * <p>Every pass operation is keyed by the sender's pass account: their
+ * <em>active identity</em> when MCIdentity is bound, the player otherwise. A pass is activated
  * only by right-clicking its Player Head; there is no activate command.</p>
  */
 public class MCPassCommand implements CommandExecutor {
@@ -79,23 +79,23 @@ public class MCPassCommand implements CommandExecutor {
     private final PassEditorService editorService;
 
     /**
-     * Resolves the sender's active identity through MCIdentity.
+     * Turns the sender into the account that owns their passes.
      */
-    private final MCIdentityBridge identity;
+    private final AccountResolver accounts;
 
     /**
      * Creates the executor.
      * @param plugin The owning plugin.
      * @param guiService The pass menu service.
      * @param editorService The pass editor service.
-     * @param identity The MCIdentity bridge.
+     * @param accounts The account resolver.
      */
     public MCPassCommand(Plugin plugin, PassGuiService guiService, PassEditorService editorService,
-                         MCIdentityBridge identity) {
+                         AccountResolver accounts) {
         this.plugin = plugin;
         this.guiService = guiService;
         this.editorService = editorService;
-        this.identity = identity;
+        this.accounts = accounts;
     }
 
     /** {@inheritDoc} */
@@ -257,18 +257,18 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
-     * Lists the passes owned by the sender's active identity.
+     * Lists the passes owned by the sender's pass account.
      * @param sender The command sender.
      */
     private void handleList(CommandSender sender) {
-        withActiveIdentity(sender, identityUuid ->
-            MCPassProvider.instance.getPasses(identityUuid).thenAccept(passes -> {
+        withAccount(sender, account ->
+            MCPassProvider.instance.getPasses(account).thenAccept(passes -> {
                 Player player = (Player) sender;
                 if (passes.isEmpty()) {
-                    message(player, "§7Your active identity owns no passes yet.");
+                    message(player, "§7You own no passes yet.");
                     return;
                 }
-                message(player, "§bPasses for your active identity:");
+                message(player, "§bYour passes:");
                 passes.forEach(pass -> message(player, "§8- §f" + pass.getMcpassId()
                     + (pass.isActive() ? " §a(active)" : "") + " §7— " + pass.getPoints() + " pts"));
             }));
@@ -279,8 +279,8 @@ public class MCPassCommand implements CommandExecutor {
      * @param sender The command sender.
      */
     private void handleActive(CommandSender sender) {
-        withActiveIdentity(sender, identityUuid ->
-            MCPassProvider.instance.getActivePass(identityUuid).thenAccept(optActive -> {
+        withAccount(sender, account ->
+            MCPassProvider.instance.getActivePass(account).thenAccept(optActive -> {
                 Player player = (Player) sender;
                 if (optActive.isEmpty()) {
                     message(player, "§7You have no active pass. Activate one with its pass head.");
@@ -317,29 +317,29 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
-     * Resolves the sender's active identity UUID and runs the given action with
-     * it, reporting the common failure cases (not a player, systems not ready,
-     * no active identity) to the sender.
+     * Resolves the sender's pass account and runs the given action with it,
+     * reporting the common failure cases (not a player, systems not ready, no
+     * active identity while MCIdentity is bound) to the sender.
      * @param sender The command sender.
-     * @param action The action to run with the active identity UUID.
+     * @param action The action to run with the account.
      */
-    private void withActiveIdentity(CommandSender sender, Consumer<UUID> action) {
+    private void withAccount(CommandSender sender, Consumer<Account> action) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("§cOnly players can use that.");
             return;
         }
-        if (!MCPassProvider.hasDatabase() || !identity.isReady()) {
+        if (!MCPassProvider.hasDatabase()) {
             sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        // MCIdentity's RAM session cache answers synchronously, so the identity
-        // is resolved on the thread running the command.
-        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
-        if (optIdentity.isEmpty()) {
-            sender.sendMessage("§cYou need an active identity first.");
+        // Resolved synchronously (MCIdentity answers from its RAM session cache)
+        // on the thread running the command.
+        AccountLookup lookup = accounts.lookup(player.getUniqueId());
+        if (lookup.account() == null) {
+            sender.sendMessage("§c" + lookup.problem());
             return;
         }
-        action.accept(optIdentity.get().identityUuid());
+        action.accept(lookup.account());
     }
 
     /**
@@ -363,7 +363,7 @@ public class MCPassCommand implements CommandExecutor {
         sender.sendMessage("§b/mcpass §7— MCPass commands:");
         sender.sendMessage("§8- §f/mcpass gui §7— open the pass menu");
         sender.sendMessage("§8- §f/mcpass get <passId> §7— get a pass's activation item");
-        sender.sendMessage("§8- §f/mcpass list §7— list your active identity's passes");
+        sender.sendMessage("§8- §f/mcpass list §7— list your passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
         if (sender.hasPermission(CREATE_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass create <passId> [headTexture] §7— create a pass (default head when omitted)");

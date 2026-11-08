@@ -41,8 +41,10 @@ tools read passes by account and need the account model first.
 
 - Version `0.6.0`: the `api` contract changes (UUID parameters become `Account`), which
   is a minor bump below 1.0.0.
-- MCIdentity installed but unbindable: passes fall back to `player` accounts and a
-  warning is logged, as MCStory 0.2.x does.
+- MCIdentity installed but unbindable: pass features stay off and a warning is
+  logged (MCEconomy's behaviour), rather than MCStory's player fallback, so new
+  player passes never hide an identity's existing ones. Changed from the first
+  draft of this plan during task 4.
 - Tools are read-only and caller-own-data, per the MCAgents tools convention.
 
 ### Task 1 — plan/mcpass-modernize
@@ -66,3 +68,25 @@ Added `.github/workflows/publish.yml` and `release.yml`, thin callers of
 MCAgents. Publish runs only when a `release/{version}` pull request merges into
 master (or by hand on master); Release follows it and attaches `MCPass-{version}.jar`.
 INDEX and the environment page describe them.
+
+### Task 4 — feat/account-keys
+
+- `api`: `Account(type, uuid)` and `AccountTypes` (`player`, `identity`, any
+  lower-case snake_case type up to 50 characters); `PassProvider`, `IMCPassDB` and
+  `MCPass` take and return `Account` instead of an identity UUID (breaking).
+- `common`: every backend keys `mcpass_accounts` by `(account_type, account_uuid,
+  mcpass_id)`. 0.5.x tables (`identity_uuid`) are migrated in place on start —
+  SQLite rebuild in one transaction, PostgreSQL ALTERs in one transaction,
+  MySQL repeat-safe ALTERs, MongoDB pipeline update + old index drop. Verified
+  against SQLite (unit test), PostgreSQL 16 and MariaDB 10.11 (local servers, test
+  not committed); MongoDB not run (no server here).
+- `common/account`: `AccountResolver` (players / identities / unavailable),
+  `AccountLookup`, `IdentitySource`.
+- Central client: passes moved to `/v1/accounts/{type}/{uuid}/passes[...]`; no
+  server serves MCPass routes yet (server-expressjs has none), so nothing breaks.
+- `bukkit`: `AccountBinding` picks the resolver; `MCIdentityBridge` implements
+  `IdentitySource`; commands, menus and activation use the resolver. Heads tagged
+  `identity` or `player` activate for the clicker's own account.
+- `plugin.yml`: `depend: [MCIdentity]` → `softdepend: [MCIdentity]`.
+- AGENTS.md "Identity binding" rule rewritten as "Account binding" — the user's
+  Task 3 replaces it.

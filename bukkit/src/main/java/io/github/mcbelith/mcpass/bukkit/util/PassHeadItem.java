@@ -16,8 +16,9 @@ import java.util.Optional;
  *
  * <p>A pass is activated with a specific item — a {@link Material#PLAYER_HEAD}
  * tagged in its persistent data container with the pass code it activates.
- * Right-clicking the head activates that pass for the player's active identity
- * (see {@code MCPassListener}). Keeping the tag in the PDC means the item is
+ * Right-clicking the head activates that pass for the player's pass account —
+ * their active identity with MCIdentity, the player without it (see
+ * {@code MCPassListener}). Keeping the tag in the PDC means the item is
  * self-describing and survives being dropped, stored, or traded.</p>
  */
 public final class PassHeadItem {
@@ -33,7 +34,7 @@ public final class PassHeadItem {
     private static final String ACCOUNT_TYPE_KEY = "account_type";
 
     /**
-     * Account type meaning "activate for the player's active identity".
+     * Account type meaning "activate for the clicking player's own pass account"; heads tagged {@code player} mean the same.
      */
     public static final String ACCOUNT_TYPE_IDENTITY = "identity";
 

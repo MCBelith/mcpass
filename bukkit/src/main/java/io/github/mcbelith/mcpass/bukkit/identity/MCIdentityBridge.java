@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.identity;
 
+import io.github.mcbelith.mcpass.common.account.IdentitySource;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
 import org.bukkit.event.EventPriority;
@@ -34,17 +35,19 @@ import java.util.logging.Logger;
  * reported as an empty {@link Optional} exactly as the previous asynchronous
  * lookup reported an empty result.</p>
  *
- * <p>The bridge binds against MCIdentity 4.0.1. If the installed MCIdentity
- * exposes a different shape, {@link #resolve(Plugin)} fails loudly and returns an
- * empty {@link Optional} rather than leaving MCPass half-wired.</p>
+ * <p>MCIdentity is optional. {@link AccountBinding} binds this bridge only when
+ * MCIdentity is installed; passes then belong to identities. The bridge binds
+ * against MCIdentity 4.0.1 or later. If the installed MCIdentity exposes a
+ * different shape, {@link #resolve(Plugin)} logs why and returns an empty
+ * {@link Optional} rather than leaving MCPass half-wired.</p>
  */
-public final class MCIdentityBridge {
+public final class MCIdentityBridge implements IdentitySource {
 
     /**
      * The name MCIdentity registers under, as declared in its {@code plugin.yml}
-     * and named in the MCPass {@code depend} list.
+     * and named in the MCPass {@code softdepend} list.
      */
-    private static final String PLUGIN_NAME = "MCIdentity";
+    public static final String PLUGIN_NAME = "MCIdentity";
 
     /**
      * The MCIdentity provider facade, which reports whether its storage is up.
@@ -147,8 +150,9 @@ public final class MCIdentityBridge {
     /**
      * Binds every handle against the running MCIdentity plugin.
      *
-     * <p>MCPass declares MCIdentity in its {@code plugin.yml} {@code depend} list,
-     * so MCIdentity is always enabled first and its classes are resolvable here.
+     * <p>MCPass declares MCIdentity in its {@code plugin.yml} {@code softdepend}
+     * list, so an installed MCIdentity is enabled first and its classes are
+     * resolvable here.
      * Binding happens once at enable time; the resulting handles are reused for
      * the lifetime of the plugin.</p>
      * @param plugin The MCPass plugin doing the binding.
@@ -158,8 +162,6 @@ public final class MCIdentityBridge {
         Logger logger = plugin.getLogger();
         Plugin corePlugin = plugin.getServer().getPluginManager().getPlugin(PLUGIN_NAME);
         if (corePlugin == null) {
-            logger.severe("MCIdentity is not installed. MCPass keys every pass by an active identity UUID "
-                + "and cannot run without it.");
             return Optional.empty();
         }
         try {
@@ -198,6 +200,7 @@ public final class MCIdentityBridge {
      * Whether MCIdentity's storage is initialized and identities can be resolved.
      * @return True when MCIdentity is ready to answer identity lookups.
      */
+    @Override
     public boolean isReady() {
         try {
             return (boolean) hasDatabase.invoke();
@@ -236,6 +239,12 @@ public final class MCIdentityBridge {
             logLookupFailureOnce(e);
             return Optional.empty();
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional<UUID> activeIdentityUuid(UUID playerUuid) {
+        return activeIdentity(playerUuid).map(ActiveIdentity::identityUuid);
     }
 
     /**

@@ -1,10 +1,11 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
-import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
-import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.account.AccountLookup;
+import io.github.mcbelith.mcpass.common.account.AccountResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,8 +19,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Builds and opens the two player-facing pass menus.
@@ -95,9 +94,9 @@ public final class PassGuiService {
     private final PassHeadResolver heads;
 
     /**
-     * Resolves the viewer's active identity through MCIdentity.
+     * Turns the viewer into the account that owns their passes.
      */
-    private final MCIdentityBridge identity;
+    private final AccountResolver accounts;
 
     /**
      * Points required for an ended pass to count as "Succeeded".
@@ -108,56 +107,56 @@ public final class PassGuiService {
      * Creates the service.
      * @param plugin The owning plugin.
      * @param heads The head resolver backed by the pass definitions.
-     * @param identity The MCIdentity bridge.
+     * @param accounts The account resolver.
      * @param successPoints The success point goal used to label ended passes.
      */
-    public PassGuiService(Plugin plugin, PassHeadResolver heads, MCIdentityBridge identity, int successPoints) {
+    public PassGuiService(Plugin plugin, PassHeadResolver heads, AccountResolver accounts, int successPoints) {
         this.plugin = plugin;
         this.heads = heads;
-        this.identity = identity;
+        this.accounts = accounts;
         this.successPoints = Math.max(1, successPoints);
     }
 
     /**
-     * Resolves the player's active identity and opens the Available menu for it.
+     * Resolves the player's pass account and opens the Available menu for it.
      * Runs the lookups asynchronously and opens the inventory on the player's
      * owning thread.
      * @param player The viewer.
      */
     public void open(Player player) {
-        if (!MCPassProvider.hasDatabase() || !identity.isReady()) {
+        if (!MCPassProvider.hasDatabase()) {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        // Resolved synchronously from MCIdentity's RAM session cache; only the
-        // pass lookup that follows touches the database.
-        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
-        if (optIdentity.isEmpty()) {
-            player.sendMessage("§cYou need an active identity before opening the pass menu.");
+        // Resolved synchronously (MCIdentity answers from its RAM session
+        // cache); only the pass lookup that follows touches the database.
+        AccountLookup lookup = accounts.lookup(player.getUniqueId());
+        if (lookup.account() == null) {
+            player.sendMessage("§c" + lookup.problem());
             return;
         }
-        UUID identityUuid = optIdentity.get().identityUuid();
-        MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
+        Account account = lookup.account();
+        MCPassProvider.instance.getPasses(account).thenAccept(all -> {
             List<MCPass> snapshot = new ArrayList<>(all);
             List<MCPass> available = filter(snapshot, Bucket.AVAILABLE);
             MCPass active = firstOrNull(filter(snapshot, Bucket.ACTIVE));
             Schedulers.runForEntity(player, () ->
-                openPage(player, PassGuiType.AVAILABLE, identityUuid, available, active, 0));
+                openPage(player, PassGuiType.AVAILABLE, account, available, active, 0));
         });
     }
 
     /**
-     * Re-reads the identity's passes and opens the Unavailable (ended) menu.
+     * Re-reads the account's passes and opens the Unavailable (ended) menu.
      * Used by the Unavailable button on the Available menu, so it reuses the
-     * identity already resolved rather than resolving it again.
+     * account already resolved rather than resolving it again.
      * @param player The viewer.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      */
-    public void openUnavailableFor(Player player, UUID identityUuid) {
-        MCPassProvider.instance.getPasses(identityUuid).thenAccept(all -> {
+    public void openUnavailableFor(Player player, Account account) {
+        MCPassProvider.instance.getPasses(account).thenAccept(all -> {
             List<MCPass> ended = filter(new ArrayList<>(all), Bucket.ENDED);
             Schedulers.runForEntity(player, () ->
-                openPage(player, PassGuiType.UNAVAILABLE, identityUuid, ended, null, 0));
+                openPage(player, PassGuiType.UNAVAILABLE, account, ended, null, 0));
         });
     }
 
@@ -166,18 +165,18 @@ public final class PassGuiService {
      * the player's owning thread.
      * @param player The viewer.
      * @param type The menu.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param passes The full snapshot of passes for the menu.
      * @param activePass The active pass shown in the control row, or null.
      * @param requestedPage The zero-based page to show.
      */
-    public void openPage(Player player, PassGuiType type, UUID identityUuid,
+    public void openPage(Player player, PassGuiType type, Account account,
                          List<MCPass> passes, MCPass activePass, int requestedPage) {
         int total = passes.size();
         int pageCount = Math.max(1, (int) Math.ceil(total / (double) CONTENT_SLOTS));
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
-        PassGuiHolder holder = new PassGuiHolder(type, identityUuid, passes, activePass, page);
+        PassGuiHolder holder = new PassGuiHolder(type, account, passes, activePass, page);
         String title = "§8" + type.getTitle() + " - Page " + (page + 1);
         Inventory inventory = Bukkit.createInventory(holder, SIZE, title);
         holder.setInventory(inventory);
@@ -265,7 +264,7 @@ public final class PassGuiService {
      * Filters all owned passes down to a bucket. A pass whose expiry is in the
      * past is always ended; among the rest, the active pass is ACTIVE and the
      * others are AVAILABLE.
-     * @param all Every pass the identity owns.
+     * @param all Every pass the account owns.
      * @param bucket The bucket to keep.
      * @return The passes in that bucket.
      */

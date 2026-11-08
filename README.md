@@ -19,12 +19,13 @@ passes, membership tiers — a pass is just a code you define). A player may own
 by right-clicking a specific in-game item — a **Player Head** tagged with the
 pass it activates.
 
-MCPass has a **hard runtime dependency on
-[MCIdentity](https://github.com/MCOriax/mcidentity)**. All pass progress is
-strictly bound to the player's **active identity UUID**, never the player's base
-UUID — so each identity a player owns keeps its own independent passes, points,
-and progress, exactly as MCIdentity intends. MCIdentity is reached through
-runtime reflection rather than a compile-time artifact; the build itself comes
+Every pass belongs to an **account** — an `account_type` plus an `account_uuid`,
+the same key [MCEconomy](https://github.com/MCClauneck/mceconomy) uses.
+[MCIdentity](https://github.com/MCOriax/mcidentity) is an **optional** soft
+dependency: with it, passes belong to the player's **active identity**, so each
+identity keeps its own passes, points, and progress; without it, they belong to
+the **player**. MCIdentity is reached through runtime reflection rather than a
+compile-time artifact; the build itself comes
 from the shared [MCEngine convention plugin](https://github.com/MCEngine/gradle-plugin).
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
@@ -36,13 +37,15 @@ and RAM-cached, keeping high-population servers lag-free.
 
 - **Activation item.** Passes are activated *only* with a specific item — a Player
   Head whose persistent data container carries the `mcpass_id` it activates and an
-  `account_type`. Right-clicking it activates that pass for your active identity;
+  `account_type`. Right-clicking it activates that pass for your account;
   activation reads only the container, never the item's name or lore, and there is
   no activate command. Grab your own activation item with `/mcpass get <passId>`.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
-- **Identity-bound.** Every pass row is keyed by `identity_uuid`, read
-  synchronously from MCIdentity's RAM session cache through `MCIdentityBridge`.
+- **Account-bound.** Every pass row is keyed by `(account_type, account_uuid)`:
+  `identity` and the identity read from MCIdentity's RAM session cache when
+  MCIdentity is installed, `player` and the player UUID when it is not. Data
+  from MCPass 0.5.x, keyed by `identity_uuid`, is migrated in place on start.
 - **Menus.** The Available Passes menu lists your owned, inactive passes and shows
   your active pass in its control row, with a button through to the Unavailable
   Passes menu of Ended passes (labelled *Succeeded* or *Expired*). Both paginate,
@@ -82,8 +85,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
-- **MCIdentity** installed on the server (hard runtime dependency; not needed to
-  build).
+- Optional: **MCIdentity**, to give each identity its own passes.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCPass central server deployment are needed only when
   configured as the backend.
