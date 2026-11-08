@@ -28,6 +28,7 @@ rootProject.name = 'mcpass'
 
 include 'api'
 include 'common'
+include 'tools'
 include 'bukkit'
 include 'platforms:foliamc'
 include 'platforms:papermc'
