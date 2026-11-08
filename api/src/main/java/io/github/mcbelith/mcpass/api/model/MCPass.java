@@ -1,15 +1,14 @@
 package io.github.mcbelith.mcpass.api.model;
 
 import java.time.Instant;
-import java.util.UUID;
 
 /**
- * Represents a single pass owned by an identity.
+ * Represents a single pass owned by an account.
  *
- * <p>A pass is always bound to an <strong>identity UUID</strong> (the active
- * identity resolved through MCIdentity), never to a player's base UUID. An
- * identity may own many passes at once, but only one of them is
- * {@link #isActive() active} at any time.</p>
+ * <p>A pass is bound to an {@link Account}: the player's active MCIdentity
+ * identity when MCIdentity is installed, the player otherwise. An account may
+ * own many passes at once, but only one of them is {@link #isActive() active}
+ * at any time.</p>
  */
 public interface MCPass {
 
@@ -21,20 +20,20 @@ public interface MCPass {
     long getId();
 
     /**
-     * Gets the identity UUID that owns this pass.
-     * @return The owning identity UUID.
+     * Gets the account that owns this pass.
+     * @return The owning account.
      */
-    UUID getIdentityUuid();
+    Account getAccount();
 
     /**
      * Gets the pass definition code this row represents (for example the season
-     * or tier code). Bound to the owning identity by {@link #getIdentityUuid()}.
+     * or tier code). Bound to the owning account by {@link #getAccount()}.
      * @return The pass identifier.
      */
     String getMcpassId();
 
     /**
-     * Gets whether this is the identity's single active pass.
+     * Gets whether this is the account's single active pass.
      * @return true when this pass is the active one.
      */
     boolean isActive();

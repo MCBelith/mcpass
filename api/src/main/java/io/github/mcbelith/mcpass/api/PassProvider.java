@@ -1,102 +1,102 @@
 package io.github.mcbelith.mcpass.api;
 
+import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.api.model.AccountTypes;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Main API service for managing passes.
  *
- * <p>All operations are keyed by the owning <strong>identity UUID</strong>. A
- * consumer resolves that UUID through MCIdentity
- * ({@code MCIdentityProvider.instance.getActiveIdentity(playerUuid)}) and passes
- * it here, so pass progress follows the active identity rather than the human
- * behind it.</p>
+ * <p>All operations are keyed by the owning {@link Account}. MCPass itself uses
+ * {@code identity} accounts (the player's active MCIdentity identity) when
+ * MCIdentity is installed and {@code player} accounts otherwise; another plugin
+ * may give passes to any account type {@link AccountTypes} accepts.</p>
  */
 public interface PassProvider {
 
     /**
-     * Grants an identity ownership of a pass.
-     * @param identityUuid The owning identity UUID.
+     * Grants an account ownership of a pass.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture that completes when created.
      */
-    CompletableFuture<Void> createPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Void> createPass(Account account, String mcpassId);
 
     /**
-     * Retrieves a specific pass owned by an identity.
-     * @param identityUuid The owning identity UUID.
+     * Retrieves a specific pass owned by an account.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture containing the pass if owned.
      */
-    CompletableFuture<Optional<MCPass>> getPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId);
 
     /**
-     * Retrieves every pass owned by an identity.
-     * @param identityUuid The owning identity UUID.
-     * @return A CompletableFuture containing the identity's passes.
+     * Retrieves every pass owned by an account.
+     * @param account The owning account.
+     * @return A CompletableFuture containing the account's passes.
      */
-    CompletableFuture<Collection<MCPass>> getPasses(UUID identityUuid);
+    CompletableFuture<Collection<MCPass>> getPasses(Account account);
 
     /**
-     * Retrieves the identity's single active pass, if any.
-     * @param identityUuid The owning identity UUID.
+     * Retrieves the account's single active pass, if any.
+     * @param account The owning account.
      * @return A CompletableFuture containing the active pass, or empty.
      */
-    CompletableFuture<Optional<MCPass>> getActivePass(UUID identityUuid);
+    CompletableFuture<Optional<MCPass>> getActivePass(Account account);
 
     /**
-     * Reports whether an identity owns the given pass.
-     * @param identityUuid The owning identity UUID.
+     * Reports whether an account owns the given pass.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture resolving to true when the pass is owned.
      */
-    CompletableFuture<Boolean> hasPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Boolean> hasPass(Account account, String mcpassId);
 
     /**
-     * Makes one owned pass the identity's active pass, deactivating every other
-     * pass the identity owns so at most one is ever active.
-     * @param identityUuid The owning identity UUID.
+     * Makes one owned pass the account's active pass, deactivating every other
+     * pass the account owns so at most one is ever active.
+     * @param account The owning account.
      * @param mcpassId The pass definition code to activate.
      * @return A CompletableFuture that completes when the switch is applied.
      */
-    CompletableFuture<Void> setActivePass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Void> setActivePass(Account account, String mcpassId);
 
     /**
-     * Deactivates every pass owned by an identity.
-     * @param identityUuid The owning identity UUID.
+     * Deactivates every pass owned by an account.
+     * @param account The owning account.
      * @return A CompletableFuture that completes when cleared.
      */
-    CompletableFuture<Void> clearActivePass(UUID identityUuid);
+    CompletableFuture<Void> clearActivePass(Account account);
 
     /**
      * Atomically adds points to a pass's progress (negative to subtract).
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param amount The signed amount of points to add.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> addPoints(UUID identityUuid, String mcpassId, int amount);
+    CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount);
 
     /**
      * Sets a pass's progress points to an exact value.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param points The new point total.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> setPoints(UUID identityUuid, String mcpassId, int points);
+    CompletableFuture<Void> setPoints(Account account, String mcpassId, int points);
 
     /**
      * Sets the expiry of a pass.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param timeEnd The expiry instant, or {@code null} to clear it.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd);
+    CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd);
 }

@@ -6,6 +6,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
@@ -115,15 +116,12 @@ public class MCPassCentralServer implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> createPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Void> createPass(Account account, String mcpassId) {
         JsonObject body = new JsonObject();
-        body.addProperty("identityUuid", identityUuid.toString());
+        body.addProperty("accountType", account.type());
+        body.addProperty("accountUuid", account.uuid().toString());
         body.addProperty("mcpassId", mcpassId);
-        // The account is an identity, so the generalized account fields mirror
-        // the identity binding: type "identity", uuid = identity.
-        body.addProperty("accountType", "identity");
-        body.addProperty("accountUuid", identityUuid.toString());
-        return send("POST", "/v1/passes", body).thenAccept(response -> {
+        return send("POST", passesPath(account), body).thenAccept(response -> {
             if (response.statusCode() / 100 != 2) {
                 throw new IllegalStateException("Failed to create pass on central server: status " + response.statusCode());
             }
@@ -132,19 +130,19 @@ public class MCPassCentralServer implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getPass(UUID identityUuid, String mcpassId) {
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/" + enc(mcpassId);
-        return read(path, Optional.empty(), json -> Optional.of(toPass(json.getAsJsonObject())));
+    public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
+        String path = passesPath(account) + "/" + enc(mcpassId);
+        return read(path, Optional.empty(), json -> Optional.of(toPass(json.getAsJsonObject(), account)));
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Collection<MCPass>> getPasses(UUID identityUuid) {
-        String path = "/v1/passes/" + enc(identityUuid.toString());
+    public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
+        String path = passesPath(account);
         return read(path, Collections.emptyList(), json -> {
             List<MCPass> passes = new ArrayList<>();
             for (JsonElement element : json.getAsJsonArray()) {
-                passes.add(toPass(element.getAsJsonObject()));
+                passes.add(toPass(element.getAsJsonObject(), account));
             }
             return passes;
         });
@@ -152,15 +150,15 @@ public class MCPassCentralServer implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getActivePass(UUID identityUuid) {
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/active";
-        return read(path, Optional.empty(), json -> Optional.of(toPass(json.getAsJsonObject())));
+    public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
+        String path = passesPath(account) + "/active";
+        return read(path, Optional.empty(), json -> Optional.of(toPass(json.getAsJsonObject(), account)));
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Boolean> hasPass(UUID identityUuid, String mcpassId) {
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/" + enc(mcpassId);
+    public CompletableFuture<Boolean> hasPass(Account account, String mcpassId) {
+        String path = passesPath(account) + "/" + enc(mcpassId);
         return send("GET", path, null)
             .thenApply(response -> response.statusCode() == 200)
             .exceptionally(ex -> {
@@ -171,10 +169,10 @@ public class MCPassCentralServer implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setActivePass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
         JsonObject body = new JsonObject();
         body.addProperty("mcpassId", mcpassId);
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/active";
+        String path = passesPath(account) + "/active";
         return send("PUT", path, body).thenAccept(response -> {
             if (response.statusCode() / 100 != 2) {
                 throw new IllegalStateException("Failed to set the active pass on central server: status " + response.statusCode());
@@ -184,35 +182,35 @@ public class MCPassCentralServer implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> clearActivePass(UUID identityUuid) {
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/active";
+    public CompletableFuture<Void> clearActivePass(Account account) {
+        String path = passesPath(account) + "/active";
         return write("DELETE", path, null);
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> addPoints(UUID identityUuid, String mcpassId, int amount) {
+    public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
         JsonObject body = new JsonObject();
         body.addProperty("amount", amount);
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/" + enc(mcpassId) + "/points";
+        String path = passesPath(account) + "/" + enc(mcpassId) + "/points";
         return write("POST", path, body);
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setPoints(UUID identityUuid, String mcpassId, int points) {
+    public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
         JsonObject body = new JsonObject();
         body.addProperty("points", Math.max(0, points));
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/" + enc(mcpassId) + "/points";
+        String path = passesPath(account) + "/" + enc(mcpassId) + "/points";
         return write("PUT", path, body);
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd) {
+    public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
         JsonObject body = new JsonObject();
         body.addProperty("timeEnd", timeEnd == null ? null : timeEnd.toString());
-        String path = "/v1/passes/" + enc(identityUuid.toString()) + "/" + enc(mcpassId) + "/time-end";
+        String path = passesPath(account) + "/" + enc(mcpassId) + "/time-end";
         return write("PUT", path, body);
     }
 
@@ -380,18 +378,31 @@ public class MCPassCentralServer implements IMCPassDB {
     }
 
     /**
+     * Builds the path of one account's passes.
+     * @param account The owning account.
+     * @return {@code /v1/accounts/{type}/{uuid}/passes}.
+     */
+    private static String passesPath(Account account) {
+        return "/v1/accounts/" + enc(account.type()) + "/" + enc(account.uuid().toString()) + "/passes";
+    }
+
+    /**
      * Deserializes a pass from its JSON form.
      * @param o The JSON object with the pass fields.
+     * @param requested The account the request was for, used when the answer names none.
      * @return The pass view.
      */
-    private static MCPass toPass(JsonObject o) {
+    private static MCPass toPass(JsonObject o, Account requested) {
         long id = o.has("id") && !o.get("id").isJsonNull() ? o.get("id").getAsLong() : -1L;
-        UUID identityUuid = UUID.fromString(o.get("identityUuid").getAsString());
+        Account account = requested;
+        if (o.has("accountType") && o.has("accountUuid") && !o.get("accountType").isJsonNull() && !o.get("accountUuid").isJsonNull()) {
+            account = new Account(o.get("accountType").getAsString(), UUID.fromString(o.get("accountUuid").getAsString()));
+        }
         String mcpassId = o.get("mcpassId").getAsString();
         boolean active = o.has("active") && !o.get("active").isJsonNull() && o.get("active").getAsBoolean();
         int points = o.has("points") && !o.get("points").isJsonNull() ? o.get("points").getAsInt() : 0;
         Instant timeEnd = parseInstant(o.get("timeEnd"));
-        return new SimpleMCPass(id, identityUuid, mcpassId, active, points, timeEnd);
+        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd);
     }
 
     /**

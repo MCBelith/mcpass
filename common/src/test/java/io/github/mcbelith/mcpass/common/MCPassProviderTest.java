@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.common;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,14 +26,14 @@ class MCPassProviderTest {
 
     private SQLiteDB db;
     private MCPassProvider provider;
-    private UUID identityId;
+    private Account identityId;
 
     @BeforeEach
     void setUp() {
         db = new SQLiteDB(tempDir.resolve("provider.db").toString());
         db.initializeSchema().join();
         provider = new MCPassProvider(db);
-        identityId = UUID.randomUUID();
+        identityId = Account.identity(UUID.randomUUID());
         MCPassManager.clearCache();
     }
 

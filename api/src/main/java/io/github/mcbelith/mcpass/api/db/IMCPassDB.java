@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.api.db;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 
@@ -17,11 +18,12 @@ import java.util.concurrent.CompletableFuture;
  * PostgreSQL, MongoDB, and the central REST server) implements this same
  * interface, so gameplay code never knows which storage is active.</p>
  *
- * <p><strong>Identity binding.</strong> Every pass is keyed by the owning
- * <em>identity UUID</em> — the active identity resolved through MCIdentity —
- * never by a player's base UUID. An identity may own several passes at once, but
- * implementations must guarantee at most one is {@code is_active} at a time: see
- * {@link #setActivePass(UUID, String)}.</p>
+ * <p><strong>Account binding.</strong> Every pass is keyed by its owning
+ * {@link Account} — an {@code account_type} plus an {@code account_uuid}. MCPass
+ * binds a player to their active MCIdentity identity when MCIdentity is installed
+ * and to the player account otherwise. An account may own several passes at once,
+ * but implementations must guarantee at most one is {@code is_active} at a time:
+ * see {@link #setActivePass(Account, String)}.</p>
  *
  * <p><strong>Failure semantics.</strong> Reads resolve to their neutral
  * fallback (empty optional, empty collection, {@code false}) and writes complete
@@ -40,97 +42,97 @@ public interface IMCPassDB {
     CompletableFuture<Void> initializeSchema();
 
     /**
-     * Creates a new owned pass for an identity. The pass starts inactive with
+     * Creates a new owned pass for an account. The pass starts inactive with
      * zero points and no expiry; ownership is idempotent, so creating a pass an
-     * identity already owns is a no-op.
-     * @param identityUuid The owning identity UUID.
+     * account already owns is a no-op.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture that completes when created.
      */
-    CompletableFuture<Void> createPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Void> createPass(Account account, String mcpassId);
 
     /**
-     * Retrieves a specific pass owned by an identity.
-     * @param identityUuid The owning identity UUID.
+     * Retrieves a specific pass owned by an account.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture containing the pass if owned.
      */
-    CompletableFuture<Optional<MCPass>> getPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId);
 
     /**
-     * Retrieves every pass owned by an identity.
-     * @param identityUuid The owning identity UUID.
-     * @return A CompletableFuture containing the identity's passes.
+     * Retrieves every pass owned by an account.
+     * @param account The owning account.
+     * @return A CompletableFuture containing the account's passes.
      */
-    CompletableFuture<Collection<MCPass>> getPasses(UUID identityUuid);
+    CompletableFuture<Collection<MCPass>> getPasses(Account account);
 
     /**
-     * Retrieves the identity's single active pass, if any.
-     * @param identityUuid The owning identity UUID.
+     * Retrieves the account's single active pass, if any.
+     * @param account The owning account.
      * @return A CompletableFuture containing the active pass, or empty.
      */
-    CompletableFuture<Optional<MCPass>> getActivePass(UUID identityUuid);
+    CompletableFuture<Optional<MCPass>> getActivePass(Account account);
 
     /**
-     * Reports whether an identity owns the given pass.
-     * @param identityUuid The owning identity UUID.
+     * Reports whether an account owns the given pass.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture resolving to true when the pass is owned.
      */
-    CompletableFuture<Boolean> hasPass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Boolean> hasPass(Account account, String mcpassId);
 
     /**
-     * Makes one owned pass the identity's active pass, deactivating every other
-     * pass the identity owns in the same operation so at most one is ever
+     * Makes one owned pass the account's active pass, deactivating every other
+     * pass the account owns in the same operation so at most one is ever
      * active. Implementations must apply this atomically.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code to activate.
      * @return A CompletableFuture that completes when the switch is applied.
      */
-    CompletableFuture<Void> setActivePass(UUID identityUuid, String mcpassId);
+    CompletableFuture<Void> setActivePass(Account account, String mcpassId);
 
     /**
-     * Deactivates every pass owned by an identity, leaving it with no active
+     * Deactivates every pass owned by an account, leaving it with no active
      * pass.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @return A CompletableFuture that completes when cleared.
      */
-    CompletableFuture<Void> clearActivePass(UUID identityUuid);
+    CompletableFuture<Void> clearActivePass(Account account);
 
     /**
      * Atomically adds points to a pass's progress. Negative amounts subtract;
      * the stored value never drops below zero.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param amount The signed amount of points to add.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> addPoints(UUID identityUuid, String mcpassId, int amount);
+    CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount);
 
     /**
      * Sets a pass's progress points to an exact value.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param points The new point total.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> setPoints(UUID identityUuid, String mcpassId, int points);
+    CompletableFuture<Void> setPoints(Account account, String mcpassId, int points);
 
     /**
      * Sets the expiry of a pass.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param timeEnd The expiry instant, or {@code null} to clear it.
      * @return A CompletableFuture that completes when updated.
      */
-    CompletableFuture<Void> setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd);
+    CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd);
 
     // --- Pass definitions and editor item pages ---
 
     /**
      * Creates or updates a pass definition, setting its head texture. Definitions
      * are keyed by pass id in the {@code mcpass_id} table and are global, not
-     * bound to any identity.
+     * bound to any account.
      * @param passId The pass id (its name/code).
      * @param headTexture The Base64 head texture value; blank for a plain head.
      * @return A CompletableFuture that completes when the definition is saved.
