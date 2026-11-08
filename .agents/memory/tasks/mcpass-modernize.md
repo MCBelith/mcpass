@@ -58,3 +58,11 @@ Every platform compiles against Minecraft 26.3 (`spigot-api 26.3-R0.1-SNAPSHOT`,
 `paper-api 26.3.build.+`, `folia-api 26.3.build.5-alpha`), as MCAgents does.
 Published artifactIds become `mcpass-api`, `mcpass-common`, `mcpass-bukkit`.
 `./gradlew build` passes. Docs updated: requirements, environment, README, INDEX.
+
+### Task 3 — ci/release-workflows
+
+Added `.github/workflows/publish.yml` and `release.yml`, thin callers of
+`MCEngine/actions/.github/workflows/{publish,release}.yml@master`, copied from
+MCAgents. Publish runs only when a `release/{version}` pull request merges into
+master (or by hand on master); Release follows it and attaches `MCPass-{version}.jar`.
+INDEX and the environment page describe them.

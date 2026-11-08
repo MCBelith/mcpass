@@ -47,6 +47,13 @@ export GITHUB_TOKEN=your_github_token
 ./gradlew publish
 ```
 
+Releases are not published by hand. Merging a pull request from a
+`release/{version}` branch into `master` runs the **Publish** workflow, which tests,
+publishes these modules, and tags `v{version}`; the **Release** workflow then
+attaches `MCPass-{version}.jar` with `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md`
+as the notes. Both call the shared workflows in
+[MCEngine/actions](https://github.com/MCEngine/actions).
+
 ---
 
 ## 2. Consuming the published packages

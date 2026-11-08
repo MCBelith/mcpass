@@ -25,6 +25,9 @@ Agent rules live in this repository's [`AGENTS.md`](AGENTS.md).
 | [`.gitignore`](.gitignore) | Git ignore configuration. |
 | [`.gitattributes`](.gitattributes) | Git attributes configuration. |
 | [`.devcontainer/`](.devcontainer/) | Java 25 development container configuration. |
+| [`.github/workflows/publish.yml`](.github/workflows/publish.yml) | Publish: tests, publishes the libraries and tags `v{version}` when a `release/{version}` pull request merges (calls `MCEngine/actions`). |
+| [`.github/workflows/release.yml`](.github/workflows/release.yml) | Release: attaches `MCPass-{version}.jar` to the GitHub release after Publish (calls `MCEngine/actions`). |
+| [`.agents/memory/tasks/`](.agents/memory/tasks/) | Task records: the agreed plan and per-task log of multi-step work. |
 
 ## Source Modules / Architecture
 
