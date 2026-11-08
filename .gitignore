@@ -37,3 +37,7 @@ out/
 # --- [ OS / Miscellaneous ] ---
 .DS_Store
 Thumbs.db
+
+# --- [ Agents ] ---
+# Working plans are local scratch, never committed.
+.agents/plans/
