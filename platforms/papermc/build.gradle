@@ -30,6 +30,7 @@ dependencies {
     // compileOnly is not inherited by the test classpath; bukkit (which
     // re-exposes api and common) is added back for tests explicitly.
     testImplementation project(':bukkit')
+    testImplementation project(':tools')
     testImplementation 'io.papermc.paper:paper-api:26.3.build.+'
     testImplementation 'org.junit.jupiter:junit-jupiter-api:6.1.0'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:6.1.0'

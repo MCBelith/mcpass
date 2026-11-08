@@ -54,6 +54,9 @@ and RAM-cached, keeping high-population servers lag-free.
   texture from an in-game GUI, and define passes with `/mcpass create` or
   `/mcpass editor`, so passes live in the database rather than a config file. See
   [the editor guide](wiki/editor.md).
+- **AI tools.** With [MCAgents](https://github.com/MCPaimon/mcagents) installed
+  (optional), players' AI agents can read their own passes through three
+  read-only tools. See [AI tools](wiki/ai-tools.md).
 
 ## 📚 Documentation
 
@@ -63,6 +66,7 @@ Detailed documentation lives on the project website: **<https://mcbelith.github.
 - [Developer API Usage](wiki/api.md) — integrating with `MCPassProvider`.
 - [Environment Variables](wiki/environment.md) — publishing/consuming config.
 - [System Architecture](wiki/system.md) — modules, storage, and platforms.
+- [AI Tools](wiki/ai-tools.md) — the read-only MCAgents tools.
 
 ## 💾 Data Storage
 
@@ -86,6 +90,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
 - Optional: **MCIdentity**, to give each identity its own passes.
+- Optional: **MCAgents**, for the AI tools.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCPass central server deployment are needed only when
   configured as the backend.

@@ -90,3 +90,17 @@ INDEX and the environment page describe them.
 - `plugin.yml`: `depend: [MCIdentity]` → `softdepend: [MCIdentity]`.
 - AGENTS.md "Identity binding" rule rewritten as "Account binding" — the user's
   Task 3 replaces it.
+
+### Task 5 — feat/mcagents-tools
+
+- New pure-Java `tools` module (published as `mcpass-tools`, `compileOnly` api):
+  `PluginTool`, `ToolCaller`, `MCAgentsToolAdapter` (copied from MCStory's
+  convention), `PassToolPort`, `PassTools`, and three read-only tools —
+  `mcpass_get_my_passes`, `mcpass_get_my_active_pass` (online player callers
+  only, own account via the same resolver as the plugin) and
+  `mcpass_list_passes` (definition ids only). Category `mcpass`.
+- `bukkit/agents`: `MCAgentsBridge` registers them through MCAgents'
+  `getProvider().registerTool` by reflection; `BukkitPassToolPort` reads players,
+  accounts and passes. `bukkit` takes `compileOnly project(':tools')`, the engine
+  `implementation` (shaded), platform modules `testImplementation`.
+- `plugin.yml`: `softdepend: [MCIdentity, MCAgents]`. New page `wiki/ai-tools.md`.
