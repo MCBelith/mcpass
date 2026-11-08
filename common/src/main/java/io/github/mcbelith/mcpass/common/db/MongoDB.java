@@ -10,6 +10,8 @@ import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.api.model.AccountTypes;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
@@ -37,7 +39,7 @@ import java.util.logging.Logger;
  * MongoDB implementation of {@link IMCPassDB}.
  *
  * <p>Each pass is one document in the {@code mcpass} collection, keyed by a
- * unique {@code (identity_uuid, mcpass_id)} index. Every operation runs
+ * unique {@code (account_type, account_uuid, mcpass_id)} index. Every operation runs
  * asynchronously on a dedicated daemon executor.</p>
  *
  * <p>Failure semantics mirror the other backends: reads resolve to their
@@ -53,6 +55,31 @@ public class MongoDB implements IMCPassDB {
      * Logger for driver and command failures.
      */
     private static final Logger LOGGER = Logger.getLogger(MongoDB.class.getName());
+
+    /**
+     * The field holding the owning account's type.
+     */
+    private static final String ACCOUNT_TYPE = "account_type";
+
+    /**
+     * The field holding the owning account's UUID.
+     */
+    private static final String ACCOUNT_UUID = "account_uuid";
+
+    /**
+     * The unique index on the account key and pass id.
+     */
+    private static final String ACCOUNT_INDEX = "uq_mcpass_accounts_account";
+
+    /**
+     * The owner field documents carried before 0.6.0.
+     */
+    private static final String LEGACY_IDENTITY_UUID = "identity_uuid";
+
+    /**
+     * The default name of the unique index documents carried before 0.6.0.
+     */
+    private static final String LEGACY_INDEX = "identity_uuid_1_mcpass_id_1";
 
     /**
      * The client owning the connection pool, or null when a database handle
@@ -132,9 +159,10 @@ public class MongoDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> initializeSchema() {
         return CompletableFuture.runAsync(() -> {
+            migrateLegacyIdentityKeys();
             passes().createIndex(
-                new Document("identity_uuid", 1).append("mcpass_id", 1),
-                new IndexOptions().unique(true));
+                new Document(ACCOUNT_TYPE, 1).append(ACCOUNT_UUID, 1).append("mcpass_id", 1),
+                new IndexOptions().name(ACCOUNT_INDEX).unique(true));
             items().createIndex(
                 new Document("pass_id", 1).append("index", 1),
                 new IndexOptions().unique(true));
@@ -143,17 +171,14 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> createPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Void> createPass(Account account, String mcpassId) {
         return CompletableFuture.runAsync(() -> {
             Date now = new Date();
-            Bson filter = Filters.and(Filters.eq("identity_uuid", identityUuid.toString()), Filters.eq("mcpass_id", mcpassId));
+            Bson filter = Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId));
             Bson insert = Updates.combine(
-                Updates.setOnInsert("identity_uuid", identityUuid.toString()),
+                Updates.setOnInsert(ACCOUNT_TYPE, account.type()),
+                Updates.setOnInsert(ACCOUNT_UUID, account.uuid().toString()),
                 Updates.setOnInsert("mcpass_id", mcpassId),
-                // The account is an identity, so the generalized account fields
-                // mirror the identity binding: type "identity", uuid = identity.
-                Updates.setOnInsert("account_type", "identity"),
-                Updates.setOnInsert("account_uuid", identityUuid.toString()),
                 Updates.setOnInsert("is_active", false),
                 Updates.setOnInsert("points", 0),
                 Updates.setOnInsert("time_end", null),
@@ -165,10 +190,10 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
         return supplyAsync(Optional.empty(), () -> {
             Document doc = passes().find(Filters.and(
-                Filters.eq("identity_uuid", identityUuid.toString()),
+                owner(account),
                 Filters.eq("mcpass_id", mcpassId))).first();
             return doc == null ? Optional.empty() : Optional.of(toPass(doc));
         });
@@ -176,10 +201,10 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Collection<MCPass>> getPasses(UUID identityUuid) {
+    public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
         return supplyAsync(Collections.emptyList(), () -> {
             List<MCPass> result = new ArrayList<>();
-            for (Document doc : passes().find(Filters.eq("identity_uuid", identityUuid.toString()))) {
+            for (Document doc : passes().find(owner(account))) {
                 result.add(toPass(doc));
             }
             return result;
@@ -188,10 +213,10 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getActivePass(UUID identityUuid) {
+    public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
         return supplyAsync(Optional.empty(), () -> {
             Document doc = passes().find(Filters.and(
-                Filters.eq("identity_uuid", identityUuid.toString()),
+                owner(account),
                 Filters.eq("is_active", true))).first();
             return doc == null ? Optional.empty() : Optional.of(toPass(doc));
         });
@@ -199,36 +224,35 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Boolean> hasPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Boolean> hasPass(Account account, String mcpassId) {
         return supplyAsync(Boolean.FALSE, () -> passes().countDocuments(Filters.and(
-            Filters.eq("identity_uuid", identityUuid.toString()),
+            owner(account),
             Filters.eq("mcpass_id", mcpassId))) > 0);
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setActivePass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
         return CompletableFuture.runAsync(() -> {
-            String identity = identityUuid.toString();
-            passes().updateMany(Filters.eq("identity_uuid", identity),
+            passes().updateMany(owner(account),
                 Updates.combine(Updates.set("is_active", false), Updates.currentDate("updated_at")));
-            passes().updateOne(Filters.and(Filters.eq("identity_uuid", identity), Filters.eq("mcpass_id", mcpassId)),
+            passes().updateOne(Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId)),
                 Updates.combine(Updates.set("is_active", true), Updates.currentDate("updated_at")));
         }, executor);
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> clearActivePass(UUID identityUuid) {
-        return runAsync(() -> passes().updateMany(Filters.eq("identity_uuid", identityUuid.toString()),
+    public CompletableFuture<Void> clearActivePass(Account account) {
+        return runAsync(() -> passes().updateMany(owner(account),
             Updates.combine(Updates.set("is_active", false), Updates.currentDate("updated_at"))));
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> addPoints(UUID identityUuid, String mcpassId, int amount) {
+    public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
         return runAsync(() -> {
-            Bson filter = Filters.and(Filters.eq("identity_uuid", identityUuid.toString()), Filters.eq("mcpass_id", mcpassId));
+            Bson filter = Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId));
             passes().updateOne(filter, Updates.combine(Updates.inc("points", amount), Updates.currentDate("updated_at")));
             // Clamp any total that dropped below zero back up to zero.
             passes().updateOne(Filters.and(filter, Filters.lt("points", 0)), Updates.set("points", 0));
@@ -237,18 +261,18 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setPoints(UUID identityUuid, String mcpassId, int points) {
+    public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
         int clamped = Math.max(0, points);
         return runAsync(() -> passes().updateOne(
-            Filters.and(Filters.eq("identity_uuid", identityUuid.toString()), Filters.eq("mcpass_id", mcpassId)),
+            Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId)),
             Updates.combine(Updates.set("points", clamped), Updates.currentDate("updated_at"))));
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd) {
+    public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
         return runAsync(() -> passes().updateOne(
-            Filters.and(Filters.eq("identity_uuid", identityUuid.toString()), Filters.eq("mcpass_id", mcpassId)),
+            Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId)),
             Updates.combine(Updates.set("time_end", timeEnd == null ? null : Date.from(timeEnd)),
                 Updates.currentDate("updated_at"))));
     }
@@ -337,19 +361,52 @@ public class MongoDB implements IMCPassDB {
     // --- Internal helpers ---
 
     /**
+     * Converts documents written before 0.6.0, keyed by {@code identity_uuid},
+     * to the account key in place: {@code account_type} defaults to
+     * {@code identity}, {@code account_uuid} takes the old identity UUID, and
+     * {@code identity_uuid} and its unique index are removed. Documents already
+     * converted are not matched, so running it again changes nothing.
+     */
+    private void migrateLegacyIdentityKeys() {
+        long converted = passes().updateMany(Filters.exists(LEGACY_IDENTITY_UUID), List.of(
+            new Document("$set", new Document(ACCOUNT_TYPE,
+                    new Document("$ifNull", List.of("$" + ACCOUNT_TYPE, AccountTypes.IDENTITY)))
+                .append(ACCOUNT_UUID,
+                    new Document("$ifNull", List.of("$" + ACCOUNT_UUID, "$" + LEGACY_IDENTITY_UUID)))),
+            new Document("$unset", LEGACY_IDENTITY_UUID))).getModifiedCount();
+        for (Document index : passes().listIndexes()) {
+            if (LEGACY_INDEX.equals(index.getString("name"))) {
+                passes().dropIndex(LEGACY_INDEX);
+            }
+        }
+        if (converted > 0) {
+            LOGGER.info(() -> "Moved " + converted + " pass document(s) from identity_uuid to the account key");
+        }
+    }
+
+    /**
+     * Builds the filter selecting one account's pass documents.
+     * @param account The owning account.
+     * @return The {@code account_type} and {@code account_uuid} filter.
+     */
+    private static Bson owner(Account account) {
+        return Filters.and(Filters.eq(ACCOUNT_TYPE, account.type()), Filters.eq(ACCOUNT_UUID, account.uuid().toString()));
+    }
+
+    /**
      * Deserializes a pass document into the immutable pass view. The numeric id
      * is always {@code -1} because MongoDB keys documents by {@code ObjectId}.
      * @param doc The pass document.
      * @return The pass view.
      */
     private static MCPass toPass(Document doc) {
-        UUID identityUuid = UUID.fromString(doc.getString("identity_uuid"));
+        Account account = new Account(doc.getString(ACCOUNT_TYPE), UUID.fromString(doc.getString(ACCOUNT_UUID)));
         String mcpassId = doc.getString("mcpass_id");
         boolean active = doc.getBoolean("is_active", false);
         int points = doc.getInteger("points", 0);
         Date end = doc.get("time_end", Date.class);
         Instant timeEnd = end == null ? null : end.toInstant();
-        return new SimpleMCPass(-1L, identityUuid, mcpassId, active, points, timeEnd);
+        return new SimpleMCPass(-1L, account, mcpassId, active, points, timeEnd);
     }
 
     /**

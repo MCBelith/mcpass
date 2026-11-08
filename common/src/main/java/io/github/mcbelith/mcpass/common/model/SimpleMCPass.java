@@ -1,9 +1,9 @@
 package io.github.mcbelith.mcpass.common.model;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 
 import java.time.Instant;
-import java.util.UUID;
 
 /**
  * Immutable {@link MCPass} value returned by every storage backend.
@@ -20,9 +20,9 @@ public final class SimpleMCPass implements MCPass {
     private final long id;
 
     /**
-     * The owning identity UUID.
+     * The owning account.
      */
-    private final UUID identityUuid;
+    private final Account account;
 
     /**
      * The pass definition code.
@@ -30,7 +30,7 @@ public final class SimpleMCPass implements MCPass {
     private final String mcpassId;
 
     /**
-     * Whether this is the identity's active pass.
+     * Whether this is the account's active pass.
      */
     private final boolean active;
 
@@ -47,15 +47,15 @@ public final class SimpleMCPass implements MCPass {
     /**
      * Creates a pass value.
      * @param id The database row id, or {@code -1} when not persisted.
-     * @param identityUuid The owning identity UUID.
+     * @param account The owning account.
      * @param mcpassId The pass definition code.
-     * @param active Whether this is the identity's active pass.
+     * @param active Whether this is the account's active pass.
      * @param points The accumulated progress points.
      * @param timeEnd The expiry instant, or {@code null} for no expiry.
      */
-    public SimpleMCPass(long id, UUID identityUuid, String mcpassId, boolean active, int points, Instant timeEnd) {
+    public SimpleMCPass(long id, Account account, String mcpassId, boolean active, int points, Instant timeEnd) {
         this.id = id;
-        this.identityUuid = identityUuid;
+        this.account = account;
         this.mcpassId = mcpassId;
         this.active = active;
         this.points = points;
@@ -70,8 +70,8 @@ public final class SimpleMCPass implements MCPass {
 
     /** {@inheritDoc} */
     @Override
-    public UUID getIdentityUuid() {
-        return identityUuid;
+    public Account getAccount() {
+        return account;
     }
 
     /** {@inheritDoc} */

@@ -1,12 +1,14 @@
 package io.github.mcbelith.mcpass.common.db;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPassDefinition;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -51,12 +54,19 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     private static final Logger LOGGER = Logger.getLogger(AbstractSqlDB.class.getName());
 
     /**
-     * The account type stored for passes owned through MCIdentity. The
-     * {@code mcpass_accounts.account_type} column lets the schema also describe
-     * other account kinds (world, guild, clan), but this plugin always binds
-     * ownership to an identity, so it always writes {@code "identity"}.
+     * The columns every pass read selects.
      */
-    protected static final String IDENTITY_ACCOUNT_TYPE = "identity";
+    private static final String PASS_COLUMNS = "SELECT id, account_type, account_uuid, mcpass_id, is_active, points, time_end FROM mcpass_accounts ";
+
+    /**
+     * The filter selecting one account's rows; bound by {@link #bindOwner}.
+     */
+    private static final String OWNER = "account_type = ? AND account_uuid = ?";
+
+    /**
+     * The owner column rows carried before 0.6.0, when every pass belonged to an identity.
+     */
+    protected static final String LEGACY_IDENTITY_COLUMN = "identity_uuid";
 
     /**
      * Dedicated executor running every database operation off the game thread.
@@ -119,18 +129,30 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /**
      * Supplies the insert-if-absent statement for a pass with
-     * (identity_uuid, mcpass_id, account_type, account_uuid) parameters.
+     * (account_type, account_uuid, mcpass_id) parameters.
      * @return The dialect-specific SQL.
      */
     protected abstract String insertPassIgnoreSql();
 
     /**
      * Supplies the "add points clamped to zero" update with
-     * (amount, identity_uuid, mcpass_id) parameters. The stored value must
+     * (amount, account_type, account_uuid, mcpass_id) parameters. The stored value must
      * never drop below zero.
      * @return The dialect-specific SQL.
      */
     protected abstract String addPointsSql();
+
+    /**
+     * Supplies the ordered statements that move a {@code mcpass_accounts} table
+     * written before 0.6.0 — owner in {@code identity_uuid}, unique on
+     * {@code (identity_uuid, mcpass_id)}, {@code account_uuid} nullable — to the
+     * account key in place. Every row keeps its id and data; {@code account_uuid}
+     * takes the identity UUID where it is empty, the old column and its unique
+     * key are removed, and {@code (account_type, account_uuid, mcpass_id)}
+     * becomes unique. They run only while the old column exists.
+     * @return The dialect-specific migration statements.
+     */
+    protected abstract String[] legacyAccountMigration();
 
     /**
      * Supplies the upsert statement for a pass definition with
@@ -164,6 +186,9 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> initializeSchema() {
         return runAsyncOrThrow(conn -> {
+            if (hasColumn(conn, "mcpass_accounts", LEGACY_IDENTITY_COLUMN)) {
+                migrateLegacyAccounts(conn);
+            }
             for (String sql : schemaStatements()) {
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.executeUpdate();
@@ -178,15 +203,10 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> createPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Void> createPass(Account account, String mcpassId) {
         return runAsyncOrThrow(conn -> {
             try (PreparedStatement ps = conn.prepareStatement(insertPassIgnoreSql())) {
-                ps.setString(1, identityUuid.toString());
-                ps.setString(2, mcpassId);
-                // The account is an identity, so the generalized account columns
-                // mirror the identity binding: type "identity", uuid = identity.
-                ps.setString(3, IDENTITY_ACCOUNT_TYPE);
-                ps.setString(4, identityUuid.toString());
+                ps.setString(bindOwner(ps, 1, account), mcpassId);
                 ps.executeUpdate();
             }
         }, "Failed to create pass");
@@ -194,12 +214,10 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
         return supplyAsync(Optional.empty(), conn -> {
-            String sql = "SELECT id, identity_uuid, mcpass_id, is_active, points, time_end FROM mcpass_accounts WHERE identity_uuid = ? AND mcpass_id = ?";
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, identityUuid.toString());
-                ps.setString(2, mcpassId);
+            try (PreparedStatement ps = conn.prepareStatement(PASS_COLUMNS + "WHERE " + OWNER + " AND mcpass_id = ?")) {
+                ps.setString(bindOwner(ps, 1, account), mcpassId);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return Optional.of(toPass(rs));
@@ -212,12 +230,11 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Collection<MCPass>> getPasses(UUID identityUuid) {
+    public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
         return supplyAsync(Collections.emptyList(), conn -> {
             List<MCPass> passes = new ArrayList<>();
-            String sql = "SELECT id, identity_uuid, mcpass_id, is_active, points, time_end FROM mcpass_accounts WHERE identity_uuid = ? ORDER BY id";
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, identityUuid.toString());
+            try (PreparedStatement ps = conn.prepareStatement(PASS_COLUMNS + "WHERE " + OWNER + " ORDER BY id")) {
+                bindOwner(ps, 1, account);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         passes.add(toPass(rs));
@@ -230,12 +247,10 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Optional<MCPass>> getActivePass(UUID identityUuid) {
+    public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
         return supplyAsync(Optional.empty(), conn -> {
-            String sql = "SELECT id, identity_uuid, mcpass_id, is_active, points, time_end FROM mcpass_accounts WHERE identity_uuid = ? AND is_active = ?";
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, identityUuid.toString());
-                ps.setBoolean(2, true);
+            try (PreparedStatement ps = conn.prepareStatement(PASS_COLUMNS + "WHERE " + OWNER + " AND is_active = ?")) {
+                ps.setBoolean(bindOwner(ps, 1, account), true);
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         return Optional.of(toPass(rs));
@@ -248,12 +263,10 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Boolean> hasPass(UUID identityUuid, String mcpassId) {
+    public CompletableFuture<Boolean> hasPass(Account account, String mcpassId) {
         return supplyAsync(Boolean.FALSE, conn -> {
-            String sql = "SELECT 1 FROM mcpass_accounts WHERE identity_uuid = ? AND mcpass_id = ?";
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, identityUuid.toString());
-                ps.setString(2, mcpassId);
+            try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM mcpass_accounts WHERE " + OWNER + " AND mcpass_id = ?")) {
+                ps.setString(bindOwner(ps, 1, account), mcpassId);
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next();
                 }
@@ -263,52 +276,33 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setActivePass(UUID identityUuid, String mcpassId) {
-        // Deactivate every pass the identity owns, then activate the target, in
+    public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
+        // Deactivate every pass the account owns, then activate the target, in
         // one transaction so at most one pass is ever active.
-        return runAsyncOrThrow(conn -> {
-            try {
-                conn.setAutoCommit(false);
-                String deactivate = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE identity_uuid = ? AND is_active = ?";
-                try (PreparedStatement ps = conn.prepareStatement(deactivate)) {
-                    ps.setBoolean(1, false);
-                    ps.setString(2, identityUuid.toString());
-                    ps.setBoolean(3, true);
-                    ps.executeUpdate();
-                }
-                String activate = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE identity_uuid = ? AND mcpass_id = ?";
-                try (PreparedStatement ps = conn.prepareStatement(activate)) {
-                    ps.setBoolean(1, true);
-                    ps.setString(2, identityUuid.toString());
-                    ps.setString(3, mcpassId);
-                    ps.executeUpdate();
-                }
-                conn.commit();
-            } catch (SQLException e) {
-                try {
-                    conn.rollback();
-                } catch (SQLException rollbackEx) {
-                    e.addSuppressed(rollbackEx);
-                }
-                throw e;
-            } finally {
-                try {
-                    conn.setAutoCommit(true);
-                } catch (SQLException ignored) {
-                }
+        return runAsyncOrThrow(conn -> inTransaction(conn, () -> {
+            String deactivate = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND is_active = ?";
+            try (PreparedStatement ps = conn.prepareStatement(deactivate)) {
+                ps.setBoolean(1, false);
+                ps.setBoolean(bindOwner(ps, 2, account), true);
+                ps.executeUpdate();
             }
-        }, "Failed to set the active pass");
+            String activate = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND mcpass_id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(activate)) {
+                ps.setBoolean(1, true);
+                ps.setString(bindOwner(ps, 2, account), mcpassId);
+                ps.executeUpdate();
+            }
+        }), "Failed to set the active pass");
     }
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> clearActivePass(UUID identityUuid) {
+    public CompletableFuture<Void> clearActivePass(Account account) {
         return runAsync(conn -> {
-            String sql = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE identity_uuid = ? AND is_active = ?";
+            String sql = "UPDATE mcpass_accounts SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND is_active = ?";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setBoolean(1, false);
-                ps.setString(2, identityUuid.toString());
-                ps.setBoolean(3, true);
+                ps.setBoolean(bindOwner(ps, 2, account), true);
                 ps.executeUpdate();
             }
         });
@@ -316,12 +310,11 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> addPoints(UUID identityUuid, String mcpassId, int amount) {
+    public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
         return runAsync(conn -> {
             try (PreparedStatement ps = conn.prepareStatement(addPointsSql())) {
                 ps.setInt(1, amount);
-                ps.setString(2, identityUuid.toString());
-                ps.setString(3, mcpassId);
+                ps.setString(bindOwner(ps, 2, account), mcpassId);
                 ps.executeUpdate();
             }
         });
@@ -329,14 +322,13 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setPoints(UUID identityUuid, String mcpassId, int points) {
+    public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
         int clamped = Math.max(0, points);
         return runAsync(conn -> {
-            String sql = "UPDATE mcpass_accounts SET points = ?, updated_at = CURRENT_TIMESTAMP WHERE identity_uuid = ? AND mcpass_id = ?";
+            String sql = "UPDATE mcpass_accounts SET points = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND mcpass_id = ?";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setInt(1, clamped);
-                ps.setString(2, identityUuid.toString());
-                ps.setString(3, mcpassId);
+                ps.setString(bindOwner(ps, 2, account), mcpassId);
                 ps.executeUpdate();
             }
         });
@@ -344,17 +336,16 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
-    public CompletableFuture<Void> setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd) {
+    public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
         return runAsync(conn -> {
-            String sql = "UPDATE mcpass_accounts SET time_end = ?, updated_at = CURRENT_TIMESTAMP WHERE identity_uuid = ? AND mcpass_id = ?";
+            String sql = "UPDATE mcpass_accounts SET time_end = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND mcpass_id = ?";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 if (timeEnd == null) {
                     ps.setNull(1, java.sql.Types.TIMESTAMP);
                 } else {
                     ps.setTimestamp(1, Timestamp.from(timeEnd));
                 }
-                ps.setString(2, identityUuid.toString());
-                ps.setString(3, mcpassId);
+                ps.setString(bindOwner(ps, 2, account), mcpassId);
                 ps.executeUpdate();
             }
         });
@@ -467,6 +458,101 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     // --- Internal helpers ---
 
     /**
+     * Binds an account's {@code account_type} and {@code account_uuid} to the
+     * two parameters of {@link #OWNER}.
+     * @param ps The statement.
+     * @param index The position of {@code account_type}.
+     * @param account The owning account.
+     * @return The position of the next parameter.
+     * @throws SQLException If a parameter cannot be set.
+     */
+    private static int bindOwner(PreparedStatement ps, int index, Account account) throws SQLException {
+        ps.setString(index, account.type());
+        ps.setString(index + 1, account.uuid().toString());
+        return index + 2;
+    }
+
+    /**
+     * Reports whether a table has a column, through the driver's metadata so no
+     * dialect-specific catalog query is needed. Names are matched as stored and
+     * in upper case, which covers every bundled dialect.
+     * @param conn The open connection.
+     * @param table The table name.
+     * @param column The column name.
+     * @return True when the column exists.
+     * @throws SQLException If the metadata cannot be read.
+     */
+    static boolean hasColumn(Connection conn, String table, String column) throws SQLException {
+        DatabaseMetaData meta = conn.getMetaData();
+        for (String[] name : new String[][] {{table, column}, {table.toUpperCase(Locale.ROOT), column.toUpperCase(Locale.ROOT)}}) {
+            try (ResultSet rs = meta.getColumns(conn.getCatalog(), conn.getSchema(), name[0], name[1])) {
+                if (rs.next()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Runs {@link #legacyAccountMigration()} in one transaction, so a failure
+     * part way leaves the old table untouched where the dialect allows it
+     * (SQLite and PostgreSQL; MySQL commits each DDL statement on its own).
+     * @param conn The open connection.
+     * @throws SQLException If a statement fails.
+     */
+    private void migrateLegacyAccounts(Connection conn) throws SQLException {
+        inTransaction(conn, () -> {
+            for (String sql : legacyAccountMigration()) {
+                try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                    ps.executeUpdate();
+                }
+            }
+        });
+        LOGGER.info("Moved mcpass_accounts from identity_uuid to the account_type/account_uuid key");
+    }
+
+    /**
+     * Runs work in a transaction, rolling back when it fails.
+     * @param conn The open connection.
+     * @param work The statements to run.
+     * @throws SQLException If the work or the commit fails.
+     */
+    private static void inTransaction(Connection conn, SqlWork work) throws SQLException {
+        boolean autoCommit = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            work.run();
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            try {
+                conn.rollback();
+            } catch (SQLException rollbackEx) {
+                e.addSuppressed(rollbackEx);
+            }
+            throw e;
+        } finally {
+            try {
+                conn.setAutoCommit(autoCommit);
+            } catch (SQLException ignored) {
+                // The connection is closed right after; nothing to restore.
+            }
+        }
+    }
+
+    /**
+     * Statements run inside {@link #inTransaction}.
+     */
+    @FunctionalInterface
+    private interface SqlWork {
+        /**
+         * Runs the statements.
+         * @throws SQLException If a statement fails.
+         */
+        void run() throws SQLException;
+    }
+
+    /**
      * Deserializes a mcpass row into the immutable pass view.
      * @param rs The result set positioned on a mcpass row.
      * @return The pass view.
@@ -474,13 +560,13 @@ public abstract class AbstractSqlDB implements IMCPassDB {
      */
     private static MCPass toPass(ResultSet rs) throws SQLException {
         long id = rs.getLong("id");
-        UUID identityUuid = UUID.fromString(rs.getString("identity_uuid"));
+        Account account = new Account(rs.getString("account_type"), UUID.fromString(rs.getString("account_uuid")));
         String mcpassId = rs.getString("mcpass_id");
         boolean active = rs.getBoolean("is_active");
         int points = rs.getInt("points");
         Timestamp ts = rs.getTimestamp("time_end");
         Instant timeEnd = ts == null ? null : ts.toInstant();
-        return new SimpleMCPass(id, identityUuid, mcpassId, active, points, timeEnd);
+        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd);
     }
 
     /**

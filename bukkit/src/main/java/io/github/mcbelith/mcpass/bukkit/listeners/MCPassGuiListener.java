@@ -53,12 +53,12 @@ public class MCPassGuiListener implements Listener {
 
         switch (guiService.actionAt(passHolder, event.getRawSlot())) {
             case PREVIOUS -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getActivePass(),
+                passHolder.getAccount(), passHolder.getPasses(), passHolder.getActivePass(),
                 passHolder.getPage() - 1);
             case NEXT -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getIdentityUuid(), passHolder.getPasses(), passHolder.getActivePass(),
+                passHolder.getAccount(), passHolder.getPasses(), passHolder.getActivePass(),
                 passHolder.getPage() + 1);
-            case OPEN_UNAVAILABLE -> guiService.openUnavailableFor(player, passHolder.getIdentityUuid());
+            case OPEN_UNAVAILABLE -> guiService.openUnavailableFor(player, passHolder.getAccount());
             case NONE -> {
                 // A content, filler, or active-pass slot: nothing to do beyond the cancel.
             }

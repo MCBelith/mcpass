@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.common.db;
 
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,13 +31,13 @@ class SQLiteDBRoundTripTest {
     Path tempDir;
 
     private SQLiteDB db;
-    private UUID identityId;
+    private Account identityId;
 
     @BeforeEach
     void openDatabase() {
         db = new SQLiteDB(tempDir.resolve("test.db").toString());
         db.initializeSchema().join();
-        identityId = UUID.randomUUID();
+        identityId = Account.identity(UUID.randomUUID());
     }
 
     @AfterEach
@@ -65,7 +66,7 @@ class SQLiteDBRoundTripTest {
         assertFalse(pass.isActive());
         assertEquals(0, pass.getPoints());
         assertNull(pass.getTimeEnd());
-        assertEquals(identityId, pass.getIdentityUuid());
+        assertEquals(identityId, pass.getAccount());
     }
 
     @Test
@@ -136,9 +137,9 @@ class SQLiteDBRoundTripTest {
     }
 
     @Test
-    @DisplayName("Passes are isolated per identity UUID")
-    void perIdentityIsolation() {
-        UUID other = UUID.randomUUID();
+    @DisplayName("Passes are isolated per account")
+    void perAccountIsolation() {
+        Account other = Account.identity(UUID.randomUUID());
         // The raw DB setActivePass assumes ownership, so create the pass first
         // (the provider layer is what create-then-activates in one call).
         db.createPass(identityId, "season1").join();
@@ -148,5 +149,18 @@ class SQLiteDBRoundTripTest {
         assertTrue(db.getActivePass(identityId).join().isPresent());
         // A different identity that owns the same pass code is unaffected.
         assertFalse(db.getActivePass(other).join().isPresent());
+    }
+
+    @Test
+    @DisplayName("A player account and an identity with the same UUID own separate passes")
+    void accountTypeIsPartOfTheKey() {
+        Account player = Account.player(identityId.uuid());
+        db.createPass(identityId, "season1").join();
+        db.setActivePass(identityId, "season1").join();
+        db.createPass(player, "season1").join();
+
+        assertFalse(db.getActivePass(player).join().isPresent());
+        assertEquals(player, db.getPass(player, "season1").join().orElseThrow().getAccount());
+        assertEquals(1, db.getPasses(player).join().size());
     }
 }

@@ -23,7 +23,7 @@ the qualities it must uphold (non functional requirements). See
 |---|---|
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` API line. |
 | **Java** | **Java 25** or newer on the server. |
-| **MCIdentity** | Required. MCPass has a hard dependency on [MCIdentity](https://github.com/MCOriax/mcidentity) and refuses to load without it. |
+| **MCIdentity** | Optional (soft dependency). With [MCIdentity](https://github.com/MCOriax/mcidentity) installed, passes belong to the player's active identity; without it, to the player. If MCIdentity is installed but cannot be read, pass features stay off and the server log says why. |
 | **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |
 | **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client are downloaded at runtime via the plugin's `libraries` section, so no backend needs manual downloads. |
 
@@ -38,7 +38,7 @@ application.
 |---|---|
 | **Gradle** | Use the bundled Gradle wrapper (`./gradlew`); it provisions its own **JDK 25** toolchain, so no system JDK 25 is required to build. |
 | **Multi project build** | The build is a Gradle multi project defined in `settings.gradle`; modules are `api`, `common`, `bukkit`, and the four `platforms:*` entry points. |
-| **MCIdentity packages** | None. No module compiles against MCIdentity; the `bukkit` module binds to it at runtime through `MCIdentityBridge`. Building MCPass therefore needs no GitHub token and no authenticated package registry. |
+| **MCIdentity packages** | None. No module compiles against MCIdentity; the `bukkit` module binds to it at runtime through `MCIdentityBridge`. The only package the build reads is the MCEngine convention plugin (see [environment](environment.md)). |
 | **Publishing (optional)** | The `api`, `common`, and `bukkit` library modules publish to GitHub Packages, which reads the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables. |
 
 ---
@@ -52,11 +52,13 @@ application.
 - **Player Head activation.** Passes are activated *only* with a specific in-game
   item — a Player Head whose persistent data container carries the `mcpass_id` it
   activates and an `account_type`. Activation reads only that container, never the
-  item's name or lore, and activates for the active identity when the type is
-  `identity`. There is no activate command; players fetch their own activation
+  item's name or lore, and activates for the clicking player's account when the
+  type is `identity` or `player`. There is no activate command; players fetch their own activation
   item with `/mcpass get <passId>`.
-- **Identity binding.** All pass progress is keyed by the player's active
-  `identity_uuid` (fetched via `MCIdentityProvider`), never the base player UUID.
+- **Account binding.** All pass progress is keyed by an account,
+  `(account_type, account_uuid)`: `identity` and the active identity UUID when
+  MCIdentity is installed, `player` and the player UUID when it is not. A player
+  with MCIdentity but no identity equipped has no passes until they equip one.
 - **Two player menus.** An Available Passes menu (owned but inactive) that also
   shows the active pass in its control row (slot 49) and a button (slot 53) to
   the Unavailable Passes menu, which lists ended passes labelled *Succeeded* or
@@ -79,9 +81,11 @@ application.
 - **Database-backed definitions.** Pass definitions (head texture) and their
   item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
   A pass without a texture falls back to a plain Player Head.
-- **Generalized ownership.** The `mcpass_accounts` table records an
-  `account_type` and `account_uuid`, so ownership can describe an identity (the
-  default) or a custom owner such as a world, guild, or clan.
+- **Generalized ownership.** The `mcpass_accounts` table is keyed by
+  `account_type` and `account_uuid`, so ownership can describe a player, an
+  identity, or, through the API, any lower-case owner type such as a guild or clan.
+- **In-place upgrade.** A 0.5.x table keyed by `identity_uuid` is converted on
+  the first start: every row keeps its id and becomes an `identity` account.
 - **Selectable storage.** Pass data lives in SQLite (default), MySQL,
   PostgreSQL, MongoDB, or the MCPass central server, all behind one `IMCPassDB`
   contract.
@@ -108,8 +112,8 @@ application.
 
 ## 5. Out of scope
 
-- MCPass does not manage identities; that is MCIdentity's job. MCPass only reads
-  the active identity UUID and binds pass data to it.
+- MCPass does not manage identities; that is MCIdentity's job. When it is
+  installed, MCPass only reads the active identity UUID and binds pass data to it.
 - MCPass does not host the shared database itself; the MCPass central server owns
   that when the `central` backend is used.
 - Reward delivery for completing a pass is left to server operators/other

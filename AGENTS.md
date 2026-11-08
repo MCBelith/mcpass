@@ -32,9 +32,12 @@ Do not cross-reference another repository's agent rules.
   Java and must never import a Bukkit, platform, or MCIdentity type. Platform
   code lives only in `bukkit` and the `platforms:*` modules; MCIdentity is
   consumed only from `bukkit`.
-* **Identity binding (project rule):** All pass data MUST be keyed by the active
-  `identity_uuid` resolved through `MCIdentityProvider`, never a player's base
-  UUID. Never add a code path that binds pass data to the player UUID.
+* **Account binding (project rule):** All pass data MUST be keyed by an
+  account, `(account_type, account_uuid)`, chosen through `AccountResolver`:
+  the active identity (`identity`) when MCIdentity is bound, the player
+  (`player`) when MCIdentity is not installed. MCIdentity is a soft dependency.
+  Never fall back from an identity to a player account while MCIdentity is
+  installed, and never hardcode an account type in new account-touching code.
 * **Dashes:** Use dashes (`-`) only in file/directory names and branch names.
   Avoid them in variable names, database schemas, and prose unless a convention
   requires it.

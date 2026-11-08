@@ -1,11 +1,14 @@
 package io.github.mcbelith.mcpass.bukkit.listeners;
 
-import io.github.mcbelith.mcpass.bukkit.identity.ActiveIdentity;
+import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.api.model.AccountTypes;
 import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.account.AccountLookup;
+import io.github.mcbelith.mcpass.common.account.AccountResolver;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -24,12 +27,12 @@ import java.util.UUID;
  * <p>Two responsibilities:</p>
  * <ol>
  *   <li><strong>Activation.</strong> Right-clicking a pass {@code PLAYER_HEAD}
- *   activates that pass for the player's <em>active identity</em>. Activation
- *   deactivates every other pass the identity owns, so only one pass is ever
- *   active.</li>
- *   <li><strong>Identity sync.</strong> When a player equips or unequips an
- *   identity through MCIdentity, the RAM active-pass cache is refreshed so pass
- *   data always follows the active identity, never the base player UUID.</li>
+ *   activates that pass for the player's pass account — their <em>active
+ *   identity</em> with MCIdentity, the player without it. Activation deactivates
+ *   every other pass the account owns, so only one pass is ever active.</li>
+ *   <li><strong>Identity sync.</strong> When MCIdentity is bound and a player
+ *   equips or unequips an identity, the RAM active-pass cache is refreshed so
+ *   pass data follows the active identity.</li>
  * </ol>
  *
  * <p>The identity sync handlers are not {@code @EventHandler} methods: MCPass
@@ -46,24 +49,24 @@ public class MCPassListener implements Listener {
     private final Plugin plugin;
 
     /**
-     * Resolves the acting player's active identity through MCIdentity.
+     * Turns the acting player into the account that owns their passes.
      */
-    private final MCIdentityBridge identity;
+    private final AccountResolver accounts;
 
     /**
      * Creates the listener.
      * @param plugin The owning plugin.
-     * @param identity The MCIdentity bridge.
+     * @param accounts The account resolver.
      */
-    public MCPassListener(Plugin plugin, MCIdentityBridge identity) {
+    public MCPassListener(Plugin plugin, AccountResolver accounts) {
         this.plugin = plugin;
-        this.identity = identity;
+        this.accounts = accounts;
     }
 
     /**
      * Activates a pass when a player right-clicks its Player Head. The pass is
-     * bound to the player's active identity UUID resolved through MCIdentity —
-     * never the player's base UUID.
+     * bound to the player's pass account: their active identity when MCIdentity
+     * is bound, the player otherwise.
      * @param event The interaction event.
      */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -85,9 +88,10 @@ public class MCPassListener implements Listener {
         String passId = optPassId.get();
         String accountType = PassHeadItem.readAccountType(plugin, event.getItem());
 
-        // Only identity-bound pass items are activated for now; other account
-        // types (world, guild, clan…) are reserved for later and held here.
-        if (!PassHeadItem.ACCOUNT_TYPE_IDENTITY.equalsIgnoreCase(accountType)) {
+        // A head tagged identity or player activates for the clicking player's
+        // own pass account; other account types (world, guild, clan…) are
+        // reserved for later and held here.
+        if (!AccountTypes.IDENTITY.equalsIgnoreCase(accountType) && !AccountTypes.PLAYER.equalsIgnoreCase(accountType)) {
             player.sendMessage("§cThis pass item is bound to an unsupported account type.");
             return;
         }
@@ -96,24 +100,19 @@ public class MCPassListener implements Listener {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        if (!identity.isReady()) {
-            player.sendMessage("§cMCIdentity is not ready yet. Try again shortly.");
+        // Resolved synchronously (MCIdentity answers from its RAM session cache)
+        // on the thread that owns the interacting player. With MCIdentity bound,
+        // a player with no identity equipped has no pass account yet.
+        AccountLookup lookup = accounts.lookup(player.getUniqueId());
+        if (lookup.account() == null) {
+            player.sendMessage("§c" + lookup.problem());
             return;
         }
 
-        // The identity comes from MCIdentity's RAM session cache, so it resolves
-        // synchronously here on the thread that owns the interacting player.
-        Optional<ActiveIdentity> optIdentity = identity.activeIdentity(player.getUniqueId());
-        if (optIdentity.isEmpty()) {
-            // No identity is a full stop: passes are never bound to the base
-            // player UUID, so hold activation until an identity is equipped.
-            player.sendMessage("§cYou need an active identity before activating a pass.");
-            return;
-        }
-
-        UUID identityUuid = optIdentity.get().identityUuid();
-        MCPassProvider.instance.setActivePass(identityUuid, passId)
-            .thenRun(() -> message(player, "§aActivated pass §f" + passId.toLowerCase() + "§a for your active identity."))
+        Account account = lookup.account();
+        String owner = AccountTypes.IDENTITY.equals(account.type()) ? "your active identity" : "you";
+        MCPassProvider.instance.setActivePass(account, passId)
+            .thenRun(() -> message(player, "§aActivated pass §f" + passId.toLowerCase() + "§a for " + owner + "."))
             .exceptionally(ex -> {
                 message(player, "§cCould not activate that pass. Please try again.");
                 return null;
@@ -132,8 +131,9 @@ public class MCPassListener implements Listener {
         if (!MCPassProvider.hasDatabase()) {
             return;
         }
-        MCPassProvider.instance.getActivePass(identityUuid).thenAccept(optActive ->
-            MCPassManager.cacheActivePass(identityUuid, optActive.map(p -> p.getMcpassId()).orElse(null)));
+        Account account = Account.identity(identityUuid);
+        MCPassProvider.instance.getActivePass(account).thenAccept(optActive ->
+            MCPassManager.cacheActivePass(account, optActive.map(p -> p.getMcpassId()).orElse(null)));
     }
 
     /**
@@ -145,7 +145,7 @@ public class MCPassListener implements Listener {
      * @param identityUuid The identity that was unequipped.
      */
     public void onIdentityUnequipped(UUID identityUuid) {
-        MCPassManager.cacheActivePass(identityUuid, null);
+        MCPassManager.cacheActivePass(Account.identity(identityUuid), null);
     }
 
     /**

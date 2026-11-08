@@ -2,15 +2,16 @@
 
 [← Back to README](../README.md)
 
-This guide explains how to integrate a plugin with **MCPass**, and how MCPass
-itself integrates with **MCIdentity**. Pass data is always keyed by the active
-**identity UUID**, so the golden rule is the same one MCIdentity enforces: bind
-your data to the identity, never to the base player UUID.
+This guide explains how to integrate a plugin with **MCPass**. Every pass belongs
+to an **account** — an `account_type` plus an `account_uuid`, the same key
+MCEconomy uses. MCPass itself gives a player's passes to their active
+**MCIdentity identity** when MCIdentity is installed, and to the **player** when it
+is not.
 
 **Contents**
 
 1. [Dependency Import](#1-dependency-import)
-2. [The identity binding rule](#2-the-identity-binding-rule)
+2. [Accounts](#2-accounts)
 3. [API Usage](#3-api-usage)
 4. [MCPassProvider method reference](#4-mcpassprovider-method-reference)
 
@@ -41,59 +42,64 @@ repositories {
 
 dependencies {
     // MCPass — provided by the server at runtime, so compileOnly only.
-    compileOnly 'io.github.mcbelith:api:0.0.0'      // interfaces & models
-    compileOnly 'io.github.mcbelith:common:0.0.0'   // MCPassProvider + data layer
+    compileOnly 'io.github.mcbelith:mcpass-api:0.6.0'      // interfaces & models
+    compileOnly 'io.github.mcbelith:mcpass-common:0.6.0'   // MCPassProvider + data layer
 
     // Your own server platform API (example)
     compileOnly 'org.spigotmc:spigot-api:1.20.1-R0.1-SNAPSHOT'
 }
 ```
 
-Declare MCPass (and MCIdentity) as dependencies in your own `plugin.yml` so they
-initialize first:
+Declare MCPass as a dependency in your own `plugin.yml` so it initializes first:
 
 ```yaml
-depend: [MCPass, MCIdentity]   # use softdepend if MCPass is optional
+depend: [MCPass]   # use softdepend if MCPass is optional
 ```
+
+Before 0.6.0 the artifacts were published as `io.github.mcbelith:api` and
+`io.github.mcbelith:common`.
 
 ---
 
-## 2. The identity binding rule
+## 2. Accounts
 
-> [!WARNING]
-> **Each identity is a separate character. Bind pass data to the Identity UUID,
-> never to the base Player UUID.**
+`io.github.mcbelith.mcpass.api.model.Account` is a record of a `type` and a
+`uuid`. `AccountTypes` names the two MCPass uses and the rule every type follows
+(lower-case snake_case, starting with a letter, at most 50 characters):
 
-A single player owns many identities (via MCIdentity), and each has its own
-UUID. Only one identity is active at a time. MCPass keys every pass by that
-active identity UUID, so a player's passes on one character never leak onto
-another. Resolve the identity through MCIdentity first, then call MCPass:
+| Type | UUID | Used when |
+|---|---|---|
+| `identity` | The identity UUID | MCIdentity is installed; the player's equipped identity owns the passes. |
+| `player` | The player UUID | MCIdentity is not installed. |
+| any other, e.g. `clan` | Your own id | Your plugin gives passes to an owner of its own. |
+
+To act for a player the way MCPass does, build the same account it would. With
+MCIdentity installed, resolve the active identity first and hold the operation
+when there is none — never fall back to the player account, or the pass lands on
+an account the player cannot see while an identity is equipped:
 
 ```java
-import io.github.mcoriax.mcidentity.common.MCIdentityProvider;
+import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 
-if (!MCIdentityProvider.hasDatabase() || !MCPassProvider.hasDatabase()) {
-    return; // systems not ready yet
+if (!MCPassProvider.hasDatabase()) {
+    return; // MCPass is not ready yet
 }
 
-UUID playerUuid = player.getUniqueId();
-MCIdentityProvider.instance.getActiveIdentity(playerUuid).thenAccept(optIdentity -> {
-    if (optIdentity.isEmpty()) {
-        return; // no active identity — hold the operation, never fall back to the player UUID
-    }
-    UUID identityUuid = optIdentity.get();
-    MCPassProvider.instance.addPoints(identityUuid, "season1", 10);
-});
+// Without MCIdentity:
+Account account = Account.player(player.getUniqueId());
+
+// With MCIdentity (account read from MCIdentityProvider or its session cache):
+Account account = Account.identity(account);
+
+MCPassProvider.instance.addPoints(account, "season1", 10);
 ```
 
-That sample compiles against MCIdentity. MCPass itself no longer does: it binds
-to MCIdentity at runtime with `java.lang.invoke.MethodHandle`s and reads the
-active identity from MCIdentity's RAM session cache
-(`MCIdentityManager.getSession`), which answers synchronously instead of taking a
-database round trip. If you would rather not add an MCIdentity artifact to your
-own build either, `io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge` in
-this repository is a working reference for that binding.
+MCPass does not compile against MCIdentity: it binds to it at runtime with
+`java.lang.invoke.MethodHandle`s and reads the active identity from MCIdentity's
+RAM session cache (`MCIdentityManager.getSession`).
+`io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge` and
+`AccountBinding` in this repository are a working reference for that binding.
 
 ---
 
@@ -113,8 +119,8 @@ public static field and initialized by MCPass when its database comes up.
 ```java
 MCPassProvider provider = MCPassProvider.instance;
 
-// Every pass the identity owns.
-provider.getPasses(identityUuid).thenAccept(passes ->
+// Every pass the account owns.
+provider.getPasses(account).thenAccept(passes ->
     passes.forEach(p -> {
         p.getMcpassId();  // the pass code
         p.isActive();     // is this the active pass?
@@ -123,42 +129,42 @@ provider.getPasses(identityUuid).thenAccept(passes ->
     }));
 
 // The single active pass, if any.
-provider.getActivePass(identityUuid).thenAccept(opt ->
+provider.getActivePass(account).thenAccept(opt ->
     opt.ifPresent(active -> { /* ... */ }));
 
 // A specific pass, and ownership.
-provider.getPass(identityUuid, "season1").thenAccept(opt -> { /* ... */ });
-provider.hasPass(identityUuid, "season1").thenAccept(owned -> { /* ... */ });
+provider.getPass(account, "season1").thenAccept(opt -> { /* ... */ });
+provider.hasPass(account, "season1").thenAccept(owned -> { /* ... */ });
 ```
 
 ### 3.2 Activate and modify
 
 ```java
 // Create (idempotent), activate, and deactivate the others — one call.
-provider.setActivePass(identityUuid, "season1");
+provider.setActivePass(account, "season1");
 
 // Grant ownership without activating.
-provider.createPass(identityUuid, "season2");
+provider.createPass(account, "season2");
 
 // Progress. addPoints is atomic and never drops below zero; setPoints is exact.
-provider.addPoints(identityUuid, "season1", 25);
-provider.setPoints(identityUuid, "season1", 100);
+provider.addPoints(account, "season1", 25);
+provider.setPoints(account, "season1", 100);
 
 // Expiry, or null to clear it.
-provider.setTimeEnd(identityUuid, "season1", java.time.Instant.now().plusSeconds(604800));
+provider.setTimeEnd(account, "season1", java.time.Instant.now().plusSeconds(604800));
 
-// Deactivate every pass this identity owns.
-provider.clearActivePass(identityUuid);
+// Deactivate every pass this account owns.
+provider.clearActivePass(account);
 ```
 
 ### 3.3 Hot-path active pass (RAM)
 
-`getCachedActivePass(identityUuid)` returns the active pass code from the RAM
+`getCachedActivePass(account)` returns the active pass code from the RAM
 cache — synchronous and safe on hot paths. The cache is populated when an
 identity is equipped and when `setActivePass` runs.
 
 ```java
-Optional<String> activeCode = provider.getCachedActivePass(identityUuid);
+Optional<String> activeCode = provider.getCachedActivePass(account);
 ```
 
 ---
@@ -166,58 +172,58 @@ Optional<String> activeCode = provider.getCachedActivePass(identityUuid);
 ## 4. MCPassProvider method reference
 
 <details>
-<summary><code>createPass(UUID identityUuid, String mcpassId)</code></summary>
+<summary><code>createPass(Account account, String mcpassId)</code></summary>
 
-- **Description**: Grants an identity ownership of a pass (idempotent). Starts
+- **Description**: Grants an account ownership of a pass (idempotent). Starts
   inactive with zero points.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
 <details>
-<summary><code>getPass(UUID identityUuid, String mcpassId)</code></summary>
+<summary><code>getPass(Account account, String mcpassId)</code></summary>
 
-- **Description**: Retrieves a specific pass owned by an identity.
+- **Description**: Retrieves a specific pass owned by an account.
 - **Return Type**: `CompletableFuture<Optional<MCPass>>`
 </details>
 
 <details>
-<summary><code>getPasses(UUID identityUuid)</code></summary>
+<summary><code>getPasses(Account account)</code></summary>
 
-- **Description**: Retrieves every pass owned by an identity.
+- **Description**: Retrieves every pass owned by an account.
 - **Return Type**: `CompletableFuture<Collection<MCPass>>`
 </details>
 
 <details>
-<summary><code>getActivePass(UUID identityUuid)</code></summary>
+<summary><code>getActivePass(Account account)</code></summary>
 
-- **Description**: Retrieves the identity's single active pass, if any.
+- **Description**: Retrieves the account's single active pass, if any.
 - **Return Type**: `CompletableFuture<Optional<MCPass>>`
 </details>
 
 <details>
-<summary><code>hasPass(UUID identityUuid, String mcpassId)</code></summary>
+<summary><code>hasPass(Account account, String mcpassId)</code></summary>
 
-- **Description**: Reports whether an identity owns a pass.
+- **Description**: Reports whether an account owns a pass.
 - **Return Type**: `CompletableFuture<Boolean>`
 </details>
 
 <details>
-<summary><code>setActivePass(UUID identityUuid, String mcpassId)</code></summary>
+<summary><code>setActivePass(Account account, String mcpassId)</code></summary>
 
 - **Description**: Creates the pass if needed, makes it active, and deactivates
-  every other pass the identity owns, then refreshes the RAM cache.
+  every other pass the account owns, then refreshes the RAM cache.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
 <details>
-<summary><code>clearActivePass(UUID identityUuid)</code></summary>
+<summary><code>clearActivePass(Account account)</code></summary>
 
-- **Description**: Deactivates every pass owned by an identity.
+- **Description**: Deactivates every pass owned by an account.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
 <details>
-<summary><code>addPoints(UUID identityUuid, String mcpassId, int amount)</code></summary>
+<summary><code>addPoints(Account account, String mcpassId, int amount)</code></summary>
 
 - **Description**: Atomically adds points (negative to subtract); never drops
   below zero.
@@ -225,21 +231,21 @@ Optional<String> activeCode = provider.getCachedActivePass(identityUuid);
 </details>
 
 <details>
-<summary><code>setPoints(UUID identityUuid, String mcpassId, int points)</code></summary>
+<summary><code>setPoints(Account account, String mcpassId, int points)</code></summary>
 
 - **Description**: Sets a pass's points to an exact value (clamped to ≥ 0).
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
 <details>
-<summary><code>setTimeEnd(UUID identityUuid, String mcpassId, Instant timeEnd)</code></summary>
+<summary><code>setTimeEnd(Account account, String mcpassId, Instant timeEnd)</code></summary>
 
 - **Description**: Sets a pass's expiry, or clears it with `null`.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
 <details>
-<summary><code>getCachedActivePass(UUID identityUuid)</code></summary>
+<summary><code>getCachedActivePass(Account account)</code></summary>
 
 - **Description**: Reads the active pass code from the RAM cache. Synchronous.
 - **Return Type**: `Optional<String>`

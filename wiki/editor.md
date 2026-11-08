@@ -103,18 +103,18 @@ refreshed whenever a texture is saved.
 
 ## 6. Account types
 
-The `mcpass_accounts` table records an `account_type` and `account_uuid`
-alongside the identity binding. MCPass always writes `account_type = "identity"`
-with the active identity UUID, keeping every pass bound to its identity. The
-columns exist so the same schema can describe other owners — a world, a guild, or
-a clan — letting the system grow beyond per-identity passes without another
-migration.
+The `mcpass_accounts` table is keyed by `account_type` and `account_uuid`. MCPass
+writes `identity` with the active identity UUID when MCIdentity is installed, and
+`player` with the player UUID when it is not. The same key can describe other
+owners — a world, a guild, or a clan — through the API, without another
+migration. Tables from MCPass 0.5.x, keyed by `identity_uuid`, are converted in
+place on the first start.
 
 Each activation head carries the same `account_type` in its persistent data
 container (alongside the `mcpass_id` it activates). Right-clicking a head reads
 only that container — never the item's name or lore, which players can change —
-and activates the pass for the player's active identity when the type is
-`identity`.
+and activates the pass for the clicking player's account when the type is
+`identity` or `player`.
 
 ---
 

@@ -58,16 +58,15 @@ public class PostgreSQLDB extends AbstractSqlDB {
         return new String[] {
             "CREATE TABLE IF NOT EXISTS mcpass_accounts ("
                 + "id BIGSERIAL PRIMARY KEY, "
-                + "identity_uuid VARCHAR(36) NOT NULL, "
+                + "account_type VARCHAR(64) NOT NULL, "
+                + "account_uuid VARCHAR(36) NOT NULL, "
                 + "mcpass_id VARCHAR(255) NOT NULL, "
-                + "account_type VARCHAR(64) NOT NULL DEFAULT 'identity', "
-                + "account_uuid VARCHAR(36), "
                 + "is_active BOOLEAN NOT NULL DEFAULT FALSE, "
                 + "points INT NOT NULL DEFAULT 0, "
                 + "time_end TIMESTAMP NULL DEFAULT NULL, "
                 + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
                 + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
-                + "UNIQUE (identity_uuid, mcpass_id))",
+                + "CONSTRAINT uq_mcpass_accounts_account UNIQUE (account_type, account_uuid, mcpass_id))",
             "CREATE TABLE IF NOT EXISTS mcpass_id ("
                 + "id VARCHAR(255) PRIMARY KEY, "
                 + "head_texture TEXT NOT NULL, "
@@ -84,18 +83,36 @@ public class PostgreSQLDB extends AbstractSqlDB {
         };
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Runs in one transaction. Dropping {@code identity_uuid} also drops the
+     * unique constraint that named it.</p>
+     */
+    @Override
+    protected String[] legacyAccountMigration() {
+        return new String[] {
+            "UPDATE mcpass_accounts SET account_uuid = identity_uuid WHERE account_uuid IS NULL",
+            "ALTER TABLE mcpass_accounts ALTER COLUMN account_type DROP DEFAULT",
+            "ALTER TABLE mcpass_accounts ALTER COLUMN account_uuid SET NOT NULL",
+            "ALTER TABLE mcpass_accounts DROP COLUMN identity_uuid",
+            "ALTER TABLE mcpass_accounts ADD CONSTRAINT uq_mcpass_accounts_account "
+                + "UNIQUE (account_type, account_uuid, mcpass_id)"
+        };
+    }
+
     /** {@inheritDoc} */
     @Override
     protected String insertPassIgnoreSql() {
-        return "INSERT INTO mcpass_accounts (identity_uuid, mcpass_id, account_type, account_uuid) "
-             + "VALUES (?, ?, ?, ?) ON CONFLICT (identity_uuid, mcpass_id) DO NOTHING";
+        return "INSERT INTO mcpass_accounts (account_type, account_uuid, mcpass_id) "
+             + "VALUES (?, ?, ?) ON CONFLICT (account_type, account_uuid, mcpass_id) DO NOTHING";
     }
 
     /** {@inheritDoc} */
     @Override
     protected String addPointsSql() {
         return "UPDATE mcpass_accounts SET points = GREATEST(0, points + ?), updated_at = CURRENT_TIMESTAMP "
-             + "WHERE identity_uuid = ? AND mcpass_id = ?";
+             + "WHERE account_type = ? AND account_uuid = ? AND mcpass_id = ?";
     }
 
     /** {@inheritDoc} */
