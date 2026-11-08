@@ -120,5 +120,6 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 | [`wiki/editor.md`](wiki/editor.md) | In-game pass item editor, head textures, and account types. |
 | [`wiki/environment.md`](wiki/environment.md) | Environment configuration and variables. |
 | [`wiki/ai-tools.md`](wiki/ai-tools.md) | The MCAgents AI tools and how they are bound. |
+| [`wiki/logs/0/6/0/CHANGELOG.md`](wiki/logs/0/6/0/CHANGELOG.md) | Release notes for 0.6.0. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |

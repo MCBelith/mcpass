@@ -1,7 +1,7 @@
 ---
 name: mcpass-modernize
 description: Task record for bringing MCPass up to the MCAgents layout, the MCEngine build and CI, MCAgents tools, and optional MCIdentity with account_type/account_uuid keys.
-status: in-progress
+status: done
 ---
 
 # MCPass modernize
@@ -27,12 +27,12 @@ data must survive the upgrade. The central client keeps its `/v1/passes` paths
 
 | # | Title | Scope | Branch | Files / areas | PR |
 |---|---|---|---|---|---|
-| 1 | Plan record | This file | `plan/mcpass-modernize` | `.agents/memory/tasks/`, `.gitignore` | |
-| 2 | Shared build logic | Convention plugin 0.1.0, Minecraft 26.3, no shadow version | `build/gradle-plugin` | `settings.gradle`, `build.gradle`, `*/build.gradle` | |
-| 3 | Release workflows | Publish + Release callers of `MCEngine/actions` | `ci/release-workflows` | `.github/workflows/` | |
-| 4 | Account keys and optional MCIdentity | `Account` model, `(account_type, account_uuid)` keys, in-place migration, softdepend | `feat/account-keys` | `api`, `common/db`, `common/central`, `bukkit`, `plugin.yml` | |
-| 5 | MCAgents tools | `tools` module, reflective adapter, softdepend | `feat/mcagents-tools` | `tools/`, `bukkit`, engine build, `plugin.yml` | |
-| 6 | Release | Version, changelog, record close | `release/0.6.0` | `gradle.properties`, `wiki/logs/0/6/0/` | |
+| 1 | Plan record | This file | `plan/mcpass-modernize` | `.agents/memory/tasks/`, `.gitignore` | #7 |
+| 2 | Shared build logic | Convention plugin 0.1.0, Minecraft 26.3, no shadow version | `build/gradle-plugin` | `settings.gradle`, `build.gradle`, `*/build.gradle` | #8 |
+| 3 | Release workflows | Publish + Release callers of `MCEngine/actions` | `ci/release-workflows` | `.github/workflows/` | #9 |
+| 4 | Account keys and optional MCIdentity | `Account` model, `(account_type, account_uuid)` keys, in-place migration, softdepend | `feat/account-keys` | `api`, `common/db`, `common/central`, `bukkit`, `plugin.yml` | #10 |
+| 5 | MCAgents tools | `tools` module, reflective adapter, softdepend | `feat/mcagents-tools` | `tools/`, `bukkit`, engine build, `plugin.yml` | #11 |
+| 6 | Release | Version, changelog, record close | `release/0.6.0` | `gradle.properties`, `wiki/logs/0/6/0/` | #12 |
 
 Task 4 comes before task 5 (the user listed them the other way round) because the
 tools read passes by account and need the account model first.
@@ -104,3 +104,8 @@ INDEX and the environment page describe them.
   accounts and passes. `bukkit` takes `compileOnly project(':tools')`, the engine
   `implementation` (shaded), platform modules `testImplementation`.
 - `plugin.yml`: `softdepend: [MCIdentity, MCAgents]`. New page `wiki/ai-tools.md`.
+
+### Task 6 — release/0.6.0
+
+`project-version` 0.5.0 → 0.6.0 and `wiki/logs/0/6/0/CHANGELOG.md`. PR numbers
+filled in above. Record closed.
