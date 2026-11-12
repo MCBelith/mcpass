@@ -5,9 +5,9 @@ description: Task record for giving every MCPass AI tool a permission node that 
 
 # Tool permissions
 
-**Status:** in progress
+**Status:** done
 
-*Opened on project version 0.6.0.*
+*Opened on project version 0.6.0; closed on 0.7.0.*
 
 ## Goal
 
@@ -43,9 +43,9 @@ again when a tool runs; this plugin names the node of each of its tools.
 
 | # | Title | Branch | PR |
 |---|---|---|---|
-| 1 | Record the plan | `plan/tool-permissions` | |
-| 2 | Name a permission node for every tool | `feat/tool-permissions` | |
-| 3 | Release 0.7.0 | `release/0.7.0` | |
+| 1 | Record the plan | `plan/tool-permissions` | #14 |
+| 2 | Name a permission node for every tool | `feat/tool-permissions` | #15 |
+| 3 | Release 0.7.0 | `release/0.7.0` | #16 |
 
 ## Progress
 
@@ -60,3 +60,7 @@ Record opened. Nothing built yet.
 * No tool had a node of its own; every tool uses the default node.
 * All four `plugin.yml` declare the nodes in the table above.
 * `wiki/ai-tools.md` documents the nodes.
+
+### Task 3 — release/0.7.0
+
+`project-version` 0.7.0, `wiki/logs/0/7/0/CHANGELOG.md`, record closed.
