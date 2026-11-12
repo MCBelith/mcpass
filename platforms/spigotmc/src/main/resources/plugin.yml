@@ -16,6 +16,22 @@ libraries:
   - org.mongodb:mongodb-driver-sync:5.7.0
 
 permissions:
+  mcpass.tool.*:
+    description: Every MCPass AI tool every player may use. MCAgents only offers a player the tools they are OP for or hold the node of.
+    default: true
+    children:
+      mcpass.tool.mcpass_list_passes: true
+      mcpass.tool.mcpass_get_my_passes: true
+      mcpass.tool.mcpass_get_my_active_pass: true
+  mcpass.tool.mcpass_list_passes:
+    description: Let the AI list the pass definitions.
+    default: true
+  mcpass.tool.mcpass_get_my_passes:
+    description: Let the AI list your passes.
+    default: true
+  mcpass.tool.mcpass_get_my_active_pass:
+    description: Let the AI read your active pass.
+    default: true
   mcpass.admin:
     description: Allows administrative pass commands (mcpass give, mcpass texture)
     default: op
