@@ -82,6 +82,12 @@ public class MongoDB implements IMCPassDB {
     private static final String LEGACY_INDEX = "identity_uuid_1_mcpass_id_1";
 
     /**
+     * The level field of a pass document; documents written before 0.8.0 lack
+     * it and read as level 0.
+     */
+    private static final String LEVEL = "level";
+
+    /**
      * The client owning the connection pool, or null when a database handle
      * was injected directly for tests.
      */
@@ -181,6 +187,7 @@ public class MongoDB implements IMCPassDB {
                 Updates.setOnInsert("mcpass_id", mcpassId),
                 Updates.setOnInsert("is_active", false),
                 Updates.setOnInsert("points", 0),
+                Updates.setOnInsert(LEVEL, 0),
                 Updates.setOnInsert("time_end", null),
                 Updates.setOnInsert("created_at", now),
                 Updates.setOnInsert("updated_at", now));
@@ -351,6 +358,29 @@ public class MongoDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
+    public CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
+        return CompletableFuture.runAsync(() -> definitions().updateOne(Filters.eq("_id", passId), Updates.combine(
+            Updates.set("currency", currency == null ? "" : currency),
+            Updates.set("level_cost", Math.max(0L, levelCost)),
+            Updates.set("max_level", Math.max(0, maxLevel)),
+            Updates.currentDate("updated_at"))), executor);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return CompletableFuture.supplyAsync(() -> {
+            Bson atLevel = expected == 0
+                ? Filters.or(Filters.eq(LEVEL, 0), Filters.exists(LEVEL, false))
+                : Filters.eq(LEVEL, expected);
+            return passes().updateOne(Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId), atLevel),
+                Updates.combine(Updates.set(LEVEL, Math.max(0, next)), Updates.currentDate("updated_at")))
+                .getModifiedCount() == 1;
+        }, executor);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public void shutdown() {
         if (mongoClient != null) {
             mongoClient.close();
@@ -406,7 +436,7 @@ public class MongoDB implements IMCPassDB {
         int points = doc.getInteger("points", 0);
         Date end = doc.get("time_end", Date.class);
         Instant timeEnd = end == null ? null : end.toInstant();
-        return new SimpleMCPass(-1L, account, mcpassId, active, points, timeEnd);
+        return new SimpleMCPass(-1L, account, mcpassId, active, points, timeEnd, doc.getInteger(LEVEL, 0));
     }
 
     /**
@@ -417,7 +447,9 @@ public class MongoDB implements IMCPassDB {
     private static MCPassDefinition toDefinition(Document doc) {
         String id = doc.getString("_id");
         String headTexture = doc.getString("head_texture");
-        return new SimpleMCPassDefinition(id, headTexture);
+        Object cost = doc.get("level_cost");
+        return new SimpleMCPassDefinition(id, headTexture, doc.getString("currency"),
+            cost instanceof Number number ? number.longValue() : 0L, doc.getInteger("max_level", 0));
     }
 
     /**
