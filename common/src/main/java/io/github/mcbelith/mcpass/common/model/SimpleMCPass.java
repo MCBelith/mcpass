@@ -45,6 +45,11 @@ public final class SimpleMCPass implements MCPass {
     private final Instant timeEnd;
 
     /**
+     * The level reached; 0 until the first level is bought.
+     */
+    private final int level;
+
+    /**
      * Creates a pass value.
      * @param id The database row id, or {@code -1} when not persisted.
      * @param account The owning account.
@@ -54,6 +59,22 @@ public final class SimpleMCPass implements MCPass {
      * @param timeEnd The expiry instant, or {@code null} for no expiry.
      */
     public SimpleMCPass(long id, Account account, String mcpassId, boolean active, int points, Instant timeEnd) {
+        this(id, account, mcpassId, active, points, timeEnd, 0);
+    }
+
+    /**
+     * Creates a pass value with a level.
+     * @param id The row id, or -1 when not persisted.
+     * @param account The owning account.
+     * @param mcpassId The pass definition code.
+     * @param active Whether this is the active pass.
+     * @param points The progress points.
+     * @param timeEnd The expiry, or null for none.
+     * @param level The level reached, never below zero.
+     */
+    public SimpleMCPass(long id, Account account, String mcpassId, boolean active, int points, Instant timeEnd,
+                        int level) {
+        this.level = Math.max(0, level);
         this.id = id;
         this.account = account;
         this.mcpassId = mcpassId;
@@ -96,5 +117,11 @@ public final class SimpleMCPass implements MCPass {
     @Override
     public Instant getTimeEnd() {
         return timeEnd;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public int getLevel() {
+        return level;
     }
 }

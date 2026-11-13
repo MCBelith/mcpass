@@ -5,6 +5,7 @@ import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
+import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 
 import java.time.Instant;
 import java.util.Collection;
@@ -188,6 +189,39 @@ public class MCPassProvider implements PassProvider {
      */
     public CompletableFuture<Integer> getPassItemPageCount(String passId) {
         return database.getPassItemPageCount(lower(passId));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return database.compareAndSetLevel(account, lower(mcpassId), expected, next);
+    }
+
+    /**
+     * Sets the currency, price per level, and level cap a pass sells levels for.
+     * A reserved currency (see {@link PassCurrencies#RESERVED}) is refused.
+     * @param passId The pass id.
+     * @param currency The MCEconomy currency code, or blank to stop selling levels.
+     * @param levelCost The price of one level, at least 1 when a currency is set.
+     * @param maxLevel The level cap, at least 1 when a currency is set.
+     * @return A CompletableFuture that completes when saved, or exceptionally
+     *         with {@link IllegalArgumentException} when the values are refused.
+     */
+    public CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
+        String code = PassCurrencies.normalize(currency);
+        if (code.isEmpty()) {
+            return database.savePassCurrency(lower(passId), "", 0L, 0);
+        }
+        if (!PassCurrencies.isAllowed(code)) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException(PassCurrencies.isReserved(code)
+                ? "The currency " + code + " is reserved for the server economy"
+                : "A currency code is lower-case letters, digits, and underscores"));
+        }
+        if (levelCost < 1 || maxLevel < 1) {
+            return CompletableFuture.failedFuture(
+                new IllegalArgumentException("The level cost and the level cap must be at least 1"));
+        }
+        return database.savePassCurrency(lower(passId), code, levelCost, maxLevel);
     }
 
     /**
