@@ -1,11 +1,12 @@
 name: ${name}
 version: ${version}
 main: io.github.mcbelith.mcpass.foliamc.MCPassPlugin
-softdepend: [MCIdentity, MCAgents]
+softdepend: [MCIdentity, MCAgents, MCEconomy]
 commands:
   mcpass:
     description: Main command for the MCPass system
     usage: /mcpass <subcommand>
+    aliases: [pass]
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
@@ -34,7 +35,7 @@ permissions:
     description: Let the AI read your active pass.
     default: true
   mcpass.admin:
-    description: Allows administrative pass commands (mcpass give, mcpass texture)
+    description: Allows administrative pass commands (mcpass give, mcpass texture, mcpass currency)
     default: op
   mcpass.editor:
     description: Allows opening the in-game pass item editor (mcpass editor)
