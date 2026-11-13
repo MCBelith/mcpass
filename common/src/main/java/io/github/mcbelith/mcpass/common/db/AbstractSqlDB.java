@@ -56,7 +56,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     /**
      * The columns every pass read selects.
      */
-    private static final String PASS_COLUMNS = "SELECT id, account_type, account_uuid, mcpass_id, is_active, points, time_end FROM mcpass_accounts ";
+    private static final String PASS_COLUMNS = "SELECT id, account_type, account_uuid, mcpass_id, is_active, points, time_end, level FROM mcpass_accounts ";
 
     /**
      * The filter selecting one account's rows; bound by {@link #bindOwner}.
@@ -67,6 +67,23 @@ public abstract class AbstractSqlDB implements IMCPassDB {
      * The owner column rows carried before 0.6.0, when every pass belonged to an identity.
      */
     protected static final String LEGACY_IDENTITY_COLUMN = "identity_uuid";
+
+    /**
+     * The columns that arrived with pass levels in 0.8.0, added in place to
+     * tables written by older versions: {table, column, portable definition}.
+     * The same {@code ADD COLUMN} syntax works on SQLite, MySQL, and PostgreSQL.
+     */
+    private static final String[][] LEVEL_COLUMNS = {
+        {"mcpass_accounts", "level", "INT NOT NULL DEFAULT 0"},
+        {"mcpass_id", "currency", "VARCHAR(64) NOT NULL DEFAULT ''"},
+        {"mcpass_id", "level_cost", "BIGINT NOT NULL DEFAULT 0"},
+        {"mcpass_id", "max_level", "INT NOT NULL DEFAULT 0"},
+    };
+
+    /**
+     * The columns every pass definition read selects.
+     */
+    private static final String DEFINITION_COLUMNS = "SELECT id, head_texture, currency, level_cost, max_level FROM mcpass_id ";
 
     /**
      * Dedicated executor running every database operation off the game thread.
@@ -198,6 +215,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
                     }
                 }
             }
+            addLevelColumns(conn);
         }, "Failed to initialize the mcpass schema");
     }
 
@@ -370,7 +388,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     @Override
     public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
         return supplyAsync(Optional.empty(), conn -> {
-            String sql = "SELECT id, head_texture FROM mcpass_id WHERE id = ?";
+            String sql = DEFINITION_COLUMNS + "WHERE id = ?";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, passId);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -388,7 +406,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
         return supplyAsync(Collections.emptyList(), conn -> {
             List<MCPassDefinition> definitions = new ArrayList<>();
-            String sql = "SELECT id, head_texture FROM mcpass_id ORDER BY id";
+            String sql = DEFINITION_COLUMNS + "ORDER BY id";
             try (PreparedStatement ps = conn.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -451,6 +469,38 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /** {@inheritDoc} */
     @Override
+    public CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
+        return runAsyncOrThrow(conn -> {
+            String sql = "UPDATE mcpass_id SET currency = ?, level_cost = ?, max_level = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, currency == null ? "" : currency);
+                ps.setLong(2, Math.max(0L, levelCost));
+                ps.setInt(3, Math.max(0, maxLevel));
+                ps.setString(4, passId);
+                ps.executeUpdate();
+            }
+        }, "Failed to save the pass currency");
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return CompletableFuture.supplyAsync(() -> {
+            String sql = "UPDATE mcpass_accounts SET level = ?, updated_at = CURRENT_TIMESTAMP WHERE " + OWNER + " AND mcpass_id = ? AND level = ?";
+            try (Connection conn = openConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, Math.max(0, next));
+                int index = bindOwner(ps, 2, account);
+                ps.setString(index, mcpassId);
+                ps.setInt(index + 1, expected);
+                return ps.executeUpdate() == 1;
+            } catch (SQLException e) {
+                throw new RuntimeException("Failed to change the pass level", e);
+            }
+        }, executor);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public void shutdown() {
         executor.shutdown();
     }
@@ -492,6 +542,24 @@ public abstract class AbstractSqlDB implements IMCPassDB {
             }
         }
         return false;
+    }
+
+    /**
+     * Adds each of {@link #LEVEL_COLUMNS} that a table written before 0.8.0
+     * lacks. Existing rows take the column default: level 0, and no currency.
+     * @param conn The open connection.
+     * @throws SQLException If a column cannot be added.
+     */
+    private static void addLevelColumns(Connection conn) throws SQLException {
+        for (String[] column : LEVEL_COLUMNS) {
+            if (!hasColumn(conn, column[0], column[1])) {
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "ALTER TABLE " + column[0] + " ADD COLUMN " + column[1] + " " + column[2])) {
+                    ps.executeUpdate();
+                }
+                LOGGER.info(() -> "Added " + column[0] + "." + column[1] + " for pass levels");
+            }
+        }
     }
 
     /**
@@ -566,7 +634,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
         int points = rs.getInt("points");
         Timestamp ts = rs.getTimestamp("time_end");
         Instant timeEnd = ts == null ? null : ts.toInstant();
-        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd);
+        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd, rs.getInt("level"));
     }
 
     /**
@@ -578,7 +646,8 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     private static MCPassDefinition toDefinition(ResultSet rs) throws SQLException {
         String id = rs.getString("id");
         String headTexture = rs.getString("head_texture");
-        return new SimpleMCPassDefinition(id, headTexture);
+        return new SimpleMCPassDefinition(id, headTexture, rs.getString("currency"),
+            rs.getLong("level_cost"), rs.getInt("max_level"));
     }
 
     /**
