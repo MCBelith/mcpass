@@ -39,7 +39,7 @@ public final class MyActivePassTool implements PluginTool {
 
     @Override
     public String getDescription() {
-        return "Get the calling player's active MCPass pass, its points and when it ends. Takes no arguments and "
+        return "Get the calling player's active MCPass pass, its points, its level and when it ends. Takes no arguments and "
             + "only ever reads the caller's own pass.";
     }
 

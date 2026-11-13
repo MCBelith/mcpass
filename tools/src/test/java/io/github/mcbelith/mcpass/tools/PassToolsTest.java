@@ -33,14 +33,14 @@ class PassToolsTest {
     void listsOnlyTheCallersOwnPasses() {
         String answer = new MyPassesTool(port).execute(Map.of("player", other.toString()), caller).join();
         assertTrue(answer.startsWith("Your passes (2):"), answer);
-        assertTrue(answer.contains("- season1 (active): 40 points, never ends"), answer);
-        assertTrue(answer.contains("- event: 5 points, ends 2030-01-01T00:00:00Z"), answer);
+        assertTrue(answer.contains("- season1 (active): 40 points, level 0, never ends"), answer);
+        assertTrue(answer.contains("- event: 5 points, level 0, ends 2030-01-01T00:00:00Z"), answer);
         assertEquals(List.of(Account.player(player)), port.asked);
     }
 
     @Test
     void readsTheActivePass() {
-        assertEquals("Your active pass:\n- season1 (active): 40 points, never ends",
+        assertEquals("Your active pass:\n- season1 (active): 40 points, level 0, never ends",
             new MyActivePassTool(port).execute(Map.of(), caller).join());
         port.passes.clear();
         assertEquals(MyActivePassTool.NONE, new MyActivePassTool(port).execute(Map.of(), caller).join());
@@ -70,6 +70,40 @@ class PassToolsTest {
         port.definitions.add(new FakePort.Definition("season2"));
         port.definitions.add(new FakePort.Definition("season1"));
         assertEquals("Passes on this server (2): season1, season2",
+            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+    }
+
+    @Test
+    void listsTheLevelPriceOfPassesThatSellLevels() {
+        port.definitions.add(new FakePort.Definition("season1"));
+        port.definitions.add(new io.github.mcbelith.mcpass.api.model.MCPassDefinition() {
+            @Override
+            public String getId() {
+                return "event";
+            }
+
+            @Override
+            public String getHeadTexture() {
+                return "";
+            }
+
+            @Override
+            public String getCurrency() {
+                return "star";
+            }
+
+            @Override
+            public long getLevelCost() {
+                return 25L;
+            }
+
+            @Override
+            public int getMaxLevel() {
+                return 50;
+            }
+        });
+        assertEquals("Passes on this server (2): event, season1\n"
+                + "- event sells levels for 25 star each, up to level 50 (buy with /pass unlock while it is active)",
             new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
     }
 
