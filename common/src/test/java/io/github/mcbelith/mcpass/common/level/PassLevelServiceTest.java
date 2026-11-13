@@ -1,0 +1,135 @@
+package io.github.mcbelith.mcpass.common.level;
+
+import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.db.SQLiteDB;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Buying pass levels against a real SQLite backend and an in-memory economy.
+ */
+class PassLevelServiceTest {
+
+    @TempDir
+    Path tempDir;
+
+    private SQLiteDB db;
+    private MCPassProvider provider;
+    private FakeEconomy economy;
+    private PassLevelService service;
+    private Account account;
+
+    @BeforeEach
+    void setUp() {
+        db = new SQLiteDB(tempDir.resolve("levels.db").toString());
+        db.initializeSchema().join();
+        provider = new MCPassProvider(db);
+        economy = new FakeEconomy();
+        service = new PassLevelService(provider, () -> economy);
+        account = Account.player(UUID.randomUUID());
+        provider.savePassDefinition("season1", "").join();
+        provider.setActivePass(account, "season1").join();
+    }
+
+    @AfterEach
+    void tearDown() {
+        provider.shutdown();
+    }
+
+    @Test
+    @DisplayName("A level is bought for the pass's own currency, up to the cap")
+    void buysUpToTheCap() {
+        provider.savePassCurrency("season1", "star", 10L, 2).join();
+        economy.balances.put("star", 25L);
+
+        assertEquals(LevelPurchase.Status.FOR_SALE, service.describe(account).join().status());
+        LevelPurchase first = service.buyNextLevel(account).join();
+        assertEquals(LevelPurchase.Status.BOUGHT, first.status());
+        assertEquals(1, first.level());
+        assertEquals(LevelPurchase.Status.BOUGHT, service.buyNextLevel(account).join().status());
+        assertEquals(LevelPurchase.Status.MAX_LEVEL, service.buyNextLevel(account).join().status());
+        assertEquals(5L, economy.balances.get("star"));
+        assertEquals(List.of("star:10:mcpass_level:season1:1", "star:10:mcpass_level:season1:2"), economy.payments);
+    }
+
+    @Test
+    @DisplayName("A failed payment gives the level back")
+    void refundsTheLevel() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 5L);
+
+        LevelPurchase result = service.buyNextLevel(account).join();
+        assertEquals(LevelPurchase.Status.PAYMENT_FAILED, result.status());
+        assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
+    }
+
+    @Test
+    @DisplayName("No pass, no price, no economy, or an unknown currency all stop the purchase")
+    void refusals() {
+        assertEquals(LevelPurchase.Status.NOT_FOR_SALE, service.buyNextLevel(account).join().status());
+
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        assertEquals(LevelPurchase.Status.UNKNOWN_CURRENCY, service.buyNextLevel(account).join().status());
+
+        PassLevelService offline = new PassLevelService(provider, () -> PassEconomy.NONE);
+        assertEquals(LevelPurchase.Status.ECONOMY_UNAVAILABLE, offline.buyNextLevel(account).join().status());
+
+        provider.clearActivePass(account).join();
+        assertEquals(LevelPurchase.Status.NO_ACTIVE_PASS, service.buyNextLevel(account).join().status());
+        assertTrue(economy.payments.isEmpty());
+    }
+
+    @Test
+    @DisplayName("A reserved currency stored by an older version is never charged")
+    void reservedIsNeverCharged() {
+        db.savePassCurrency("season1", "gold", 10L, 5).join();
+        economy.balances.put("gold", 100L);
+        assertEquals(LevelPurchase.Status.RESERVED_CURRENCY, service.buyNextLevel(account).join().status());
+        assertTrue(economy.payments.isEmpty());
+    }
+
+    /**
+     * An in-memory economy for one account.
+     */
+    private static final class FakeEconomy implements PassEconomy {
+        final Map<String, Long> balances = new HashMap<>();
+        final List<String> payments = new ArrayList<>();
+
+        @Override
+        public boolean isAvailable() {
+            return true;
+        }
+
+        @Override
+        public boolean hasCurrency(String code) {
+            return balances.containsKey(code);
+        }
+
+        @Override
+        public CompletableFuture<Void> withdraw(Account account, String currency, long amount,
+                                                String referenceType, String referenceId) {
+            long balance = balances.getOrDefault(currency, 0L);
+            if (balance < amount) {
+                return CompletableFuture.failedFuture(new IllegalStateException("Insufficient funds"));
+            }
+            balances.put(currency, balance - amount);
+            payments.add(currency + ":" + amount + ":" + referenceType + ":" + referenceId);
+            return CompletableFuture.completedFuture(null);
+        }
+    }
+}
