@@ -72,6 +72,10 @@ The cross platform data layer with selectable storage backends.
   calls the central REST server over a pooled `HttpClient`.
 - `common/db` — `AbstractSqlDB` (shared JDBC query logic) and the `SQLiteDB`,
   `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends.
+- `common/level` — `PassLevelService`, which sells the next level of an account's
+  active pass (claim with a compare-and-set, pay, give back on a failed payment),
+  `PassEconomy`, the pure-Java port to the economy it pays through, and
+  `LevelPurchase`, the outcome.
 - `common/cache` — `PassPageMemory`, the reference-counted, time-limited store
   that keeps only the editor item page an operator is viewing (and for a window
   after they leave) in memory.
@@ -252,6 +256,9 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/agents` — the MCAgents boundary: `MCAgentsBridge` registers the tools
   with a running MCAgents through its provider, and `BukkitPassToolPort` gives
   them read access to online players, accounts, and passes.
+- `bukkit/economy` — the MCEconomy boundary: `MCEconomyBridge` takes pass level
+  payments from a running MCEconomy by reflection, through MCEconomy's own
+  classloader, so no MCEconomy artifact is on the compile classpath.
 - `bukkit/identity` — the MCIdentity boundary: `AccountBinding`, `MCIdentityBridge`,
   and the local `ActiveIdentity` model.
 

@@ -54,6 +54,11 @@ and RAM-cached, keeping high-population servers lag-free.
   texture from an in-game GUI, and define passes with `/mcpass create` or
   `/mcpass editor`, so passes live in the database rather than a config file. See
   [the editor guide](wiki/editor.md).
+- **Levels for a currency.** With [MCEconomy](https://github.com/MCClauneck/mceconomy)
+  installed (optional), a pass can sell levels for a currency of its own, shared with other
+  passes or not, but never MCEconomy's base coins or credit. Players buy the next level of
+  their active pass with `/pass unlock`. See [Pass levels](wiki/levels.md).
+- **`/pass`.** Every command also works as `/pass`, an alias of `/mcpass`.
 - **AI tools.** With [MCAgents](https://github.com/MCPaimon/mcagents) installed
   (optional), players' AI agents can read their own passes through three
   read-only tools. See [AI tools](wiki/ai-tools.md).
@@ -67,6 +72,7 @@ Detailed documentation lives on the project website: **<https://mcbelith.github.
 - [Environment Variables](wiki/environment.md) — publishing/consuming config.
 - [System Architecture](wiki/system.md) — modules, storage, and platforms.
 - [AI Tools](wiki/ai-tools.md) — the read-only MCAgents tools.
+- [Pass Levels](wiki/levels.md) — selling pass levels for an MCEconomy currency.
 
 ## 💾 Data Storage
 
@@ -91,6 +97,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
 - Optional: **MCIdentity**, to give each identity its own passes.
 - Optional: **MCAgents**, for the AI tools.
+- Optional: **MCEconomy**, for buying pass levels.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCPass central server deployment are needed only when
   configured as the backend.

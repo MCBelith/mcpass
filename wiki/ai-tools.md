@@ -9,9 +9,9 @@ MCPass runs exactly the same and registers nothing.
 
 | Tool | Arguments | Answers |
 |---|---|---|
-| `mcpass_get_my_passes` | none | The calling player's own passes: id, whether it is active, points, and when it ends. |
+| `mcpass_get_my_passes` | none | The calling player's own passes: id, whether it is active, points, level, and when it ends. |
 | `mcpass_get_my_active_pass` | none | The calling player's active pass, or that they have none. |
-| `mcpass_list_passes` | none | The ids of every pass the server defines. Reads no player's data. |
+| `mcpass_list_passes` | none | The ids of every pass the server defines, and the currency, price per level, and level cap of each pass that sells levels. Reads no player's data. |
 
 All three are filed under the `mcpass` MCAgents category.
 

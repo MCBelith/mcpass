@@ -75,3 +75,19 @@ Record opened. Nothing built yet.
   `POST .../passes/{id}/level`.
 * `wiki/system.md` and `wiki/api.md` describe the columns and the API.
 * Next task depends on: `compareAndSetLevel` to claim a level before charging.
+
+### Task 3 — feat/pass-level-unlock
+
+* `common/level`: `PassEconomy` port, `LevelPurchase` outcome, `PassLevelService`
+  (describe, buy: claim with compare-and-set, pay, give back on failure; reserved
+  currencies never charged).
+* `bukkit/economy/MCEconomyBridge`: reflective `getProvider`/`getCurrency`/`removeBalance`
+  (`SPEND`), bound lazily the first time MCEconomy is found enabled.
+* `/mcpass level`, `/mcpass unlock`, `/mcpass currency ...` (`mcpass.admin`), tab completion,
+  help; `aliases: [pass]` and `softdepend` MCEconomy in all four `plugin.yml`.
+* Tools report level and level prices; nodes unchanged.
+* `wiki/levels.md` added; README, `wiki/requirements.md`, `wiki/ai-tools.md`,
+  `wiki/editor.md`, `wiki/system.md`, `INDEX.md` updated.
+* Not done: MCEconomy's transaction/wallet events are not fired for level payments
+  (MCEconomy's `removeBalance` is called directly); no live server test (the sandbox
+  blocks accepting the Minecraft EULA).

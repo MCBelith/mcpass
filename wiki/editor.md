@@ -25,7 +25,7 @@ rather than `config.yml`.
 |---|---|---|
 | `mcpass.editor` | op | Opening the pass editor (`/mcpass editor`) and editing existing passes. |
 | `mcpass.create` | op | Creating a new pass id through the editor (`/mcpass editor <newPassId>`). |
-| `mcpass.admin` | op | Admin commands, including `/mcpass texture`. |
+| `mcpass.admin` | op | Admin commands, including `/mcpass texture` and `/mcpass currency` (see [Pass levels](levels.md)). |
 
 All default to **op**, so an operator has them without extra setup. Splitting
 `mcpass.create` from `mcpass.editor` lets a server grant staff the ability to
