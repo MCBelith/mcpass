@@ -4,6 +4,7 @@ import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.bukkit.agents.BukkitPassToolPort;
 import io.github.mcbelith.mcpass.bukkit.agents.MCAgentsBridge;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
+import io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge;
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassHeadResolver;
@@ -20,6 +21,7 @@ import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.account.AccountResolver;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
+import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import io.github.mcbelith.mcpass.tools.PassTools;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -168,7 +170,11 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
             PAGE_SWEEP_PERIOD_MILLIS, PAGE_SWEEP_PERIOD_MILLIS);
         PassEditorService editorService = new PassEditorService(MCPassProvider.instance, headResolver, pageMemory);
 
-        getCommand("mcpass").setExecutor(new MCPassCommand(this, guiService, editorService, accountResolver));
+        // MCEconomy is optional: with it installed, a pass can sell its levels for
+        // a currency of its own. It is bound the first time a level is priced or bought.
+        PassLevelService levelService = new PassLevelService(MCPassProvider.instance, MCEconomyBridge.supplier(this));
+
+        getCommand("mcpass").setExecutor(new MCPassCommand(this, guiService, editorService, accountResolver, levelService));
         getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
 
         MCPassListener passListener = new MCPassListener(this, accountResolver);

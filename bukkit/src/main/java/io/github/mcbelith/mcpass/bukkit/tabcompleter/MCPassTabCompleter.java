@@ -38,7 +38,7 @@ public class MCPassTabCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("help", "gui", "get", "list", "active"));
+            List<String> subs = new ArrayList<>(List.of("help", "gui", "get", "list", "active", "level", "unlock"));
             if (sender.hasPermission(CREATE_PERMISSION)) {
                 subs.add("create");
             }
@@ -48,6 +48,7 @@ public class MCPassTabCompleter implements TabCompleter {
             if (sender.hasPermission(ADMIN_PERMISSION)) {
                 subs.add("give");
                 subs.add("texture");
+                subs.add("currency");
             }
             return filter(subs, args[0]);
         }
@@ -60,6 +61,16 @@ public class MCPassTabCompleter implements TabCompleter {
                 names.add(online.getName());
             }
             return filter(names, args[2]);
+        }
+
+        // /mcpass currency <passId> <currency|none> <costPerLevel> <maxLevel>
+        if (args[0].equalsIgnoreCase("currency") && sender.hasPermission(ADMIN_PERMISSION)) {
+            return switch (args.length) {
+                case 3 -> filter(List.of("none"), args[2]);
+                case 4 -> args[2].equalsIgnoreCase("none") ? List.of() : filter(List.of("<costPerLevel>"), args[3]);
+                case 5 -> filter(List.of("<maxLevel>"), args[4]);
+                default -> List.of();
+            };
         }
 
         return List.of();
