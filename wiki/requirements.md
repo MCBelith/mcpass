@@ -24,6 +24,7 @@ the qualities it must uphold (non functional requirements). See
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` API line. |
 | **Java** | **Java 25** or newer on the server. |
 | **MCIdentity** | Optional (soft dependency). With [MCIdentity](https://github.com/MCOriax/mcidentity) installed, passes belong to the player's active identity; without it, to the player. If MCIdentity is installed but cannot be read, pass features stay off and the server log says why. |
+| **MCEconomy** | Optional (soft dependency). With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |
 | **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client are downloaded at runtime via the plugin's `libraries` section, so no backend needs manual downloads. |
 

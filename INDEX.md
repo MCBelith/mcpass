@@ -49,7 +49,7 @@ Interfaces and models only, no implementation.
 | [`api/`](api/) | API module root. |
 | [`api/build.gradle`](api/build.gradle) | API module build configuration. |
 | [`api/src/main/java/io/github/mcbelith/mcpass/api/`](api/src/main/java/io/github/mcbelith/mcpass/api/) | Root contracts, including `PassProvider`. |
-| [`api/src/main/java/io/github/mcbelith/mcpass/api/model/`](api/src/main/java/io/github/mcbelith/mcpass/api/model/) | The `MCPass` pass record and `MCPassDefinition` pass definition interfaces. |
+| [`api/src/main/java/io/github/mcbelith/mcpass/api/model/`](api/src/main/java/io/github/mcbelith/mcpass/api/model/) | The `MCPass` pass record and `MCPassDefinition` pass definition interfaces, the `Account` key, and `PassCurrencies`, the reserved-currency rule. |
 | [`api/src/main/java/io/github/mcbelith/mcpass/api/db/`](api/src/main/java/io/github/mcbelith/mcpass/api/db/) | The `IMCPassDB` persistence contract. |
 
 ### `common` — cross-platform data layer
@@ -63,6 +63,7 @@ PostgreSQL, MongoDB, or the MCPass central server.
 | [`common/build.gradle`](common/build.gradle) | Common module build configuration. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/`](common/src/main/java/io/github/mcbelith/mcpass/common/) | `MCPassProvider` (facade + RAM active-pass cache) and `MCPassManager` (backend factory). |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/account/`](common/src/main/java/io/github/mcbelith/mcpass/common/account/) | `AccountResolver`, `AccountLookup`, and `IdentitySource`: which account owns a player's passes. |
+| [`common/src/main/java/io/github/mcbelith/mcpass/common/level/`](common/src/main/java/io/github/mcbelith/mcpass/common/level/) | `PassLevelService`, `PassEconomy`, and `LevelPurchase`: buying the next pass level. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/model/`](common/src/main/java/io/github/mcbelith/mcpass/common/model/) | `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable pass and definition values. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/db/`](common/src/main/java/io/github/mcbelith/mcpass/common/db/) | `AbstractSqlDB` and the `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/central/`](common/src/main/java/io/github/mcbelith/mcpass/common/central/) | `MCPassCentralServer`, the REST backend. |
@@ -93,6 +94,7 @@ and it does so reflectively rather than by compiling against it.
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/commands/) | The `/mcpass` command executor. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/) | Tab completion for `/mcpass`. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/) | The MCAgents boundary: `MCAgentsBridge` (reflective tool registration) and `BukkitPassToolPort`. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/) | The MCEconomy boundary: `MCEconomyBridge` (reflective level payments). |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/) | The MCIdentity boundary: `AccountBinding` (identity, player, or no accounts), `MCIdentityBridge` (MethodHandle binding, RAM session lookup, reflective event subscription), and the local `ActiveIdentity` model. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + MCIdentity equip/unequip sync, the read-only GUI click listener, and the editor click/drag listener. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/) | The multi-tier pass menus with pagination and fillers, the database-backed head resolver, and the two-tier item editor (selection + editor). |
@@ -120,6 +122,7 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 | [`wiki/editor.md`](wiki/editor.md) | In-game pass item editor, head textures, and account types. |
 | [`wiki/environment.md`](wiki/environment.md) | Environment configuration and variables. |
 | [`wiki/ai-tools.md`](wiki/ai-tools.md) | The MCAgents AI tools and how they are bound. |
+| [`wiki/levels.md`](wiki/levels.md) | Pass levels sold for a per-pass MCEconomy currency, the reserved currencies, and `/pass`. |
 | [`wiki/logs/0/6/0/CHANGELOG.md`](wiki/logs/0/6/0/CHANGELOG.md) | Release notes for 0.6.0. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |
