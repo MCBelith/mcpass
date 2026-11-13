@@ -129,7 +129,9 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   requests over one pooled HTTP client, carrying the bearer token from
   `central_server.token`. Pass calls go to
   `/v1/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
-  item pages to `/v1/definitions/...`.
+  item pages to `/v1/definitions/...`. A level purchase claims its level with
+  `POST .../passes/{mcpass_id}/level` (`{expected, level}`; 2xx moved, 409 lost
+  the race) and a pass currency is set with `PUT /v1/definitions/{id}/currency`.
 
 The SQLite schema matches the central server's, so a database file can move
 between a game server and a central deployment. The single-active-pass rule is
@@ -155,6 +157,7 @@ not; the API accepts any lower-case account type, such as `clan`.
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
 | `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
+| `level` | INT NOT NULL DEFAULT 0 | The level bought with the pass currency (0.8.0). |
 | `time_end` | TIMESTAMP NULL DEFAULT NULL | Expiry, or null for none. |
 | `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
 | `updated_at` | TIMESTAMP (ON UPDATE CURRENT_TIMESTAMP) | Last update time. |
@@ -175,6 +178,12 @@ MySQL/MariaDB runs repeat-safe `ALTER TABLE` steps. MongoDB moves
 `identity_uuid` into `account_uuid` with one pipeline update and drops the old
 `identity_uuid_1_mcpass_id_1` index.
 
+**Upgrading to 0.8.0.** The level columns (`mcpass_accounts.level`, and
+`currency`, `level_cost`, `max_level` on `mcpass_id`) are added in place with
+`ALTER TABLE ... ADD COLUMN` on each start where they are missing; existing rows
+read as level 0 with no currency. MongoDB documents without a `level` field read
+as level 0.
+
 ### `mcpass_id` — pass definitions
 
 One row per pass, holding the head texture shown in the menus (a Base64
@@ -184,6 +193,9 @@ profile-property value that replaced the old `texture:` config section).
 |---|---|---|
 | `id` | VARCHAR(255) PRIMARY KEY | The pass id (its name). |
 | `head_texture` | TEXT NOT NULL | Base64 head texture; blank for a plain head. |
+| `currency` | VARCHAR(64) NOT NULL DEFAULT '' | MCEconomy currency levels are bought with; blank sells none (0.8.0). |
+| `level_cost` | BIGINT NOT NULL DEFAULT 0 | Price of one level in `currency` (0.8.0). |
+| `max_level` | INT NOT NULL DEFAULT 0 | Level cap; 0 sells none (0.8.0). |
 | `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
 | `updated_at` | TIMESTAMP | Last update time. |
 

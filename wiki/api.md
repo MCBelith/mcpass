@@ -157,7 +157,29 @@ provider.setTimeEnd(account, "season1", java.time.Instant.now().plusSeconds(6048
 provider.clearActivePass(account);
 ```
 
-### 3.3 Hot-path active pass (RAM)
+### 3.3 Levels and their currency
+
+A pass definition can sell levels for an MCEconomy currency of its own; several
+passes may share one. `PassCurrencies.RESERVED` (`coin`, `copper`, `silver`,
+`gold`, `credit`, MCEconomy's base coins and top-up currency) is refused.
+
+```java
+// 25 "season_star" per level, up to level 50. A blank currency stops selling levels.
+provider.savePassCurrency("season1", "season_star", 25L, 50);
+
+MCPassDefinition definition = provider.getPassDefinition("season1").join().orElseThrow();
+definition.getCurrency();   // "season_star"
+definition.sellsLevels();   // true
+
+// Claim the next level only if the pass is still at level 3.
+boolean moved = provider.compareAndSetLevel(account, "season1", 3, 4).join();
+```
+
+`compareAndSetLevel` changes nothing, so it charges nothing: `/mcpass unlock`
+claims the level with it and then takes the payment through MCEconomy, giving the
+level back if the payment fails.
+
+### 3.4 Hot-path active pass (RAM)
 
 `getCachedActivePass(account)` returns the active pass code from the RAM
 cache — synchronous and safe on hot paths. The cache is populated when an
@@ -241,6 +263,24 @@ Optional<String> activeCode = provider.getCachedActivePass(account);
 <summary><code>setTimeEnd(Account account, String mcpassId, Instant timeEnd)</code></summary>
 
 - **Description**: Sets a pass's expiry, or clears it with `null`.
+- **Return Type**: `CompletableFuture<Void>`
+</details>
+
+<details>
+<summary><code>compareAndSetLevel(Account account, String mcpassId, int expected, int next)</code></summary>
+
+- **Description**: Sets the pass's level to `next` only while it is at
+  `expected`, so two racing purchases cannot both succeed.
+- **Return Type**: `CompletableFuture<Boolean>` — true when the level changed.
+</details>
+
+<details>
+<summary><code>savePassCurrency(String passId, String currency, long levelCost, int maxLevel)</code></summary>
+
+- **Description**: Sets the currency, price per level, and level cap a pass sells
+  levels for; a blank currency stops selling levels. Fails with
+  `IllegalArgumentException` for a reserved or malformed currency, or a price or
+  cap below 1.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 

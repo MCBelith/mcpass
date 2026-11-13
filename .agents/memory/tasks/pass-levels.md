@@ -61,3 +61,17 @@ the commands as `/pass` as well as `/mcpass`.
 ### Task 1 — plan/pass-levels
 
 Record opened. Nothing built yet.
+
+### Task 2 — feat/pass-level-storage
+
+* API: `MCPass#getLevel`, `MCPassDefinition#getCurrency/getLevelCost/getMaxLevel/sellsLevels`,
+  `PassCurrencies` (`RESERVED`, `isReserved`, `isAllowed`, `normalize`),
+  `IMCPassDB#savePassCurrency/compareAndSetLevel`, `PassProvider#compareAndSetLevel`. All new
+  interface members are default methods.
+* `MCPassProvider#savePassCurrency` refuses reserved or malformed codes and a price or cap
+  below 1.
+* SQL backends add the four columns in place when missing; MongoDB reads a missing `level`
+  as 0; the central client gains `PUT /v1/definitions/{id}/currency` and
+  `POST .../passes/{id}/level`.
+* `wiki/system.md` and `wiki/api.md` describe the columns and the API.
+* Next task depends on: `compareAndSetLevel` to claim a level before charging.
