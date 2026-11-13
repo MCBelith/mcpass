@@ -297,6 +297,44 @@ public class MCPassCentralServer implements IMCPassDB {
         client.close();
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
+        JsonObject body = new JsonObject();
+        body.addProperty("currency", currency == null ? "" : currency);
+        body.addProperty("levelCost", Math.max(0L, levelCost));
+        body.addProperty("maxLevel", Math.max(0, maxLevel));
+        String path = "/v1/definitions/" + enc(passId) + "/currency";
+        return send("PUT", path, body).thenAccept(response -> {
+            if (response.statusCode() / 100 != 2) {
+                throw new IllegalStateException("Failed to save the pass currency on central server: status " + response.statusCode());
+            }
+        });
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The server answers 2xx when it moved the level and 409 when the pass
+     * was no longer at {@code expected}; any other status fails the future.</p>
+     */
+    @Override
+    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        JsonObject body = new JsonObject();
+        body.addProperty("expected", expected);
+        body.addProperty("level", Math.max(0, next));
+        String path = passesPath(account) + "/" + enc(mcpassId) + "/level";
+        return send("POST", path, body).thenApply(response -> {
+            if (response.statusCode() / 100 == 2) {
+                return true;
+            }
+            if (response.statusCode() == 409) {
+                return false;
+            }
+            throw new IllegalStateException("Failed to change the pass level on central server: status " + response.statusCode());
+        });
+    }
+
     // --- Internal helpers ---
 
     /**
@@ -402,7 +440,8 @@ public class MCPassCentralServer implements IMCPassDB {
         boolean active = o.has("active") && !o.get("active").isJsonNull() && o.get("active").getAsBoolean();
         int points = o.has("points") && !o.get("points").isJsonNull() ? o.get("points").getAsInt() : 0;
         Instant timeEnd = parseInstant(o.get("timeEnd"));
-        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd);
+        int level = o.has("level") && !o.get("level").isJsonNull() ? o.get("level").getAsInt() : 0;
+        return new SimpleMCPass(id, account, mcpassId, active, points, timeEnd, level);
     }
 
     /**
@@ -414,7 +453,10 @@ public class MCPassCentralServer implements IMCPassDB {
         String id = o.get("id").getAsString();
         String headTexture = o.has("headTexture") && !o.get("headTexture").isJsonNull()
             ? o.get("headTexture").getAsString() : "";
-        return new SimpleMCPassDefinition(id, headTexture);
+        String currency = o.has("currency") && !o.get("currency").isJsonNull() ? o.get("currency").getAsString() : "";
+        long levelCost = o.has("levelCost") && !o.get("levelCost").isJsonNull() ? o.get("levelCost").getAsLong() : 0L;
+        int maxLevel = o.has("maxLevel") && !o.get("maxLevel").isJsonNull() ? o.get("maxLevel").getAsInt() : 0;
+        return new SimpleMCPassDefinition(id, headTexture, currency, levelCost, maxLevel);
     }
 
     /**
