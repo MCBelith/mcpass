@@ -49,4 +49,13 @@ public interface MCPass {
      * @return The expiry instant, or {@code null} when the pass never expires.
      */
     Instant getTimeEnd();
+
+    /**
+     * Gets the level this pass has reached; levels are bought with the pass's
+     * currency (see {@link MCPassDefinition#getCurrency()}).
+     * @return The level, {@code 0} until the first level is bought.
+     */
+    default int getLevel() {
+        return 0;
+    }
 }
