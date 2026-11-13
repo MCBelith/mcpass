@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.commands;
 
 import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
 import io.github.mcbelith.mcpass.bukkit.scheduler.Schedulers;
@@ -8,6 +9,9 @@ import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.account.AccountLookup;
 import io.github.mcbelith.mcpass.common.account.AccountResolver;
+import io.github.mcbelith.mcpass.common.level.LevelPurchase;
+import io.github.mcbelith.mcpass.common.level.PassEconomy;
+import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -16,6 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /**
@@ -37,7 +42,16 @@ import java.util.function.Consumer;
  *   <li>{@code /mcpass editor [passId]} — open the pass editor. Requires
  *       {@code mcpass.editor}; naming a pass that does not exist also requires
  *       {@code mcpass.create}.</li>
+ *   <li>{@code /mcpass level} — the active pass's level and the next level's price.</li>
+ *   <li>{@code /mcpass unlock} — buy the next level of the active pass with its
+ *       MCEconomy currency.</li>
+ *   <li>{@code /mcpass currency <passId> <currency> <costPerLevel> <maxLevel>} and
+ *       {@code /mcpass currency <passId> none} — set or clear the currency a pass
+ *       sells levels for; MCEconomy's base coins and credit are refused.
+ *       Requires {@code mcpass.admin}.</li>
  * </ul>
+ *
+ * <p>The command is also reachable as {@code /pass}.</p>
  *
  * <p>Every pass operation is keyed by the sender's pass account: their
  * <em>active identity</em> when MCIdentity is bound, the player otherwise. A pass is activated
@@ -84,14 +98,21 @@ public class MCPassCommand implements CommandExecutor {
     private final AccountResolver accounts;
 
     /**
+     * Sells pass levels for each pass's currency.
+     */
+    private final PassLevelService levels;
+
+    /**
      * Creates the executor.
      * @param plugin The owning plugin.
      * @param guiService The pass menu service.
      * @param editorService The pass editor service.
      * @param accounts The account resolver.
+     * @param levels The pass level seller.
      */
     public MCPassCommand(Plugin plugin, PassGuiService guiService, PassEditorService editorService,
-                         AccountResolver accounts) {
+                         AccountResolver accounts, PassLevelService levels) {
+        this.levels = levels;
         this.plugin = plugin;
         this.guiService = guiService;
         this.editorService = editorService;
@@ -115,6 +136,9 @@ public class MCPassCommand implements CommandExecutor {
             case "gui", "menu" -> handleGui(sender);
             case "editor" -> handleEditor(sender, args);
             case "texture" -> handleTexture(sender, args);
+            case "level" -> handleLevel(sender);
+            case "unlock" -> handleUnlock(sender);
+            case "currency" -> handleCurrency(sender, args);
             default -> sendHelp(sender);
         }
         return true;
@@ -317,6 +341,131 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
+     * Shows the active pass's level, its cap, and what the next level costs.
+     * @param sender The command sender.
+     */
+    private void handleLevel(CommandSender sender) {
+        withAccount(sender, account -> levels.describe(account).thenAccept(state -> {
+            Player player = (Player) sender;
+            if (state.status() == LevelPurchase.Status.NO_ACTIVE_PASS) {
+                message(player, "§7You have no active pass. Activate one with its pass head.");
+                return;
+            }
+            message(player, "§bPass §f" + state.passId() + "§b — level §f" + state.level()
+                + (state.maxLevel() > 0 ? "§7/" + state.maxLevel() : ""));
+            if (state.status() == LevelPurchase.Status.FOR_SALE) {
+                message(player, "§7Next level: §f" + state.cost() + " " + state.currency()
+                    + " §7— buy it with §f/pass unlock");
+            } else {
+                message(player, "§7" + explain(state));
+            }
+        }));
+    }
+
+    /**
+     * Buys the next level of the sender's active pass.
+     * @param sender The command sender.
+     */
+    private void handleUnlock(CommandSender sender) {
+        withAccount(sender, account -> levels.buyNextLevel(account).thenAccept(result -> {
+            Player player = (Player) sender;
+            if (result.status() == LevelPurchase.Status.BOUGHT) {
+                message(player, "§aUnlocked level §f" + result.level() + "§a of pass §f" + result.passId()
+                    + "§a for §f" + result.cost() + " " + result.currency() + "§a.");
+            } else {
+                message(player, "§c" + explain(result));
+            }
+        }));
+    }
+
+    /**
+     * Sets or clears the currency a pass sells levels for. Requires
+     * {@code mcpass.admin}.
+     * @param sender The command sender.
+     * @param args The command arguments.
+     */
+    private void handleCurrency(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(ADMIN_PERMISSION)) {
+            sender.sendMessage("§cYou do not have permission to use that.");
+            return;
+        }
+        boolean clearing = args.length == 3 && args[2].equalsIgnoreCase("none");
+        if (!clearing && args.length < 5) {
+            sender.sendMessage("§cUsage: /mcpass currency <passId> <currency> <costPerLevel> <maxLevel>");
+            sender.sendMessage("§cor: /mcpass currency <passId> none");
+            return;
+        }
+        if (!MCPassProvider.hasDatabase()) {
+            sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
+            return;
+        }
+        String passId = args[1].toLowerCase();
+        String currency = clearing ? "" : PassCurrencies.normalize(args[2]);
+        long cost;
+        int maxLevel;
+        try {
+            cost = clearing ? 0L : Long.parseLong(args[3]);
+            maxLevel = clearing ? 0 : Integer.parseInt(args[4]);
+        } catch (NumberFormatException e) {
+            sender.sendMessage("§cThe cost and the level cap must be whole numbers.");
+            return;
+        }
+        if (!clearing && PassCurrencies.isReserved(currency)) {
+            sender.sendMessage("§c" + currency + " is one of MCEconomy's base coins or credit (coin, copper, "
+                + "silver, gold, credit). Give the pass a currency of its own.");
+            return;
+        }
+        PassEconomy economy = levels.economy();
+        if (!clearing && economy.isAvailable() && !economy.hasCurrency(currency)) {
+            sender.sendMessage("§cMCEconomy has no currency §f" + currency
+                + "§c. Add it under currencies in MCEconomy's config.yml first.");
+            return;
+        }
+        MCPassProvider.instance.getPassDefinition(passId).thenCompose(existing -> {
+            if (existing.isEmpty()) {
+                reply(sender, "§cThere is no pass named §f" + passId + "§c.");
+                return CompletableFuture.completedFuture(null);
+            }
+            return MCPassProvider.instance.savePassCurrency(passId, currency, cost, maxLevel).thenRun(() -> {
+                if (clearing) {
+                    reply(sender, "§aPass §f" + passId + "§a no longer sells levels.");
+                } else {
+                    reply(sender, "§aPass §f" + passId + "§a sells levels for §f" + cost + " " + currency
+                        + "§a each, up to level §f" + maxLevel + "§a.");
+                    if (!economy.isAvailable()) {
+                        reply(sender, "§eMCEconomy is not running, so levels cannot be bought yet.");
+                    }
+                }
+            });
+        }).exceptionally(ex -> {
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            reply(sender, "§c" + (cause instanceof IllegalArgumentException ? cause.getMessage()
+                : "Could not save the pass currency. See the server log."));
+            return null;
+        });
+    }
+
+    /**
+     * Turns a purchase outcome that bought nothing into a player-facing reason.
+     * @param state The outcome.
+     * @return The reason.
+     */
+    private static String explain(LevelPurchase state) {
+        return switch (state.status()) {
+            case NO_ACTIVE_PASS -> "You have no active pass. Activate one with its pass head.";
+            case NOT_FOR_SALE -> "Pass " + state.passId() + " does not sell levels.";
+            case RESERVED_CURRENCY -> "Pass " + state.passId() + " is set to a reserved currency; ask an admin to "
+                + "give it a currency of its own.";
+            case MAX_LEVEL -> "Pass " + state.passId() + " is already at its highest level.";
+            case ECONOMY_UNAVAILABLE -> "Pass levels cannot be bought right now: MCEconomy is not running.";
+            case UNKNOWN_CURRENCY -> "MCEconomy has no currency " + state.currency() + "; ask an admin.";
+            case PAYMENT_FAILED -> "You need " + state.cost() + " " + state.currency() + " for the next level.";
+            case CONFLICT -> "Your pass level just changed. Try again.";
+            case BOUGHT, FOR_SALE -> "";
+        };
+    }
+
+    /**
      * Resolves the sender's pass account and runs the given action with it,
      * reporting the common failure cases (not a player, systems not ready, no
      * active identity while MCIdentity is bound) to the sender.
@@ -356,15 +505,31 @@ public class MCPassCommand implements CommandExecutor {
     }
 
     /**
+     * Sends a message from any thread: to a player on the thread that owns them,
+     * to any other sender directly.
+     * @param sender The recipient.
+     * @param text The message.
+     */
+    private void reply(CommandSender sender, String text) {
+        if (sender instanceof Player player) {
+            message(player, text);
+        } else {
+            sender.sendMessage(text);
+        }
+    }
+
+    /**
      * Prints the command usage.
      * @param sender The command sender.
      */
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage("§b/mcpass §7— MCPass commands:");
+        sender.sendMessage("§b/mcpass §7(or §b/pass§7) — MCPass commands:");
         sender.sendMessage("§8- §f/mcpass gui §7— open the pass menu");
         sender.sendMessage("§8- §f/mcpass get <passId> §7— get a pass's activation item");
         sender.sendMessage("§8- §f/mcpass list §7— list your passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
+        sender.sendMessage("§8- §f/mcpass level §7— your active pass's level and next level price");
+        sender.sendMessage("§8- §f/mcpass unlock §7— buy the next level of your active pass");
         if (sender.hasPermission(CREATE_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass create <passId> [headTexture] §7— create a pass (default head when omitted)");
         }
@@ -377,6 +542,8 @@ public class MCPassCommand implements CommandExecutor {
         if (sender.hasPermission(ADMIN_PERMISSION)) {
             sender.sendMessage("§8- §f/mcpass give <passId> [player] §7— give a pass activation head");
             sender.sendMessage("§8- §f/mcpass texture <passId> <base64> §7— set a pass head texture");
+            sender.sendMessage("§8- §f/mcpass currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");
+            sender.sendMessage("§8- §f/mcpass currency <passId> none §7— stop selling levels");
         }
     }
 }
