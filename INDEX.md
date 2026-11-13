@@ -124,5 +124,7 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 | [`wiki/ai-tools.md`](wiki/ai-tools.md) | The MCAgents AI tools and how they are bound. |
 | [`wiki/levels.md`](wiki/levels.md) | Pass levels sold for a per-pass MCEconomy currency, the reserved currencies, and `/pass`. |
 | [`wiki/logs/0/6/0/CHANGELOG.md`](wiki/logs/0/6/0/CHANGELOG.md) | Release notes for 0.6.0. |
+| [`wiki/logs/0/7/0/CHANGELOG.md`](wiki/logs/0/7/0/CHANGELOG.md) | Release notes for 0.7.0. |
+| [`wiki/logs/0/8/0/CHANGELOG.md`](wiki/logs/0/8/0/CHANGELOG.md) | Release notes for 0.8.0. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |

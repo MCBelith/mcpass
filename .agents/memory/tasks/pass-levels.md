@@ -5,9 +5,9 @@ description: Task record for pass levels bought with a per-pass MCEconomy curren
 
 # Pass levels
 
-**Status:** in progress
+**Status:** done
 
-*Opened on project version 0.7.0.*
+*Opened on project version 0.7.0; closed on 0.8.0.*
 
 ## Goal
 
@@ -51,10 +51,10 @@ the commands as `/pass` as well as `/mcpass`.
 
 | # | Title | Branch | PR |
 |---|---|---|---|
-| 1 | Record the plan | `plan/pass-levels` | |
-| 2 | Levels and currency in the API and every backend | `feat/pass-level-storage` | |
-| 3 | MCEconomy bridge, `/pass` alias, commands, tools, docs | `feat/pass-level-unlock` | |
-| 4 | Release 0.8.0 | `release/0.8.0` | |
+| 1 | Record the plan | `plan/pass-levels` | #17 |
+| 2 | Levels and currency in the API and every backend | `feat/pass-level-storage` | #18 |
+| 3 | MCEconomy bridge, `/pass` alias, commands, tools, docs | `feat/pass-level-unlock` | #19 |
+| 4 | Release 0.8.0 | `release/0.8.0` | #20 |
 
 ## Progress
 
@@ -91,3 +91,7 @@ Record opened. Nothing built yet.
 * Not done: MCEconomy's transaction/wallet events are not fired for level payments
   (MCEconomy's `removeBalance` is called directly); no live server test (the sandbox
   blocks accepting the Minecraft EULA).
+
+### Task 4 — release/0.8.0
+
+`project-version` 0.8.0, `wiki/logs/0/8/0/CHANGELOG.md`, `INDEX.md` rows, record closed.
