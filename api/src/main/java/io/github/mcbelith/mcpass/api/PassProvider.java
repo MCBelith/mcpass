@@ -99,4 +99,18 @@ public interface PassProvider {
      * @return A CompletableFuture that completes when updated.
      */
     CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd);
+
+    /**
+     * Moves a pass from one level to another only when it is still at the
+     * expected level. Buying a level claims it this way before paying, so two
+     * purchases racing each other can never both be charged.
+     * @param account The owning account.
+     * @param mcpassId The pass definition code.
+     * @param expected The level the pass must be at.
+     * @param next The level to set.
+     * @return A CompletableFuture resolving to true when the level changed.
+     */
+    default CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("Pass levels are not supported"));
+    }
 }

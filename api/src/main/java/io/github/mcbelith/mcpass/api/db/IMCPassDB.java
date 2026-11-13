@@ -181,6 +181,37 @@ public interface IMCPassDB {
      */
     CompletableFuture<Integer> getPassItemPageCount(String passId);
 
+    // --- Levels ---
+
+    /**
+     * Sets the currency, price per level, and level cap a pass sells levels for,
+     * leaving its head texture and items untouched. Does nothing when the pass
+     * is not defined.
+     * @param passId The pass id.
+     * @param currency The MCEconomy currency code, or blank to stop selling levels.
+     * @param levelCost The price of one level.
+     * @param maxLevel The level cap.
+     * @return A CompletableFuture that completes when saved; a backend that
+     *         predates levels completes it exceptionally.
+     */
+    default CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("This backend does not store pass levels"));
+    }
+
+    /**
+     * Moves a pass from one level to another only when it is still at the
+     * expected level, so two concurrent purchases cannot both succeed.
+     * @param account The owning account.
+     * @param mcpassId The pass definition code.
+     * @param expected The level the pass must be at.
+     * @param next The level to set.
+     * @return A CompletableFuture resolving to true when the level changed; a
+     *         backend that predates levels completes it exceptionally.
+     */
+    default CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return CompletableFuture.failedFuture(new UnsupportedOperationException("This backend does not store pass levels"));
+    }
+
     /**
      * Gracefully shuts down the database connection pool or client.
      */

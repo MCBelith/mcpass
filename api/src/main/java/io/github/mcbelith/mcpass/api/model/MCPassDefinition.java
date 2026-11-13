@@ -26,4 +26,41 @@ public interface MCPassDefinition {
      * @return The Base64 head texture, never {@code null} but possibly blank.
      */
     String getHeadTexture();
+
+    /**
+     * Gets the MCEconomy currency this pass's levels are bought with. Passes may
+     * share a currency or each use their own, but never one of
+     * {@link PassCurrencies#RESERVED}.
+     * @return The currency system code, or blank when the pass sells no levels.
+     */
+    default String getCurrency() {
+        return "";
+    }
+
+    /**
+     * Gets the price of one level, in {@link #getCurrency()}.
+     * @return The price per level; {@code 0} when the pass sells no levels.
+     */
+    default long getLevelCost() {
+        return 0L;
+    }
+
+    /**
+     * Gets the highest level this pass can reach.
+     * @return The level cap; {@code 0} when the pass sells no levels.
+     */
+    default int getMaxLevel() {
+        return 0;
+    }
+
+    /**
+     * Reports whether this pass sells levels: it names a currency that is not
+     * reserved, a positive price, and a positive level cap.
+     * @return True when a level can be bought.
+     */
+    default boolean sellsLevels() {
+        String currency = getCurrency();
+        return currency != null && !currency.isBlank() && !PassCurrencies.isReserved(currency)
+            && getLevelCost() > 0 && getMaxLevel() > 0;
+    }
 }
