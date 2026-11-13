@@ -40,7 +40,7 @@ public final class MyPassesTool implements PluginTool {
     @Override
     public String getDescription() {
         return "List the calling player's own MCPass passes: each pass id, whether it is the active one, its points, "
-            + "and when it ends. Takes no arguments and only ever reads the caller's own passes.";
+            + "its level, and when it ends. Takes no arguments and only ever reads the caller's own passes.";
     }
 
     @Override
@@ -81,6 +81,6 @@ public final class MyPassesTool implements PluginTool {
     static String describe(MCPass pass) {
         Instant end = pass.getTimeEnd();
         return "- " + pass.getMcpassId() + (pass.isActive() ? " (active)" : "") + ": " + pass.getPoints()
-            + " points, " + (end == null ? "never ends" : "ends " + end);
+            + " points, level " + pass.getLevel() + ", " + (end == null ? "never ends" : "ends " + end);
     }
 }

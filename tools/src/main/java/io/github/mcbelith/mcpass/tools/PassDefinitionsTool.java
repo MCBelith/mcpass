@@ -37,8 +37,8 @@ public final class PassDefinitionsTool implements PluginTool {
 
     @Override
     public String getDescription() {
-        return "List the ids of every pass this server defines, so you can tell a player which passes exist. "
-            + "Takes no arguments and reads no player's data.";
+        return "List the ids of every pass this server defines, and for each pass that sells levels, its "
+            + "currency, price per level, and level cap. Takes no arguments and reads no player's data.";
     }
 
     @Override
@@ -71,7 +71,18 @@ public final class PassDefinitionsTool implements PluginTool {
         if (definitions.isEmpty()) {
             return "This server defines no passes yet.";
         }
-        List<String> ids = definitions.stream().map(MCPassDefinition::getId).sorted().toList();
-        return "Passes on this server (" + ids.size() + "): " + String.join(", ", ids);
+        List<MCPassDefinition> sorted = definitions.stream()
+            .sorted(java.util.Comparator.comparing(MCPassDefinition::getId)).toList();
+        List<String> ids = sorted.stream().map(MCPassDefinition::getId).toList();
+        StringBuilder answer = new StringBuilder("Passes on this server (" + ids.size() + "): " + String.join(", ", ids));
+        for (MCPassDefinition definition : sorted) {
+            if (definition.sellsLevels()) {
+                answer.append("\n- ").append(definition.getId()).append(" sells levels for ")
+                    .append(definition.getLevelCost()).append(' ').append(definition.getCurrency())
+                    .append(" each, up to level ").append(definition.getMaxLevel())
+                    .append(" (buy with /pass unlock while it is active)");
+            }
+        }
+        return answer.toString();
     }
 }
