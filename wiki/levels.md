@@ -6,7 +6,7 @@ A pass can sell **levels** for an [MCEconomy](https://github.com/MCClauneck/mcec
 currency. Each pass picks its own currency: several passes may share one, or each may have a
 currency of its own. A player buys the next level of their **active** pass with
 `/pass unlock`, and the price comes out of the wallet of the same account that owns the
-pass (the active identity with MCIdentity, the player without it).
+pass (the player account).
 
 **Contents**
 

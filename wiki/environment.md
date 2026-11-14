@@ -13,8 +13,8 @@ environment variables. Environment variables come into play only when
 > Gradle resolves from `https://maven.pkg.github.com/MCEngine/gradle-plugin`.
 > GitHub Packages asks for a login even for a public package, so export
 > `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) before
-> `./gradlew build`; in GitHub Actions the workflow token is used. MCIdentity and
-> MCAgents are reached through runtime reflection, so no module compiles against
+> `./gradlew build`; in GitHub Actions the workflow token is used. MCAgents and
+> MCEconomy are reached through runtime reflection, so no module compiles against
 > either and no other registry is read.
 
 > All example values below are placeholders. Replace them with your own

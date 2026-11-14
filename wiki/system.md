@@ -35,7 +35,7 @@ common     cross platform data layer (storage backends, provider, manager)
 tools      MCAgents AI tools + reflective adapter (depends on api only)
   ▲
 bukkit     shared Bukkit platform core (lifecycle, command, listeners, GUI)
-  ▲          └── the only module that talks to MCIdentity and MCAgents (reflectively)
+  ▲          └── the only module that talks to MCAgents and MCEconomy (reflectively)
 platforms  spigotmc | papermc | foliamc | engine entry points
 ```
 
@@ -64,8 +64,8 @@ The cross platform data layer with selectable storage backends.
 - `common` — `MCPassProvider` (the `IMCPassDB` facade plus RAM active-pass cache
   sync) and `MCPassManager` (the `database.type` backend factory and cached
   active-pass state).
-- `common/account` — `AccountResolver`, `AccountLookup`, and `IdentitySource`:
-  which account owns a player's passes (identity, player, or none).
+- `common/account` — `AccountResolver` and `AccountLookup`: which account owns a
+  player's passes (always the player account).
 - `common/model` — `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable
   pass and definition values returned by every backend.
 - `common/central` — `MCPassCentralServer`, the `IMCPassDB` implementation that
@@ -90,7 +90,7 @@ reflection. See [AI tools](ai-tools.md).
 ### `bukkit` — [`bukkit/`](../bukkit/)
 
 The shared Bukkit platform core reused by every entry point, and the only module
-that consumes MCIdentity and MCAgents (see
+that consumes MCAgents and MCEconomy (see
 [Bukkit platform layer](#6-bukkit-platform-layer)).
 
 ### `platforms` — [`platforms/`](../platforms/)
@@ -103,16 +103,12 @@ The four concrete plugin entry points (see
 ## 3. Dependency rules
 
 - `api`, `common`, and `tools` are pure Java and must never import a Bukkit,
-  platform, MCIdentity, or MCAgents type; they can be unit tested without a server.
+  platform, MCAgents, or MCEconomy type; they can be unit tested without a server.
 - Platform code lives only in `bukkit` and the `platforms:*` modules.
-- **MCIdentity is consumed only from `bukkit`**, and only through the
-  `bukkit/identity` package, where `AccountBinding` picks identity accounts when
-  MCIdentity is bound and player accounts when it is not; the pure-Java
-  `common/account` package holds that rule. MCIdentity is **not** a build
-  dependency of any module: the bridge
-  binds `MethodHandle`s to the running MCIdentity plugin at enable time, so the
-  project compiles with no MCIdentity artifact and no authenticated package
-  registry. The data layer stays independent of MCIdentity either way.
+- **MCPass does not read MCIdentity.** MCIdentity gives each player one
+  character that wears one profession at a time, so every pass belongs to the
+  player account; the pure-Java `common/account` package holds that rule. No
+  module has an MCIdentity build dependency.
 - Every storage backend implements the same `IMCPassDB` contract from `api`, so
   gameplay code never knows which storage is active.
 
@@ -150,14 +146,13 @@ transaction before activating the target.
 
 Ownership rows (formerly the `mcpass` table), keyed by the owning account — the
 same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
-`identity` accounts when MCIdentity is bound and `player` accounts when it is
-not; the API accepts any lower-case account type, such as `clan`.
+`player` accounts; the API accepts any lower-case account type, such as `clan`.
 
 | Column | Type | Purpose |
 |---|---|---|
 | `id` | BIGINT AUTO_INCREMENT PRIMARY KEY | Row id. |
-| `account_type` | VARCHAR(64) NOT NULL | Account kind: `identity`, `player`, or a custom type. |
-| `account_uuid` | VARCHAR(36) NOT NULL | The account UUID: the identity UUID or the player UUID. |
+| `account_type` | VARCHAR(64) NOT NULL | Account kind: `player`, or a custom type. |
+| `account_uuid` | VARCHAR(36) NOT NULL | The account UUID: the player UUID for a player. |
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
 | `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
@@ -169,18 +164,6 @@ not; the API accepts any lower-case account type, such as `clan`.
 A `UNIQUE (account_type, account_uuid, mcpass_id)` constraint
 (`uq_mcpass_accounts_account`) makes ownership idempotent and keys the
 per-account isolation.
-
-**Upgrading from 0.5.x.** Tables written by 0.5.x carry an `identity_uuid`
-owner column, a nullable `account_uuid`, and `UNIQUE (identity_uuid, mcpass_id)`.
-On the first start, before any other schema statement, each backend converts the
-table in place when it finds `identity_uuid`: every row keeps its id and data,
-`account_uuid` takes the identity UUID where it was empty, `account_type` stays
-`identity`, the old column and its unique key are dropped, and the new unique key
-is added. SQLite rebuilds the table inside one transaction (it cannot drop a
-column a constraint names); PostgreSQL runs `ALTER TABLE` inside one transaction;
-MySQL/MariaDB runs repeat-safe `ALTER TABLE` steps. MongoDB moves
-`identity_uuid` into `account_uuid` with one pipeline update and drops the old
-`identity_uuid_1_mcpass_id_1` index.
 
 **Upgrading to 0.8.0.** The level columns (`mcpass_accounts.level`, and
 `currency`, `level_cost`, `max_level` on `mcpass_id`) are added in place with
@@ -233,8 +216,8 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command and its
   completion.
 - `bukkit/listeners` — pass activation on a Player Head right-click (reading the
-  head's `mcpass_id` and `account_type` from its PDC), the MCIdentity
-  equip/unequip cache sync, the read-only GUI click handler, and the editor
+  head's `mcpass_id` and `account_type` from its PDC), the active pass cache
+  warm up on join and eviction on quit, the read-only GUI click handler, and the editor
   click/drag/close handler (`PassEditorListener`, whose close release drives the
   page's in-memory countdown).
 - `bukkit/gui` — the two fixed six-row player menus (`PassGuiService`,
@@ -259,32 +242,9 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit/economy` — the MCEconomy boundary: `MCEconomyBridge` takes pass level
   payments from a running MCEconomy by reflection, through MCEconomy's own
   classloader, so no MCEconomy artifact is on the compile classpath.
-- `bukkit/identity` — the MCIdentity boundary: `AccountBinding`, `MCIdentityBridge`,
-  and the local `ActiveIdentity` model.
 
-`AccountBinding` runs once at enable time. Without MCIdentity installed, every
-player's passes belong to their `player` account. With MCIdentity bound, they
-belong to the equipped identity, and a player with none equipped is told to equip
-one. With MCIdentity installed but unreadable (an incompatible version), pass
-features stay off for everyone and the log says why, so new player passes never
-hide the identities' existing ones.
-
-When bound, MCIdentity is used in exactly three places, all of them behind
-`MCIdentityBridge`: reading the active identity from MCIdentity's RAM session
-cache, and reacting to `MCIdentityEquipEvent` / `MCIdentityUnequipEvent` to keep
-the RAM active-pass cache in sync.
-
-None of those three name an MCIdentity type at compile time. The bridge binds
-`MethodHandle`s — chosen over `java.lang.reflect.Method` because these calls sit
-on hot paths and a bound handle invokes at close to direct-call speed — against
-`MCIdentityProvider.hasDatabase`, `MCIdentityManager.getSession`,
-`ActiveIdentitySession.identityUuid` / `identityKey`, and
-`IdentityKey.getProfessionCode`. The two events cannot be `@EventHandler`
-methods, since that would put their types in a method signature, so they are
-registered through `PluginManager.registerEvent` with a class resolved by
-`Class.forName` and an executor that reads the identity UUID through a handle.
-Identity resolution is now synchronous: the session cache is RAM only, so a pass
-head right-click or menu open no longer waits on a database round trip.
+Every player's passes belong to their `player` account, chosen once at enable
+time by `AccountResolver.players()`.
 
 ---
 
@@ -310,7 +270,7 @@ schedulers slot in without changing shared code.
 - **Asynchronous storage.** Every storage operation runs off the main game
   thread on a dedicated worker pool, so the game thread is never blocked.
 - **RAM caching.** The active pass per account is cached in memory by
-  `MCPassManager` and refreshed on identity equip and on activation.
+  `MCPassManager`, loaded on join and on activation, and dropped on quit.
 - **Safe fallbacks.** Failed reads resolve to empty results or `false` and are
   logged, so a storage failure degrades gracefully instead of crashing gameplay.
 - **Retry initialization.** Schema initialization retries every ten seconds

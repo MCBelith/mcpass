@@ -4,9 +4,8 @@
 
 This guide explains how to integrate a plugin with **MCPass**. Every pass belongs
 to an **account** — an `account_type` plus an `account_uuid`, the same key
-MCEconomy uses. MCPass itself gives a player's passes to their active
-**MCIdentity identity** when MCIdentity is installed, and to the **player** when it
-is not.
+MCEconomy uses. MCPass itself gives a player's passes to the **player** account,
+whatever profession they wear in MCIdentity.
 
 **Contents**
 
@@ -64,19 +63,16 @@ Before 0.6.0 the artifacts were published as `io.github.mcbelith:api` and
 ## 2. Accounts
 
 `io.github.mcbelith.mcpass.api.model.Account` is a record of a `type` and a
-`uuid`. `AccountTypes` names the two MCPass uses and the rule every type follows
+`uuid`. `AccountTypes` names the one MCPass uses and the rule every type follows
 (lower-case snake_case, starting with a letter, at most 50 characters):
 
 | Type | UUID | Used when |
 |---|---|---|
-| `identity` | The identity UUID | MCIdentity is installed; the player's equipped identity owns the passes. |
-| `player` | The player UUID | MCIdentity is not installed. |
+| `player` | The player UUID | Always, for a player's own passes. |
 | any other, e.g. `clan` | Your own id | Your plugin gives passes to an owner of its own. |
 
-To act for a player the way MCPass does, build the same account it would. With
-MCIdentity installed, resolve the active identity first and hold the operation
-when there is none — never fall back to the player account, or the pass lands on
-an account the player cannot see while an identity is equipped:
+To act for a player the way MCPass does, build the same account it would, the
+player account:
 
 ```java
 import io.github.mcbelith.mcpass.api.model.Account;
@@ -86,20 +82,10 @@ if (!MCPassProvider.hasDatabase()) {
     return; // MCPass is not ready yet
 }
 
-// Without MCIdentity:
 Account account = Account.player(player.getUniqueId());
-
-// With MCIdentity (account read from MCIdentityProvider or its session cache):
-Account account = Account.identity(account);
 
 MCPassProvider.instance.addPoints(account, "season1", 10);
 ```
-
-MCPass does not compile against MCIdentity: it binds to it at runtime with
-`java.lang.invoke.MethodHandle`s and reads the active identity from MCIdentity's
-RAM session cache (`MCIdentityManager.getSession`).
-`io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge` and
-`AccountBinding` in this repository are a working reference for that binding.
 
 ---
 
@@ -182,8 +168,8 @@ level back if the payment fails.
 ### 3.4 Hot-path active pass (RAM)
 
 `getCachedActivePass(account)` returns the active pass code from the RAM
-cache — synchronous and safe on hot paths. The cache is populated when an
-identity is equipped and when `setActivePass` runs.
+cache — synchronous and safe on hot paths. The cache is populated when a
+player joins and when `setActivePass` runs, and dropped when the player quits.
 
 ```java
 Optional<String> activeCode = provider.getCachedActivePass(account);

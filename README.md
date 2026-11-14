@@ -21,11 +21,9 @@ pass it activates.
 
 Every pass belongs to an **account** — an `account_type` plus an `account_uuid`,
 the same key [MCEconomy](https://github.com/MCClauneck/mceconomy) uses.
-[MCIdentity](https://github.com/MCOriax/mcidentity) is an **optional** soft
-dependency: with it, passes belong to the player's **active identity**, so each
-identity keeps its own passes, points, and progress; without it, they belong to
-the **player**. MCIdentity is reached through runtime reflection rather than a
-compile-time artifact; the build itself comes
+A player's passes always belong to the **player** account, whatever profession
+they wear in [MCIdentity](https://github.com/MCOriax/mcidentity); MCPass does not
+read MCIdentity at all. The build itself comes
 from the shared [MCEngine convention plugin](https://github.com/MCEngine/gradle-plugin).
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
@@ -43,9 +41,7 @@ and RAM-cached, keeping high-population servers lag-free.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
 - **Account-bound.** Every pass row is keyed by `(account_type, account_uuid)`:
-  `identity` and the identity read from MCIdentity's RAM session cache when
-  MCIdentity is installed, `player` and the player UUID when it is not. Data
-  from MCPass 0.5.x, keyed by `identity_uuid`, is migrated in place on start.
+  `player` and the player UUID for every player.
 - **Menus.** The Available Passes menu lists your owned, inactive passes and shows
   your active pass in its control row, with a button through to the Unavailable
   Passes menu of Ended passes (labelled *Succeeded* or *Expired*). Both paginate,
@@ -86,8 +82,7 @@ in `config.yml`:
 - **Central server** — the MCPass central REST server, sharing one
   authenticated API across a whole network.
 
-Every backend implements the same `IMCPassDB` contract, mirroring the storage
-abstraction used by MCIdentity. Alongside pass ownership (`mcpass_accounts`), the
+Every backend implements the same `IMCPassDB` contract. Alongside pass ownership (`mcpass_accounts`), the
 backends store pass definitions and their head textures (`mcpass_id`) and the
 per-pass item pages built in the editor (`mcpass_items`).
 
@@ -95,7 +90,6 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
-- Optional: **MCIdentity**, to give each identity its own passes.
 - Optional: **MCAgents**, for the AI tools.
 - Optional: **MCEconomy**, for buying pass levels.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
