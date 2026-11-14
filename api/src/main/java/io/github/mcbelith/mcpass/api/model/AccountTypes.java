@@ -7,20 +7,15 @@ import java.util.regex.Pattern;
  *
  * <p>An account type is a lower-case snake_case word starting with a letter, at most
  * {@value #MAX_LENGTH} characters, so the {@code account_type} column of any backend
- * can hold it. {@link #PLAYER} and {@link #IDENTITY} are the two MCPass binds a player
- * to; any other valid type (a clan, a guild, a world) may own passes through the API.</p>
+ * can hold it. {@link #PLAYER} is the one MCPass binds a player to; any other valid type
+ * (a clan, a guild, a world) may own passes through the API.</p>
  */
 public final class AccountTypes {
 
     /**
-     * A player's own account, keyed by the player UUID. Used when MCIdentity is not installed.
+     * A player's own account, keyed by the player UUID. Every player owns their passes through it.
      */
     public static final String PLAYER = "player";
-
-    /**
-     * An MCIdentity identity, keyed by the identity UUID. Used when MCIdentity is bound.
-     */
-    public static final String IDENTITY = "identity";
 
     /**
      * The longest account type every backend stores.

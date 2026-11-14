@@ -45,9 +45,8 @@ dependencies {
     // compile-time Paper or Spigot dependency is required.
     compileOnly 'dev.folia:folia-api:26.3.build.5-alpha'
 
-    // MCIdentity is deliberately absent here and in every other module. The
-    // bundled bukkit module reaches it through MethodHandles at runtime, so the
-    // universal jar builds without an authenticated package repository.
+    // MCIdentity is deliberately absent here and in every other module: passes
+    // belong to the player account, so the universal jar never reads it.
 }
 
 // Captured at configuration time so the plugin.yml exclusion rule below stays

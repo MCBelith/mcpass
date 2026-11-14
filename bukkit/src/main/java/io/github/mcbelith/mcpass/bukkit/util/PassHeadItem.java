@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.util;
 
+import io.github.mcbelith.mcpass.api.model.AccountTypes;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -16,9 +17,8 @@ import java.util.Optional;
  *
  * <p>A pass is activated with a specific item — a {@link Material#PLAYER_HEAD}
  * tagged in its persistent data container with the pass code it activates.
- * Right-clicking the head activates that pass for the player's pass account —
- * their active identity with MCIdentity, the player without it (see
- * {@code MCPassListener}). Keeping the tag in the PDC means the item is
+ * Right-clicking the head activates that pass for the clicking player's own
+ * {@code player} account (see {@code MCPassListener}). Keeping the tag in the PDC means the item is
  * self-describing and survives being dropped, stored, or traded.</p>
  */
 public final class PassHeadItem {
@@ -34,9 +34,9 @@ public final class PassHeadItem {
     private static final String ACCOUNT_TYPE_KEY = "account_type";
 
     /**
-     * Account type meaning "activate for the clicking player's own pass account"; heads tagged {@code player} mean the same.
+     * Account type meaning "activate for the clicking player's own pass account".
      */
-    public static final String ACCOUNT_TYPE_IDENTITY = "identity";
+    public static final String ACCOUNT_TYPE_PLAYER = AccountTypes.PLAYER;
 
     private PassHeadItem() {
     }
@@ -79,7 +79,7 @@ public final class PassHeadItem {
                 "§8Pass: §f" + passId));
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             pdc.set(passIdKey(plugin), PersistentDataType.STRING, passId);
-            pdc.set(accountTypeKey(plugin), PersistentDataType.STRING, ACCOUNT_TYPE_IDENTITY);
+            pdc.set(accountTypeKey(plugin), PersistentDataType.STRING, ACCOUNT_TYPE_PLAYER);
             head.setItemMeta(meta);
         }
         return head;
@@ -107,22 +107,22 @@ public final class PassHeadItem {
 
     /**
      * Reads the account type a head activates for from its persistent data
-     * container. A pass head without the tag is treated as an identity head, the
-     * default kind MCPass creates.
+     * container. A pass head without the tag is treated as a player head, the
+     * kind MCPass creates.
      * @param plugin The owning plugin (for the PDC namespace).
      * @param item The item to inspect, possibly null.
-     * @return The account type, defaulting to {@link #ACCOUNT_TYPE_IDENTITY}.
+     * @return The account type, defaulting to {@link #ACCOUNT_TYPE_PLAYER}.
      */
     public static String readAccountType(Plugin plugin, ItemStack item) {
         if (item == null || !item.hasItemMeta()) {
-            return ACCOUNT_TYPE_IDENTITY;
+            return ACCOUNT_TYPE_PLAYER;
         }
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
-            return ACCOUNT_TYPE_IDENTITY;
+            return ACCOUNT_TYPE_PLAYER;
         }
         String type = meta.getPersistentDataContainer().get(accountTypeKey(plugin), PersistentDataType.STRING);
-        return type == null || type.isBlank() ? ACCOUNT_TYPE_IDENTITY : type;
+        return type == null || type.isBlank() ? ACCOUNT_TYPE_PLAYER : type;
     }
 
     /**

@@ -58,8 +58,8 @@ class PassToolsTest {
 
     @Test
     void reportsWhyAPlayerHasNoAccount() {
-        port.noAccount = "You need an active identity first.";
-        assertEquals("Error: You need an active identity first.",
+        port.noAccount = "The pass system is still starting up.";
+        assertEquals("Error: The pass system is still starting up.",
             new MyPassesTool(port).execute(Map.of(), caller).join());
     }
 

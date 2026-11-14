@@ -8,8 +8,6 @@ import io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge;
 import io.github.mcbelith.mcpass.bukkit.gui.PassEditorService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassHeadResolver;
-import io.github.mcbelith.mcpass.bukkit.identity.AccountBinding;
-import io.github.mcbelith.mcpass.bukkit.identity.MCIdentityBridge;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassGuiListener;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassListener;
 import io.github.mcbelith.mcpass.bukkit.listeners.PassEditorListener;
@@ -39,11 +37,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Each platform module supplies only its scheduler via {@link #createScheduler()}
  * and extends this class with a concrete entry point.</p>
  *
- * <p>MCIdentity is a soft dependency (declared in {@code plugin.yml}). When it is
- * installed, pass data is keyed by the player's active identity; without it, by
- * the player. {@link AccountBinding} makes that choice once at enable time.
- * MCIdentity is reached only through {@link MCIdentityBridge}, which binds to it
- * reflectively, so no MCIdentity artifact is needed to build this project.</p>
+ * <p>Pass data is keyed by the player account ({@code player} plus the player
+ * UUID). MCPass does not read MCIdentity: each player has one character wearing
+ * one profession at a time, and the passes stay the player's whatever is worn.</p>
  */
 public abstract class AbstractMCPassPlugin extends JavaPlugin {
 
@@ -88,12 +84,6 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
     private volatile PassHeadResolver headResolver;
 
     /**
-     * The reflective MCIdentity binding, resolved once during {@link #onEnable()};
-     * null when MCIdentity is not installed or could not be read.
-     */
-    private volatile MCIdentityBridge identityBridge;
-
-    /**
      * Turns a player into the account that owns their passes, chosen once
      * during {@link #onEnable()}.
      */
@@ -104,14 +94,6 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
      * @return the scheduler implementation for this platform.
      */
     protected abstract PlatformScheduler createScheduler();
-
-    /**
-     * The MCIdentity binding used to resolve active identities.
-     * @return The bridge, or null before enable completes, without MCIdentity, or after a failed bind.
-     */
-    public MCIdentityBridge getIdentityBridge() {
-        return identityBridge;
-    }
 
     /**
      * The account resolver every pass feature uses.
@@ -141,12 +123,8 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
             return;
         }
 
-        // MCIdentity is optional: with it passes belong to active identities,
-        // without it to players. An installed but unreadable MCIdentity leaves
-        // pass features off rather than mixing in player passes.
-        AccountBinding binding = AccountBinding.bind(this);
-        accountResolver = binding.resolver();
-        identityBridge = binding.identity().orElse(null);
+        // Every pass belongs to the player account.
+        accountResolver = AccountResolver.players();
 
         // The head resolver is created before the database so the schema-init
         // callback can populate it as soon as storage is ready.
@@ -181,13 +159,6 @@ public abstract class AbstractMCPassPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(passListener, this);
         getServer().getPluginManager().registerEvents(new MCPassGuiListener(guiService), this);
         getServer().getPluginManager().registerEvents(new PassEditorListener(editorService), this);
-
-        // The MCIdentity equip/unequip handlers cannot be annotated, because
-        // their event types are not on the compile classpath; they are wired
-        // reflectively instead.
-        binding.identity().ifPresent(identity -> identity.subscribeIdentitySwaps(this,
-            passListener::onIdentityEquipped,
-            passListener::onIdentityUnequipped));
 
         // MCAgents is optional too: with it installed, players' AI agents can
         // read their own passes through the read-only MCPass tools.

@@ -20,8 +20,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p><strong>Account binding.</strong> Every pass is keyed by its owning
  * {@link Account} — an {@code account_type} plus an {@code account_uuid}. MCPass
- * binds a player to their active MCIdentity identity when MCIdentity is installed
- * and to the player account otherwise. An account may own several passes at once,
+ * binds every player to their own player account. An account may own several passes at once,
  * but implementations must guarantee at most one is {@code is_active} at a time:
  * see {@link #setActivePass(Account, String)}.</p>
  *

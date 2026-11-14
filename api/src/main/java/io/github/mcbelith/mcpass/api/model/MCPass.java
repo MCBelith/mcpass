@@ -5,8 +5,8 @@ import java.time.Instant;
 /**
  * Represents a single pass owned by an account.
  *
- * <p>A pass is bound to an {@link Account}: the player's active MCIdentity
- * identity when MCIdentity is installed, the player otherwise. An account may
+ * <p>A pass is bound to an {@link Account}: for a player, the {@code player}
+ * account keyed by the player UUID. An account may
  * own many passes at once, but only one of them is {@link #isActive() active}
  * at any time.</p>
  */

@@ -19,7 +19,7 @@ GUI:
 # type: sqlite (default, zero configuration local file), mysql, postgresql,
 # mongodb, or central (the MCPass central REST server configured below).
 # Every pass row is keyed by an account (account_type + account_uuid): the
-# player's active identity when MCIdentity is installed, the player otherwise.
+# player account (player + the player UUID).
 database:
   type: sqlite
   sqlite:
