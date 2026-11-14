@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * In-memory state and the storage backend factory for MCPass.
  *
- * <p>Mirrors MCIdentity's {@code MCIdentityManager}: it owns the
+ * <p>It owns the
  * {@code database.type} backend factory {@link #createDatabase(String, Map)} and
  * a small RAM cache of each account's active pass, so hot-path lookups avoid a
  * database round trip.</p>

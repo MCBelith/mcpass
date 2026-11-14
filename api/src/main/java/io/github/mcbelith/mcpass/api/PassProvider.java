@@ -13,8 +13,7 @@ import java.util.concurrent.CompletableFuture;
  * Main API service for managing passes.
  *
  * <p>All operations are keyed by the owning {@link Account}. MCPass itself uses
- * {@code identity} accounts (the player's active MCIdentity identity) when
- * MCIdentity is installed and {@code player} accounts otherwise; another plugin
+ * {@code player} accounts, keyed by the player UUID; another plugin
  * may give passes to any account type {@link AccountTypes} accepts.</p>
  */
 public interface PassProvider {

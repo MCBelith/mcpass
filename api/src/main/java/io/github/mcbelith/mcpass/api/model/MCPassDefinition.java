@@ -1,10 +1,10 @@
 package io.github.mcbelith.mcpass.api.model;
 
 /**
- * Represents a pass definition — the design of a pass rather than an identity's
+ * Represents a pass definition — the design of a pass rather than an account's
  * ownership of one.
  *
- * <p>Where {@link MCPass} is a single owned pass keyed by an identity UUID, a
+ * <p>Where {@link MCPass} is a single owned pass keyed by an account, a
  * definition is global and keyed by the pass id (its name). It carries the head
  * texture shown for the pass in the menus (a Base64 profile-property value that
  * replaced the old {@code texture:} config section) and, through the

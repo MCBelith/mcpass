@@ -128,8 +128,8 @@ public final class PassGuiService {
             player.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        // Resolved synchronously (MCIdentity answers from its RAM session
-        // cache); only the pass lookup that follows touches the database.
+        // Resolved synchronously; only the pass lookup that follows touches
+        // the database.
         AccountLookup lookup = accounts.lookup(player.getUniqueId());
         if (lookup.account() == null) {
             player.sendMessage("§c" + lookup.problem());

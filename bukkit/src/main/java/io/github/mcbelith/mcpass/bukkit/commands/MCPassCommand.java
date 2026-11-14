@@ -53,8 +53,7 @@ import java.util.function.Consumer;
  *
  * <p>The command is also reachable as {@code /pass}.</p>
  *
- * <p>Every pass operation is keyed by the sender's pass account: their
- * <em>active identity</em> when MCIdentity is bound, the player otherwise. A pass is activated
+ * <p>Every pass operation is keyed by the sender's own {@code player} account. A pass is activated
  * only by right-clicking its Player Head; there is no activate command.</p>
  */
 public class MCPassCommand implements CommandExecutor {
@@ -468,7 +467,7 @@ public class MCPassCommand implements CommandExecutor {
     /**
      * Resolves the sender's pass account and runs the given action with it,
      * reporting the common failure cases (not a player, systems not ready, no
-     * active identity while MCIdentity is bound) to the sender.
+     * account) to the sender.
      * @param sender The command sender.
      * @param action The action to run with the account.
      */
@@ -481,8 +480,7 @@ public class MCPassCommand implements CommandExecutor {
             sender.sendMessage("§cThe pass system is still starting up. Try again shortly.");
             return;
         }
-        // Resolved synchronously (MCIdentity answers from its RAM session cache)
-        // on the thread running the command.
+        // Resolved synchronously on the thread running the command.
         AccountLookup lookup = accounts.lookup(player.getUniqueId());
         if (lookup.account() == null) {
             sender.sendMessage("§c" + lookup.problem());

@@ -22,11 +22,8 @@ dependencies {
     // engine bundles the classes instead.
     compileOnly project(':tools')
 
-    // MCIdentity is NOT a build dependency. It is reached at runtime through
-    // MCIdentityBridge, which binds MethodHandles to the classes loaded from the
-    // running MCIdentity plugin. That removes the authenticated GitHub Packages
-    // repository this module used to need just to compile, so the project builds
-    // with no credentials at all.
+    // No MCIdentity dependency: passes belong to the player account, so
+    // MCPass never reads MCIdentity and builds with no package credentials.
     compileOnly 'org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT'
 }
 

@@ -7,9 +7,8 @@ import java.util.UUID;
  * The owner of a pass: an {@code account_type} plus an {@code account_uuid}, the
  * same generic account key MCEconomy uses.
  *
- * <p>With MCIdentity bound, a player's passes belong to their active identity
- * ({@code identity}, identity UUID); without it, to the player
- * ({@code player}, player UUID).</p>
+ * <p>A player's passes belong to the player ({@code player}, player UUID),
+ * whatever profession they wear in MCIdentity.</p>
  *
  * @param type The account type, see {@link AccountTypes}.
  * @param uuid The account's identifier within that type.
@@ -36,15 +35,6 @@ public record Account(String type, UUID uuid) {
      */
     public static Account player(UUID playerUuid) {
         return new Account(AccountTypes.PLAYER, playerUuid);
-    }
-
-    /**
-     * Creates an MCIdentity identity account.
-     * @param identityUuid The identity UUID.
-     * @return The {@code identity} account.
-     */
-    public static Account identity(UUID identityUuid) {
-        return new Account(AccountTypes.IDENTITY, identityUuid);
     }
 
     /**
