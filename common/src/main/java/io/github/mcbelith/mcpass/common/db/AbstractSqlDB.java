@@ -64,11 +64,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     private static final String OWNER = "account_type = ? AND account_uuid = ?";
 
     /**
-     * The owner column rows carried before 0.6.0, when every pass belonged to an identity.
-     */
-    protected static final String LEGACY_IDENTITY_COLUMN = "identity_uuid";
-
-    /**
      * The columns that arrived with pass levels in 0.8.0, added in place to
      * tables written by older versions: {table, column, portable definition}.
      * The same {@code ADD COLUMN} syntax works on SQLite, MySQL, and PostgreSQL.
@@ -160,18 +155,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     protected abstract String addPointsSql();
 
     /**
-     * Supplies the ordered statements that move a {@code mcpass_accounts} table
-     * written before 0.6.0 — owner in {@code identity_uuid}, unique on
-     * {@code (identity_uuid, mcpass_id)}, {@code account_uuid} nullable — to the
-     * account key in place. Every row keeps its id and data; {@code account_uuid}
-     * takes the identity UUID where it is empty, the old column and its unique
-     * key are removed, and {@code (account_type, account_uuid, mcpass_id)}
-     * becomes unique. They run only while the old column exists.
-     * @return The dialect-specific migration statements.
-     */
-    protected abstract String[] legacyAccountMigration();
-
-    /**
      * Supplies the upsert statement for a pass definition with
      * (id, head_texture) parameters, replacing the head texture of an existing
      * row.
@@ -203,9 +186,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> initializeSchema() {
         return runAsyncOrThrow(conn -> {
-            if (hasColumn(conn, "mcpass_accounts", LEGACY_IDENTITY_COLUMN)) {
-                migrateLegacyAccounts(conn);
-            }
             for (String sql : schemaStatements()) {
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.executeUpdate();
@@ -560,24 +540,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
                 LOGGER.info(() -> "Added " + column[0] + "." + column[1] + " for pass levels");
             }
         }
-    }
-
-    /**
-     * Runs {@link #legacyAccountMigration()} in one transaction, so a failure
-     * part way leaves the old table untouched where the dialect allows it
-     * (SQLite and PostgreSQL; MySQL commits each DDL statement on its own).
-     * @param conn The open connection.
-     * @throws SQLException If a statement fails.
-     */
-    private void migrateLegacyAccounts(Connection conn) throws SQLException {
-        inTransaction(conn, () -> {
-            for (String sql : legacyAccountMigration()) {
-                try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                    ps.executeUpdate();
-                }
-            }
-        });
-        LOGGER.info("Moved mcpass_accounts from identity_uuid to the account_type/account_uuid key");
     }
 
     /**

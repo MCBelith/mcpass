@@ -20,8 +20,6 @@ GUI:
 # mongodb, or central (the MCPass central REST server configured below).
 # Every pass row is keyed by an account (account_type + account_uuid): the
 # player's active identity when MCIdentity is installed, the player otherwise.
-# Rows written by MCPass 0.5.x (keyed by identity_uuid) are migrated in place
-# on the first start.
 database:
   type: sqlite
   sqlite:

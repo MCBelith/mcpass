@@ -83,24 +83,6 @@ public class PostgreSQLDB extends AbstractSqlDB {
         };
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>Runs in one transaction. Dropping {@code identity_uuid} also drops the
-     * unique constraint that named it.</p>
-     */
-    @Override
-    protected String[] legacyAccountMigration() {
-        return new String[] {
-            "UPDATE mcpass_accounts SET account_uuid = identity_uuid WHERE account_uuid IS NULL",
-            "ALTER TABLE mcpass_accounts ALTER COLUMN account_type DROP DEFAULT",
-            "ALTER TABLE mcpass_accounts ALTER COLUMN account_uuid SET NOT NULL",
-            "ALTER TABLE mcpass_accounts DROP COLUMN identity_uuid",
-            "ALTER TABLE mcpass_accounts ADD CONSTRAINT uq_mcpass_accounts_account "
-                + "UNIQUE (account_type, account_uuid, mcpass_id)"
-        };
-    }
-
     /** {@inheritDoc} */
     @Override
     protected String insertPassIgnoreSql() {
