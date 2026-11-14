@@ -20,9 +20,7 @@ All three are filed under the `mcpass` MCAgents category.
 The two `my` tools answer only for the caller. The caller must be an online
 player; the server, the console, or an unreadable caller gets
 `Error: This tool is only available to an in-game player.` The tools resolve the
-caller's pass account exactly as the plugin does: the active identity when
-MCIdentity is installed (a player with none equipped is told to equip one), the
-player otherwise. No tool takes a player argument, so no tool can read another
+caller's pass account exactly as the plugin does: always the player account. No tool takes a player argument, so no tool can read another
 player's passes, and no tool writes.
 
 ## How they are bound

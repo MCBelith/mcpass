@@ -51,3 +51,16 @@ Every pass is owned by the player account.
 
 * Added this record.
 * Next: task 2 removes the identity account.
+
+### Task 2, refactor/profession-wearing
+
+* `refactor(db)` deletes the pre 0.6.0 `identity_uuid` migration on SQLite, MySQL,
+  PostgreSQL and MongoDB, with its test and config note.
+* `refactor(account)` binds `AccountResolver.players()` only, removes the identity
+  account and the `bukkit/identity` package, warms the active pass cache on join and
+  evicts it on quit, tags pass heads `player`, and drops MCIdentity from `softdepend`.
+* README, INDEX.md and the wiki pages describe passes owned by the player account.
+* Local checks: `common` 32 and `tools` 11 tests pass.
+* The level columns are still added in place by `addLevelColumns`, because the
+  `CREATE TABLE` statements do not carry them; folding them in is a follow up.
+* Next: task 3 cuts `0.9.0`.

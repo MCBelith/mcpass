@@ -34,11 +34,10 @@ Agent rules live in this repository's [`AGENTS.md`](AGENTS.md).
 The build is a Gradle multi-project defined in `settings.gradle`
 (`rootProject.name = mcpass`). Pure Java modules (`api`, `common`) never import
 a platform type; platform code lives in `bukkit` and the four `platforms:*`
-entry points. All packages sit under `io.github.mcbelith.mcpass`. MCIdentity is
-an optional *runtime* soft dependency, consumed only from the `bukkit` module
-and only through its `identity` package, which binds to MCIdentity reflectively.
-No module declares an MCIdentity build dependency, so the project compiles with
-no authenticated package registry.
+entry points. All packages sit under `io.github.mcbelith.mcpass`. MCPass does
+not read MCIdentity: every pass belongs to the player account. No module declares
+an MCIdentity build dependency, so the project compiles with no authenticated
+package registry.
 
 ### `api` — pure Java contracts
 
@@ -62,7 +61,7 @@ PostgreSQL, MongoDB, or the MCPass central server.
 | [`common/`](common/) | Common module root. |
 | [`common/build.gradle`](common/build.gradle) | Common module build configuration. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/`](common/src/main/java/io/github/mcbelith/mcpass/common/) | `MCPassProvider` (facade + RAM active-pass cache) and `MCPassManager` (backend factory). |
-| [`common/src/main/java/io/github/mcbelith/mcpass/common/account/`](common/src/main/java/io/github/mcbelith/mcpass/common/account/) | `AccountResolver`, `AccountLookup`, and `IdentitySource`: which account owns a player's passes. |
+| [`common/src/main/java/io/github/mcbelith/mcpass/common/account/`](common/src/main/java/io/github/mcbelith/mcpass/common/account/) | `AccountResolver` and `AccountLookup`: which account owns a player's passes (always the player). |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/level/`](common/src/main/java/io/github/mcbelith/mcpass/common/level/) | `PassLevelService`, `PassEconomy`, and `LevelPurchase`: buying the next pass level. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/model/`](common/src/main/java/io/github/mcbelith/mcpass/common/model/) | `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable pass and definition values. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/db/`](common/src/main/java/io/github/mcbelith/mcpass/common/db/) | `AbstractSqlDB` and the `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends. |
@@ -83,8 +82,8 @@ them without compiling against MCAgents.
 
 ### `bukkit` — shared Bukkit platform core
 
-Reused by every platform entry point. The only module that talks to MCIdentity,
-and it does so reflectively rather than by compiling against it.
+Reused by every platform entry point. The only module that talks to MCAgents and
+MCEconomy, and it does so reflectively rather than by compiling against them.
 
 | Directory / File | Purpose |
 |---|---|
@@ -95,8 +94,7 @@ and it does so reflectively rather than by compiling against it.
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/tabcompleter/) | Tab completion for `/mcpass`. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/) | The MCAgents boundary: `MCAgentsBridge` (reflective tool registration) and `BukkitPassToolPort`. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/) | The MCEconomy boundary: `MCEconomyBridge` (reflective level payments). |
-| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/identity/) | The MCIdentity boundary: `AccountBinding` (identity, player, or no accounts), `MCIdentityBridge` (MethodHandle binding, RAM session lookup, reflective event subscription), and the local `ActiveIdentity` model. |
-| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + MCIdentity equip/unequip sync, the read-only GUI click listener, and the editor click/drag listener. |
+| [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/listeners/) | Pass activation + active pass cache warm up on join and eviction on quit, the read-only GUI click listener, and the editor click/drag listener. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/gui/) | The multi-tier pass menus with pagination and fillers, the database-backed head resolver, and the two-tier item editor (selection + editor). |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/scheduler/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/scheduler/) | The `PlatformScheduler` abstraction, `Schedulers` registry, and Bukkit implementation. |
 | [`bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/`](bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/util/) | The pass head item helper, skull texture helper, and the Base64 inventory serializer. |
