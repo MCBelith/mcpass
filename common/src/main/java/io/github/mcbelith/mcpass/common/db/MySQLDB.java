@@ -83,24 +83,6 @@ public class MySQLDB extends AbstractSqlDB {
         };
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>MySQL commits each DDL statement on its own, so the steps are written
-     * to be safe to repeat: the old column is what triggers the migration, and
-     * it is dropped together with its unique key and the new key's creation in
-     * one final, atomic {@code ALTER TABLE}.</p>
-     */
-    @Override
-    protected String[] legacyAccountMigration() {
-        return new String[] {
-            "UPDATE mcpass_accounts SET account_uuid = identity_uuid WHERE account_uuid IS NULL",
-            "ALTER TABLE mcpass_accounts MODIFY account_type VARCHAR(64) NOT NULL, MODIFY account_uuid VARCHAR(36) NOT NULL",
-            "ALTER TABLE mcpass_accounts DROP INDEX uq_mcpass_identity, DROP COLUMN identity_uuid, "
-                + "ADD UNIQUE KEY uq_mcpass_accounts_account (account_type, account_uuid, mcpass_id)"
-        };
-    }
-
     /** {@inheritDoc} */
     @Override
     protected String insertPassIgnoreSql() {

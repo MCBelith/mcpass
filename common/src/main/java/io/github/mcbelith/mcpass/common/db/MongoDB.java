@@ -11,7 +11,6 @@ import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.Account;
-import io.github.mcbelith.mcpass.api.model.AccountTypes;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
@@ -70,16 +69,6 @@ public class MongoDB implements IMCPassDB {
      * The unique index on the account key and pass id.
      */
     private static final String ACCOUNT_INDEX = "uq_mcpass_accounts_account";
-
-    /**
-     * The owner field documents carried before 0.6.0.
-     */
-    private static final String LEGACY_IDENTITY_UUID = "identity_uuid";
-
-    /**
-     * The default name of the unique index documents carried before 0.6.0.
-     */
-    private static final String LEGACY_INDEX = "identity_uuid_1_mcpass_id_1";
 
     /**
      * The level field of a pass document; documents written before 0.8.0 lack
@@ -165,7 +154,6 @@ public class MongoDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> initializeSchema() {
         return CompletableFuture.runAsync(() -> {
-            migrateLegacyIdentityKeys();
             passes().createIndex(
                 new Document(ACCOUNT_TYPE, 1).append(ACCOUNT_UUID, 1).append("mcpass_id", 1),
                 new IndexOptions().name(ACCOUNT_INDEX).unique(true));
@@ -389,30 +377,6 @@ public class MongoDB implements IMCPassDB {
     }
 
     // --- Internal helpers ---
-
-    /**
-     * Converts documents written before 0.6.0, keyed by {@code identity_uuid},
-     * to the account key in place: {@code account_type} defaults to
-     * {@code identity}, {@code account_uuid} takes the old identity UUID, and
-     * {@code identity_uuid} and its unique index are removed. Documents already
-     * converted are not matched, so running it again changes nothing.
-     */
-    private void migrateLegacyIdentityKeys() {
-        long converted = passes().updateMany(Filters.exists(LEGACY_IDENTITY_UUID), List.of(
-            new Document("$set", new Document(ACCOUNT_TYPE,
-                    new Document("$ifNull", List.of("$" + ACCOUNT_TYPE, AccountTypes.IDENTITY)))
-                .append(ACCOUNT_UUID,
-                    new Document("$ifNull", List.of("$" + ACCOUNT_UUID, "$" + LEGACY_IDENTITY_UUID)))),
-            new Document("$unset", LEGACY_IDENTITY_UUID))).getModifiedCount();
-        for (Document index : passes().listIndexes()) {
-            if (LEGACY_INDEX.equals(index.getString("name"))) {
-                passes().dropIndex(LEGACY_INDEX);
-            }
-        }
-        if (converted > 0) {
-            LOGGER.info(() -> "Moved " + converted + " pass document(s) from identity_uuid to the account key");
-        }
-    }
 
     /**
      * Builds the filter selecting one account's pass documents.
