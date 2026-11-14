@@ -5,9 +5,9 @@ description: Task record for MCPass 0.9.0, every pass owned by the player accoun
 
 # Profession wearing
 
-**Status:** in progress
+**Status:** done
 
-*Opened on project version 0.8.0.*
+*Opened on project version 0.8.0; closed on 0.9.0.*
 
 ## Goal
 
@@ -41,9 +41,9 @@ Every pass is owned by the player account.
 
 | # | Title | Branch | PR |
 |---|---|---|---|
-| 1 | Task record | `plan/profession-wearing` | |
-| 2 | Own passes by the player | `refactor/profession-wearing` | |
-| 3 | Release | `release/0.9.0` | |
+| 1 | Task record | `plan/profession-wearing` | #21 |
+| 2 | Own passes by the player | `refactor/profession-wearing` | #22 |
+| 3 | Release | `release/0.9.0` | #23 |
 
 ## Progress
 
@@ -64,3 +64,7 @@ Every pass is owned by the player account.
 * The level columns are still added in place by `addLevelColumns`, because the
   `CREATE TABLE` statements do not carry them; folding them in is a follow up.
 * Next: task 3 cuts `0.9.0`.
+
+### Task 3, release/0.9.0
+
+* Set `project-version` to `0.9.0` and added `wiki/logs/0/9/0/CHANGELOG.md` with its INDEX.md row.
