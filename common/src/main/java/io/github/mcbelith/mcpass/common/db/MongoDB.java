@@ -37,9 +37,11 @@ import java.util.logging.Logger;
 /**
  * MongoDB implementation of {@link IMCPassDB}.
  *
- * <p>Each pass is one document in the {@code mcpass} collection, keyed by a
- * unique {@code (account_type, account_uuid, mcpass_id)} index. Every operation runs
- * asynchronously on a dedicated daemon executor.</p>
+ * <p>Each pass is one document in the {@code mcpass_accounts} collection, keyed by a
+ * unique {@code (account_type, account_uuid, mcpass_id)} index. Its account lives
+ * in the shared {@code accounts} collection, the MongoDB counterpart of the
+ * shared SQL {@code accounts} table, inserted before the pass is first written.
+ * Every operation runs asynchronously on a dedicated daemon executor.</p>
  *
  * <p>Failure semantics mirror the other backends: reads resolve to their
  * neutral fallback and writes complete normally after logging, while
@@ -64,6 +66,11 @@ public class MongoDB implements IMCPassDB {
      * The field holding the owning account's UUID.
      */
     private static final String ACCOUNT_UUID = "account_uuid";
+
+    /**
+     * The shared collection every account document lives in.
+     */
+    static final String ACCOUNTS = "accounts";
 
     /**
      * The unique index on the account key and pass id.
@@ -135,6 +142,26 @@ public class MongoDB implements IMCPassDB {
     }
 
     /**
+     * Inserts the shared account document unless it exists, so a pass
+     * document always has its account. The shape matches the other
+     * account-keyed plugins: {@code _id} {@code {type}_{uuid}},
+     * {@code account_type}, {@code account_uuid}, and ISO-8601
+     * {@code created_at} and {@code updated_at}.
+     * @param account The owning account.
+     */
+    private void ensureAccount(Account account) {
+        String now = Instant.now().toString();
+        database.getCollection(ACCOUNTS).updateOne(
+            Filters.eq("_id", account.type() + "_" + account.uuid()),
+            Updates.combine(
+                Updates.setOnInsert(ACCOUNT_TYPE, account.type()),
+                Updates.setOnInsert(ACCOUNT_UUID, account.uuid().toString()),
+                Updates.setOnInsert("created_at", now),
+                Updates.setOnInsert("updated_at", now)),
+            new UpdateOptions().upsert(true));
+    }
+
+    /**
      * Returns the pass definition collection handle.
      * @return The {@code mcpass_id} collection, keyed by pass id in {@code _id}.
      */
@@ -167,6 +194,7 @@ public class MongoDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> createPass(Account account, String mcpassId) {
         return CompletableFuture.runAsync(() -> {
+            ensureAccount(account);
             Date now = new Date();
             Bson filter = Filters.and(owner(account), Filters.eq("mcpass_id", mcpassId));
             Bson insert = Updates.combine(

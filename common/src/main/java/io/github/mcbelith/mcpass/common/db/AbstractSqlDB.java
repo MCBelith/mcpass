@@ -124,6 +124,24 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     // --- Dialect hooks ---
 
     /**
+     * Supplies the dialect of the shared {@code accounts} table, created before
+     * the pass schema and referenced by {@code mcpass_accounts}.
+     * @return The shared accounts dialect.
+     */
+    protected abstract SharedAccounts sharedAccounts();
+
+    /**
+     * Binds an account UUID. Stored as text by default.
+     * @param ps The statement.
+     * @param index The parameter position.
+     * @param uuid The account UUID.
+     * @throws SQLException If the parameter cannot be set.
+     */
+    protected void bindAccountUuid(PreparedStatement ps, int index, UUID uuid) throws SQLException {
+        ps.setString(index, uuid.toString());
+    }
+
+    /**
      * Supplies the ordered DDL statements creating the schema.
      * @return The dialect-specific schema statements.
      */
@@ -186,6 +204,9 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> initializeSchema() {
         return runAsyncOrThrow(conn -> {
+            try (PreparedStatement ps = conn.prepareStatement(sharedAccounts().createTableSql())) {
+                ps.executeUpdate();
+            }
             for (String sql : schemaStatements()) {
                 try (PreparedStatement ps = conn.prepareStatement(sql)) {
                     ps.executeUpdate();
@@ -203,6 +224,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     @Override
     public CompletableFuture<Void> createPass(Account account, String mcpassId) {
         return runAsyncOrThrow(conn -> {
+            ensureAccount(conn, account);
             try (PreparedStatement ps = conn.prepareStatement(insertPassIgnoreSql())) {
                 ps.setString(bindOwner(ps, 1, account), mcpassId);
                 ps.executeUpdate();
@@ -496,10 +518,24 @@ public abstract class AbstractSqlDB implements IMCPassDB {
      * @return The position of the next parameter.
      * @throws SQLException If a parameter cannot be set.
      */
-    private static int bindOwner(PreparedStatement ps, int index, Account account) throws SQLException {
+    private int bindOwner(PreparedStatement ps, int index, Account account) throws SQLException {
         ps.setString(index, account.type());
-        ps.setString(index + 1, account.uuid().toString());
+        bindAccountUuid(ps, index + 1, account.uuid());
         return index + 2;
+    }
+
+    /**
+     * Inserts the shared {@code accounts} row unless it exists, so the pass
+     * row written after it satisfies its foreign key.
+     * @param conn The open connection.
+     * @param account The owning account.
+     * @throws SQLException If the insert fails.
+     */
+    private void ensureAccount(Connection conn, Account account) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sharedAccounts().insertIfAbsentSql())) {
+            bindOwner(ps, 1, account);
+            ps.executeUpdate();
+        }
     }
 
     /**

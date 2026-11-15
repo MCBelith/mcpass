@@ -10,8 +10,8 @@ import java.sql.SQLException;
  *
  * <p>Stores every pass in a single local database file, which makes it the
  * zero-configuration default backend. A single worker thread serializes all
- * access so file writes never contend. The schema matches the MCPass central
- * server's SQLite schema, so a database file can be moved between the two.</p>
+ * access so file writes never contend. Every connection enforces foreign
+ * keys, so a pass row always has its shared {@code accounts} row.</p>
  */
 public class SQLiteDB extends AbstractSqlDB {
 
@@ -26,7 +26,7 @@ public class SQLiteDB extends AbstractSqlDB {
      */
     public SQLiteDB(String dbPath) {
         super(1, "MCPass-SQLite");
-        this.jdbcUrl = "jdbc:sqlite:" + dbPath;
+        this.jdbcUrl = "jdbc:sqlite:" + dbPath + "?foreign_keys=true";
         loadDriver("org.sqlite.JDBC");
     }
 
@@ -34,6 +34,12 @@ public class SQLiteDB extends AbstractSqlDB {
     @Override
     protected Connection openConnection() throws SQLException {
         return connect(jdbcUrl);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected SharedAccounts sharedAccounts() {
+        return SharedAccounts.SQLITE;
     }
 
     /** {@inheritDoc} */
@@ -57,7 +63,6 @@ public class SQLiteDB extends AbstractSqlDB {
         };
     }
 
-    /** {@inheritDoc} */
     /**
      * Builds the {@code mcpass_accounts} DDL, keyed by the account.
      * @return The CREATE TABLE statement.
@@ -65,14 +70,15 @@ public class SQLiteDB extends AbstractSqlDB {
     private static String accountsTable() {
         return "CREATE TABLE IF NOT EXISTS mcpass_accounts ("
             + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + "account_type VARCHAR(64) NOT NULL, "
-            + "account_uuid VARCHAR(36) NOT NULL, "
+            + "account_type TEXT NOT NULL, "
+            + "account_uuid TEXT NOT NULL, "
             + "mcpass_id VARCHAR(255) NOT NULL, "
             + "is_active BOOLEAN NOT NULL DEFAULT 0, "
             + "points INT NOT NULL DEFAULT 0, "
             + "time_end TIMESTAMP NULL DEFAULT NULL, "
             + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
             + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+            + "FOREIGN KEY (account_type, account_uuid) REFERENCES accounts (account_type, account_uuid) ON DELETE CASCADE, "
             + "UNIQUE (account_type, account_uuid, mcpass_id))";
     }
 
