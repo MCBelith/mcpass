@@ -55,3 +55,16 @@ they are installed.
 
 * Added this record.
 * Next: task 2 adds the shared table and the foreign key.
+
+### Task 2, feat/shared-accounts
+
+* `SharedAccounts` reads the canonical statement of each dialect from
+  `common/src/main/resources/schema/accounts/`; `AbstractSqlDB` runs it before the pass
+  schema and inserts the account before `createPass`.
+* `mcpass_accounts` keeps its columns, takes the shared account column types and
+  references `accounts` with `ON DELETE CASCADE`; PostgreSQL binds the UUID natively
+  through `bindAccountUuid`; SQLite connects with `foreign_keys=true`.
+* MongoDB inserts the account document into `accounts` before a pass is created.
+* Tests: `SharedAccountsTest` (SHA-256 pins) and `SQLiteSharedAccountsTest`; 50 tests pass.
+* Docs: `wiki/system.md` storage and data model, INDEX.md.
+* Next: task 3 adds the soft dependencies.
