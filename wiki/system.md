@@ -124,7 +124,10 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   point-add dialect.
 - `MongoDB` stores each pass as one document in the `mcpass_accounts` collection,
   keyed by a unique `(account_type, account_uuid, mcpass_id)` index, with pass definitions in
-  `mcpass_id` and editor item pages in `mcpass_items`.
+  `mcpass_id` and editor item pages in `mcpass_items`. Before a pass is created it inserts
+  the account into the shared `accounts` collection when it is missing (`_id`
+  `{type}_{uuid}`, with `account_type`, `account_uuid`, and ISO-8601 `created_at` and
+  `updated_at`), the same shape the other account-keyed plugins write.
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
   requests over one pooled HTTP client, carrying the bearer token from
   `central_server.token`. Pass calls go to
@@ -133,14 +136,33 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   `POST .../passes/{mcpass_id}/level` (`{expected, level}`; 2xx moved, 409 lost
   the race) and a pass currency is set with `PUT /v1/definitions/{id}/currency`.
 
-The SQLite schema matches the central server's, so a database file can move
-between a game server and a central deployment. The single-active-pass rule is
+Every SQL backend creates the shared `accounts` table first and inserts the
+account's row, unless it exists, before a pass is created. The central backend
+leaves its schema to the server. The single-active-pass rule is
 enforced in `setActivePass`, which deactivates every other pass in one
 transaction before activating the target.
 
 ---
 
 ## 5. Data model
+
+### `accounts` — the shared account table
+
+The table MCMultiverse, MCRealm and the other account-keyed plugins create with
+the same statement. Whichever plugin starts first creates it with
+`CREATE TABLE IF NOT EXISTS`, and the others find it there. MCPass reads the
+statement byte for byte from `common/src/main/resources/schema/accounts/`, and
+`SharedAccountsTest` pins the SHA-256 of each dialect's file. MCPass never
+creates `account_property`, which belongs to MCMultiverse and MCRealm.
+
+| Column | SQLite | MySQL | PostgreSQL |
+|---|---|---|---|
+| `account_type` | TEXT NOT NULL | VARCHAR(50) NOT NULL | VARCHAR(50) NOT NULL |
+| `account_uuid` | TEXT NOT NULL | VARCHAR(36) NOT NULL | UUID NOT NULL |
+| `created_at` | TIMESTAMP | TIMESTAMP | TIMESTAMPTZ |
+| `updated_at` | TIMESTAMP | TIMESTAMP (ON UPDATE CURRENT_TIMESTAMP) | TIMESTAMPTZ |
+
+The primary key is `(account_type, account_uuid)`.
 
 ### `mcpass_accounts` — pass ownership
 
@@ -151,8 +173,8 @@ same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
 | Column | Type | Purpose |
 |---|---|---|
 | `id` | BIGINT AUTO_INCREMENT PRIMARY KEY | Row id. |
-| `account_type` | VARCHAR(64) NOT NULL | Account kind: `player`, or a custom type. |
-| `account_uuid` | VARCHAR(36) NOT NULL | The account UUID: the player UUID for a player. |
+| `account_type` | The shared type: TEXT on SQLite, VARCHAR(50) on MySQL and PostgreSQL | Account kind: `player`, or a custom type. |
+| `account_uuid` | The shared type: TEXT on SQLite, VARCHAR(36) on MySQL, UUID on PostgreSQL | The account UUID: the player UUID for a player. |
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
 | `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
@@ -163,7 +185,11 @@ same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
 
 A `UNIQUE (account_type, account_uuid, mcpass_id)` constraint
 (`uq_mcpass_accounts_account`) makes ownership idempotent and keys the
-per-account isolation.
+per-account isolation. A composite `FOREIGN KEY (account_type, account_uuid)
+REFERENCES accounts (account_type, account_uuid) ON DELETE CASCADE` ties every
+pass to its shared account row; SQLite connections enforce it with
+`foreign_keys=true`. The table keeps its own name because each row is a pass,
+not an account.
 
 **Upgrading to 0.8.0.** The level columns (`mcpass_accounts.level`, and
 `currency`, `level_cost`, `max_level` on `mcpass_id`) are added in place with

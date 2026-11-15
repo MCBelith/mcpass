@@ -64,9 +64,10 @@ PostgreSQL, MongoDB, or the MCPass central server.
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/account/`](common/src/main/java/io/github/mcbelith/mcpass/common/account/) | `AccountResolver` and `AccountLookup`: which account owns a player's passes (always the player). |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/level/`](common/src/main/java/io/github/mcbelith/mcpass/common/level/) | `PassLevelService`, `PassEconomy`, and `LevelPurchase`: buying the next pass level. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/model/`](common/src/main/java/io/github/mcbelith/mcpass/common/model/) | `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable pass and definition values. |
-| [`common/src/main/java/io/github/mcbelith/mcpass/common/db/`](common/src/main/java/io/github/mcbelith/mcpass/common/db/) | `AbstractSqlDB` and the `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends. |
+| [`common/src/main/java/io/github/mcbelith/mcpass/common/db/`](common/src/main/java/io/github/mcbelith/mcpass/common/db/) | `AbstractSqlDB` and the `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends, and `SharedAccounts`, the shared `accounts` table per dialect. |
+| [`common/src/main/resources/schema/accounts/`](common/src/main/resources/schema/accounts/) | The canonical `accounts` statement for SQLite, MySQL, and PostgreSQL, byte for byte, pinned by `SharedAccountsTest`. |
 | [`common/src/main/java/io/github/mcbelith/mcpass/common/central/`](common/src/main/java/io/github/mcbelith/mcpass/common/central/) | `MCPassCentralServer`, the REST backend. |
-| [`common/src/test/java/io/github/mcbelith/mcpass/common/`](common/src/test/java/io/github/mcbelith/mcpass/common/) | Provider, factory, account resolver, SQLite round-trip, and 0.5.x migration tests. |
+| [`common/src/test/java/io/github/mcbelith/mcpass/common/`](common/src/test/java/io/github/mcbelith/mcpass/common/) | Provider, factory, account resolver, SQLite round-trip, shared accounts, and pass level tests. |
 
 ### `tools` — MCAgents AI tools
 
