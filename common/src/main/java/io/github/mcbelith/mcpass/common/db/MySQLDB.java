@@ -54,11 +54,17 @@ public class MySQLDB extends AbstractSqlDB {
 
     /** {@inheritDoc} */
     @Override
+    protected SharedAccounts sharedAccounts() {
+        return SharedAccounts.MYSQL;
+    }
+
+    /** {@inheritDoc} */
+    @Override
     protected String[] schemaStatements() {
         return new String[] {
             "CREATE TABLE IF NOT EXISTS mcpass_accounts ("
                 + "id BIGINT AUTO_INCREMENT PRIMARY KEY, "
-                + "account_type VARCHAR(64) NOT NULL, "
+                + "account_type VARCHAR(50) NOT NULL, "
                 + "account_uuid VARCHAR(36) NOT NULL, "
                 + "mcpass_id VARCHAR(255) NOT NULL, "
                 + "is_active BOOLEAN NOT NULL DEFAULT FALSE, "
@@ -66,6 +72,7 @@ public class MySQLDB extends AbstractSqlDB {
                 + "time_end TIMESTAMP NULL DEFAULT NULL, "
                 + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
                 + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, "
+                + "FOREIGN KEY (account_type, account_uuid) REFERENCES accounts (account_type, account_uuid) ON DELETE CASCADE, "
                 + "UNIQUE KEY uq_mcpass_accounts_account (account_type, account_uuid, mcpass_id))",
             "CREATE TABLE IF NOT EXISTS mcpass_id ("
                 + "id VARCHAR(255) PRIMARY KEY, "

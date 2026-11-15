@@ -3,7 +3,9 @@ package io.github.mcbelith.mcpass.common.db;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.UUID;
 
 /**
  * PostgreSQL implementation of {@link IMCPassDB}.
@@ -54,18 +56,31 @@ public class PostgreSQLDB extends AbstractSqlDB {
 
     /** {@inheritDoc} */
     @Override
+    protected SharedAccounts sharedAccounts() {
+        return SharedAccounts.POSTGRESQL;
+    }
+
+    /** PostgreSQL stores the account UUID natively. */
+    @Override
+    protected void bindAccountUuid(PreparedStatement ps, int index, UUID uuid) throws SQLException {
+        ps.setObject(index, uuid);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     protected String[] schemaStatements() {
         return new String[] {
             "CREATE TABLE IF NOT EXISTS mcpass_accounts ("
                 + "id BIGSERIAL PRIMARY KEY, "
-                + "account_type VARCHAR(64) NOT NULL, "
-                + "account_uuid VARCHAR(36) NOT NULL, "
+                + "account_type VARCHAR(50) NOT NULL, "
+                + "account_uuid UUID NOT NULL, "
                 + "mcpass_id VARCHAR(255) NOT NULL, "
                 + "is_active BOOLEAN NOT NULL DEFAULT FALSE, "
                 + "points INT NOT NULL DEFAULT 0, "
                 + "time_end TIMESTAMP NULL DEFAULT NULL, "
                 + "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
                 + "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, "
+                + "FOREIGN KEY (account_type, account_uuid) REFERENCES accounts (account_type, account_uuid) ON DELETE CASCADE, "
                 + "CONSTRAINT uq_mcpass_accounts_account UNIQUE (account_type, account_uuid, mcpass_id))",
             "CREATE TABLE IF NOT EXISTS mcpass_id ("
                 + "id VARCHAR(255) PRIMARY KEY, "
