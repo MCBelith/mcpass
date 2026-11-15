@@ -1,7 +1,7 @@
 name: ${name}
 version: ${version}
 main: io.github.mcbelith.mcpass.foliamc.MCPassPlugin
-softdepend: [MCAgents, MCEconomy]
+softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]
 commands:
   mcpass:
     description: Main command for the MCPass system

@@ -68,3 +68,9 @@ they are installed.
 * Tests: `SharedAccountsTest` (SHA-256 pins) and `SQLiteSharedAccountsTest`; 50 tests pass.
 * Docs: `wiki/system.md` storage and data model, INDEX.md.
 * Next: task 3 adds the soft dependencies.
+
+### Task 3, chore/softdepend-universe
+
+* Every `plugin.yml` soft depends on `[MCAgents, MCEconomy, MCMultiverse, MCRealm]`, and
+  `wiki/requirements.md` names both new soft dependencies.
+* Next: task 4 cuts `0.10.0`.
