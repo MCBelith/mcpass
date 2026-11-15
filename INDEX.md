@@ -126,5 +126,6 @@ Each module supplies a concrete plugin entry extending the bukkit core, plus its
 | [`wiki/logs/0/7/0/CHANGELOG.md`](wiki/logs/0/7/0/CHANGELOG.md) | Release notes for 0.7.0. |
 | [`wiki/logs/0/8/0/CHANGELOG.md`](wiki/logs/0/8/0/CHANGELOG.md) | Release notes for 0.8.0. |
 | [`wiki/logs/0/9/0/CHANGELOG.md`](wiki/logs/0/9/0/CHANGELOG.md) | Release notes for 0.9.0. |
+| [`wiki/logs/0/10/0/CHANGELOG.md`](wiki/logs/0/10/0/CHANGELOG.md) | Release notes for 0.10.0. |
 | [`wiki/requirements.md`](wiki/requirements.md) | Project requirements. |
 | [`wiki/system.md`](wiki/system.md) | System architecture documentation. |
