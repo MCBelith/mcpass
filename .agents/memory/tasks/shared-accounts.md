@@ -5,9 +5,9 @@ description: Task record for MCPass 0.10.0, every pass row keyed to the shared a
 
 # Shared accounts
 
-**Status:** in progress
+**Status:** done
 
-*Opened on project version 0.9.0.*
+*Opened on project version 0.9.0; closed on 0.10.0.*
 
 ## Goal
 
@@ -44,10 +44,10 @@ they are installed.
 
 | # | Title | Branch | PR |
 |---|---|---|---|
-| 1 | Task record | `plan/shared-accounts` | |
-| 2 | Key passes to the shared accounts table | `feat/shared-accounts` | |
-| 3 | Soft depend on MCMultiverse and MCRealm | `chore/softdepend-universe` | |
-| 4 | Release | `release/0.10.0` | |
+| 1 | Task record | `plan/shared-accounts` | #24 |
+| 2 | Key passes to the shared accounts table | `feat/shared-accounts` | #25 |
+| 3 | Soft depend on MCMultiverse and MCRealm | `chore/softdepend-universe` | #26 |
+| 4 | Release | `release/0.10.0` | #27 |
 
 ## Progress
 
@@ -74,3 +74,7 @@ they are installed.
 * Every `plugin.yml` soft depends on `[MCAgents, MCEconomy, MCMultiverse, MCRealm]`, and
   `wiki/requirements.md` names both new soft dependencies.
 * Next: task 4 cuts `0.10.0`.
+
+### Task 4, release/0.10.0
+
+* Set `project-version` to `0.10.0` and added `wiki/logs/0/10/0/CHANGELOG.md` with its INDEX.md row.
