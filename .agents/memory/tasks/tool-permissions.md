@@ -1,5 +1,5 @@
 ---
-name: tool-permissions
+name: Tool Permissions
 description: Task record for giving every MCPass AI tool a permission node that MCAgents 6.9.0 filters a player's tool list by, released as 0.7.0.
 ---
 

@@ -1,5 +1,5 @@
 ---
-name: profession-wearing
+name: Profession Wearing
 description: Task record for MCPass 0.9.0, every pass owned by the player account, the MCIdentity bridge removed, and the pre 0.6.0 identity_uuid migration deleted.
 ---
 
