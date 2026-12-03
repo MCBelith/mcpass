@@ -5,7 +5,7 @@ description: Lists every rule, knowledge and orientation file in the MCPass .age
 
 # Agents Index
 
-Scope: `.agents/` except `.agents/memory/` and `.agents/index/`.
+Scope: `.agents/` except `.agents/memory/`, `.agents/skills/` and `.agents/index/`.
 Parent: [Root Index](root-index.md).
 
 | File | Purpose |

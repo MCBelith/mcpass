@@ -40,4 +40,5 @@ conventions and are not restated in this repository.
 | Rules for any change | [`.agents/rules/repository.md`](.agents/rules/repository.md) |
 | Accounts and tables | [`.agents/knowledge/account-model.md`](.agents/knowledge/account-model.md) |
 | MCAgents and MCEconomy bridges | [`.agents/knowledge/host-bridges.md`](.agents/knowledge/host-bridges.md) |
+| Repeatable tasks (backend, AI tool, subcommand) | [`.agents/index/skills-index.md`](.agents/index/skills-index.md) |
 | Prior work | [`.agents/index/memory-index.md`](.agents/index/memory-index.md) |
