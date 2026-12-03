@@ -1,10 +1,11 @@
 ---
-name: mcpass-modernize
+name: MCPass Modernize
 description: Task record for bringing MCPass up to the MCAgents layout, the MCEngine build and CI, MCAgents tools, and optional MCIdentity with account_type/account_uuid keys.
-status: done
 ---
 
 # MCPass modernize
+
+Status: done
 
 **Goal.** MCPass matches the other MCEngine-family plugins: the MCAgents project
 layout and versions, the shared MCEngine build logic and release workflows, AI tools

@@ -1,5 +1,5 @@
 ---
-name: shared-accounts
+name: Shared Accounts
 description: Task record for MCPass 0.10.0, every pass row keyed to the shared accounts table and MCMultiverse and MCRealm added as soft dependencies.
 ---
 
