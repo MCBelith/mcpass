@@ -1,9 +1,18 @@
 ---
 name: Wiki Sync Rules
-description: Which wiki/ page a user-facing MCPass change must update in the same pull request.
+description: Which wiki/ page or README section a user-facing MCPass change must update in the same pull request.
+tags:
+  - agents/domain
+  - area/wiki
+source-paths:
+  - wiki/
+  - README.md
+updated: 2026-12-04
 ---
 
 # Wiki Sync Rules
+
+`README.md` and `wiki/` are human-facing docs. Update them alongside code; never move their content into `.agents/`.
 
 | Change | Update |
 |---|---|
@@ -19,6 +28,10 @@ description: Which wiki/ page a user-facing MCPass change must update in the sam
 
 * `README.md` holds only an overview. Detail lives in `wiki/`, in lowercase
   hyphenated file names.
+* The first section of `README.md` keeps the project hosting links exactly: platform
+  [github.com](https://github.com), organization `MCBelith`, repository `mcpass`, each as
+  a clickable link.
+* Release notes live in `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md`; see [[cut-a-release]].
 * Do not add a `.env.example`. Document environment variables in
   `wiki/environment.md` with code blocks and placeholder values such as
   `your_github_token`.
