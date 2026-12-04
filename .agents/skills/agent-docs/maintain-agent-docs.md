@@ -40,7 +40,7 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 
 - File names are lowercase kebab-case `.md` and unique across all of `.agents/`.
 - History entries are `{YYYY-MM-DD}-{slug}.md`; decisions are `{NNNN}-{slug}.md`, numbered sequentially and never reused.
-- Inside `.agents/`, link with wikilinks by file name only: `[[account-model]]`, `[[account-model#Tables]]`, `[[file\|Text]]` inside tables. Quote wikilinks in YAML.
+- Inside `.agents/`, link with wikilinks by file name only: `[[account-model]]`, `[[account-model#Tables]]`, `[[account-model\|Account Model]]` inside tables. Quote wikilinks in YAML.
 - `AGENTS.md` uses relative Markdown links such as `.agents/common/account-model.md`, never wikilinks.
 
 ## Frontmatter

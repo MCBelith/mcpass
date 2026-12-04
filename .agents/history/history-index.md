@@ -10,6 +10,8 @@ updated: 2026-12-04
 
 ## 2026
 
+- 2026-12-04: [[2026-12-04-update-agent-docs|Update Agent Docs]]
+
 - 2026-11-15: [[2026-11-15-shared-accounts|Shared Accounts]]
 - 2026-11-14: [[2026-11-14-profession-wearing|Profession Wearing]]
 - 2026-11-13: [[2026-11-13-pass-levels|Pass Levels]]

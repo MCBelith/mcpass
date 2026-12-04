@@ -14,4 +14,5 @@ updated: 2026-12-04
 
 ## Planned
 
+- [ ] Run `./gradlew build` and record the result in [[project-status]]: evidence: [[2026-12-04-update-agent-docs]] (not run in that task).
 - [ ] Fold the level columns into the `CREATE TABLE` statements instead of adding them in place with `AbstractSqlDB.addLevelColumns`: evidence: `common/src/main/java/io/github/mcbelith/mcpass/common/db/AbstractSqlDB.java`, follow-up noted in [[2026-11-14-profession-wearing]].
