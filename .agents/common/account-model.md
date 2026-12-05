@@ -1,9 +1,23 @@
 ---
 name: Account Model
 description: How MCPass keys every pass to an account in the shared accounts table, and which tables MCPass owns.
+tags:
+  - agents/domain
+  - area/common/account
+related:
+  - "[[host-bridges]]"
+  - "[[0002-key-passes-by-account]]"
+  - "[[0005-reference-shared-accounts-table]]"
+source-paths:
+  - common/src/main/java/io/github/mcbelith/mcpass/common/account/
+  - common/src/main/java/io/github/mcbelith/mcpass/common/db/
+  - common/src/main/resources/schema/accounts/
+updated: 2026-12-04
 ---
 
 # Account Model
+
+Every MCPass pass row belongs to an account in the shared `accounts` table; this file owns the account key and the table layout.
 
 ## Who owns a pass
 
@@ -31,4 +45,4 @@ types are constants in `AccountTypes`; never hardcode one in new code.
 * `AbstractSqlDB` inserts the account row before a pass is first written.
 * MCPass never creates `account_property`; it belongs to MCMultiverse and MCRealm.
 * MCEconomy keys wallets the same way, so a pass account pays from the matching
-  wallet (see [Host Bridges](host-bridges.md)).
+  wallet (see [[host-bridges]]).

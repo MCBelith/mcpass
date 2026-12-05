@@ -1,6 +1,18 @@
 ---
 name: Host Bridges
 description: How MCPass binds the optional MCAgents and MCEconomy plugins by reflection, and how each degrades when absent.
+tags:
+  - agents/domain
+  - area/bukkit
+related:
+  - "[[add-ai-tool]]"
+  - "[[0003-bind-optional-hosts-by-reflection]]"
+source-paths:
+  - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/
+  - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/
+  - tools/
+  - common/src/main/java/io/github/mcbelith/mcpass/common/level/
+updated: 2026-12-04
 ---
 
 # Host Bridges
@@ -14,7 +26,7 @@ dependency. Each is bound through its own plugin classloader.
 * `tools` defines the AI tools in pure Java. `bukkit/agents/MCAgentsBridge`
   registers them reflectively and `BukkitPassToolPort` gives them live data.
 * Every tool has a permission node `mcpass.tool.<tool name>`, all default `true`
-  under `mcpass.tool.*`. A new tool needs its node in all four `plugin.yml` files.
+  under `mcpass.tool.*`. A new tool needs its node in all four `plugin.yml` files ([[plugin-descriptors#^four-descriptors]]).
 
 ## MCEconomy
 

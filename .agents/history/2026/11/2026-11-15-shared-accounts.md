@@ -1,9 +1,13 @@
 ---
-name: Shared Accounts
+name: 2026-11-15 Shared Accounts
 description: Task record for MCPass 0.10.0, every pass row keyed to the shared accounts table and MCMultiverse and MCRealm added as soft dependencies.
+tags:
+  - agents/history
+  - area/release
+date: 2026-11-15
 ---
 
-# Shared accounts
+# 2026-11-15 Shared Accounts
 
 **Status:** done
 

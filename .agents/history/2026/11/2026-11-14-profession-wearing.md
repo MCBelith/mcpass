@@ -1,9 +1,13 @@
 ---
-name: Profession Wearing
+name: 2026-11-14 Profession Wearing
 description: Task record for MCPass 0.9.0, every pass owned by the player account, the MCIdentity bridge removed, and the pre 0.6.0 identity_uuid migration deleted.
+tags:
+  - agents/history
+  - area/release
+date: 2026-11-14
 ---
 
-# Profession wearing
+# 2026-11-14 Profession Wearing
 
 **Status:** done
 

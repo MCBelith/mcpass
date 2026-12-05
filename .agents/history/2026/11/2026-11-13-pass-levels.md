@@ -1,9 +1,13 @@
 ---
-name: Pass Levels
+name: 2026-11-13 Pass Levels
 description: Task record for pass levels bought with a per-pass MCEconomy currency, the /pass alias, and the reserved base-currency check; closes with release 0.8.0.
+tags:
+  - agents/history
+  - area/release
+date: 2026-11-13
 ---
 
-# Pass levels
+# 2026-11-13 Pass Levels
 
 **Status:** done
 

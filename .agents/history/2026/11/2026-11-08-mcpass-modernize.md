@@ -1,9 +1,13 @@
 ---
-name: MCPass Modernize
+name: 2026-11-08 MCPass Modernize
 description: Task record for bringing MCPass up to the MCAgents layout, the MCEngine build and CI, MCAgents tools, and optional MCIdentity with account_type/account_uuid keys.
+tags:
+  - agents/history
+  - area/release
+date: 2026-11-08
 ---
 
-# MCPass modernize
+# 2026-11-08 MCPass Modernize
 
 Status: done
 
