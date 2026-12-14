@@ -28,7 +28,7 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 | `.agents/bukkit/` | The `bukkit` module: host bridges |
 | `.agents/platforms/` | Per-platform `plugin.yml` and `config.yml` |
 | `.agents/wiki/` | Rules for keeping `README.md` and `wiki/` in sync |
-| `.agents/skills/{area}/` | Procedures: `agent-docs`, `build`, `commands`, `release`, `storage`, `tools` |
+| `.agents/skills/{skill-name}/SKILL.md` | Procedures, one folder per skill. |
 | `.agents/state/` | `project-status.md`, `open-work.md`, `known-issues.md` (present tense only) |
 | `.agents/history/{YYYY}/{MM}/` | Append-only change records, plus `history-index.md` |
 | `.agents/decisions/` | `{NNNN}-{slug}.md` records, plus `decisions-index.md` |
