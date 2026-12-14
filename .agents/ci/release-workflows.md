@@ -5,7 +5,7 @@ tags:
   - agents/domain
   - area/ci
 related:
-  - "[[cut-a-release]]"
+  - "[Cut a Release](../skills/cut-a-release/SKILL.md)"
   - "[[0001-adopt-mcengine-convention-plugin]]"
 source-paths:
   - .github/workflows/
@@ -40,4 +40,4 @@ Never change any of these without explicit approval from the owner.
 
 ## Related
 
-- [[cut-a-release|Cut a Release]]: the release procedure.
+- [Cut a Release](../skills/cut-a-release/SKILL.md): the release procedure.

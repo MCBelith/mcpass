@@ -1,13 +1,10 @@
 ---
-name: Add an AI Tool
+name: add-ai-tool
 description: Add an MCAgents AI tool to the tools module with its permission node and tests. Use when MCPass exposes a new read to MCAgents.
-tags:
-  - agents/skill
-  - area/tools
-related:
-  - "[[host-bridges]]"
-  - "[[0004-own-passes-by-player-account]]"
-updated: 2026-12-04
+metadata:
+  tags: agents/skill area/tools
+  related: "host-bridges 0004-own-passes-by-player-account"
+  updated: "2026-12-14"
 ---
 
 # Add an AI Tool

@@ -1,13 +1,10 @@
 ---
-name: Add a Database Backend
+name: add-database-backend
 description: Add an IMCPassDB storage backend with its database.type value, driver, config block and test. Use when MCPass must store passes in a new database.
-tags:
-  - agents/skill
-  - area/common/db
-related:
-  - "[[account-model]]"
-  - "[[plugin-descriptors]]"
-updated: 2026-12-04
+metadata:
+  tags: agents/skill area/common/db
+  related: "account-model plugin-descriptors"
+  updated: "2026-12-14"
 ---
 
 # Add a Database Backend
