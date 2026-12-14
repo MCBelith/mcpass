@@ -31,7 +31,7 @@ updated: 2026-12-04
 * The first section of `README.md` keeps the project hosting links exactly: platform
   [github.com](https://github.com), organization `MCBelith`, repository `mcpass`, each as
   a clickable link.
-* Release notes live in `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md`; see [[cut-a-release]].
+* Release notes live in `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md`; see [Cut a Release](../skills/cut-a-release/SKILL.md).
 * Do not add a `.env.example`. Document environment variables in
   `wiki/environment.md` with code blocks and placeholder values such as
   `your_github_token`.

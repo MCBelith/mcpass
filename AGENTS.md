@@ -59,11 +59,11 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 ## Skills
 
 - [Build and Test](.agents/skills/build/build-and-test.md): verify any change.
-- [Add a Pass Subcommand](.agents/skills/commands/add-subcommand.md): `/mcpass` gains a subcommand.
-- [Add a Database Backend](.agents/skills/storage/add-database-backend.md): a new `database.type`.
-- [Add an AI Tool](.agents/skills/tools/add-ai-tool.md): a new MCAgents tool.
-- [Cut a Release](.agents/skills/release/cut-a-release.md): an approved version ships.
-- [Maintain Agent Docs](.agents/skills/agent-docs/maintain-agent-docs.md): keep `.agents/` current.
+- [Add a Pass Subcommand](.agents/skills/add-subcommand/SKILL.md): `/mcpass` gains a subcommand.
+- [Add a Database Backend](.agents/skills/add-database-backend/SKILL.md): a new `database.type`.
+- [Add an AI Tool](.agents/skills/add-ai-tool/SKILL.md): a new MCAgents tool.
+- [Cut a Release](.agents/skills/cut-a-release/SKILL.md): an approved version ships.
+- [Maintain Agent Docs](.agents/skills/maintain-agent-docs/SKILL.md): keep `.agents/` current.
 
 ## State and History
 
@@ -76,5 +76,5 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 ## Working Rules
 
 - Before starting a task, read Project Status and Open Work.
-- After changing the repository, update the affected `.agents/` files and add a history entry, as described in [Maintain Agent Docs](.agents/skills/agent-docs/maintain-agent-docs.md).
+- After changing the repository, update the affected `.agents/` files and add a history entry, as described in [Maintain Agent Docs](.agents/skills/maintain-agent-docs/SKILL.md).
 - `.agents/plans/` is local scratch and is never committed.

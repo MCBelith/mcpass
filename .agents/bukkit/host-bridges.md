@@ -5,7 +5,7 @@ tags:
   - agents/domain
   - area/bukkit
 related:
-  - "[[add-ai-tool]]"
+  - "[Add an AI Tool](../skills/add-ai-tool/SKILL.md)"
   - "[[0003-bind-optional-hosts-by-reflection]]"
 source-paths:
   - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/
