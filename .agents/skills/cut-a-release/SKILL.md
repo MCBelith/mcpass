@@ -1,12 +1,10 @@
 ---
-name: Cut a Release
+name: cut-a-release
 description: Prepare an MCPass release branch so the Publish and Release workflows ship it. Use only when the owner has approved a new version.
-tags:
-  - agents/skill
-  - area/ci
-related:
-  - "[[release-workflows]]"
-updated: 2026-12-04
+metadata:
+  tags: agents/skill area/ci
+  related: "release-workflows"
+  updated: "2026-12-14"
 ---
 
 # Cut a Release

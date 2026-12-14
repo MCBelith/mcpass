@@ -1,13 +1,10 @@
 ---
-name: Add a Pass Subcommand
+name: add-subcommand
 description: Add a /mcpass subcommand with its handler, help line, tab completion and permission. Use when /mcpass (alias /pass) gains a subcommand.
-tags:
-  - agents/skill
-  - area/bukkit/commands
-related:
-  - "[[module-layout]]"
-  - "[[plugin-descriptors]]"
-updated: 2026-12-04
+metadata:
+  tags: agents/skill area/bukkit/commands
+  related: "module-layout plugin-descriptors"
+  updated: "2026-12-14"
 ---
 
 # Add a Pass Subcommand
