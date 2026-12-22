@@ -18,6 +18,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 - Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.3.0 (`build.gradle`, `settings.gradle`).
 - Bukkit, Paper and Folia APIs for Minecraft 26.3; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCPass central REST server.
+- MCLibs 0.1.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
 ## Repository Map
@@ -25,10 +26,10 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | Path | Purpose |
 |------|---------|
 | `api/` | Pure Java contracts and models. Published. |
-| `common/` | `MCPassProvider`, accounts, levels, storage backends. Published. |
+| `common/` | `MCPassProvider`, levels, storage backends. Published. |
 | `tools/` | Pure Java MCAgents AI tools. Published. |
-| `bukkit/` | Plugin core: commands, GUIs, editor, schedulers, host bridges. Published. |
-| `platforms/engine/` | Entry point, `plugin.yml`, `config.yml` and the only distributed jar. |
+| `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. |
+| `platforms/engine/` | `plugin.yml`, `config.yml` and the only distributed jar. No Java. |
 | `.github/workflows/` | Publish and Release workflows. |
 | `wiki/` | Human docs and changelogs (`wiki/logs/`). |
 | `.devcontainer/` | Java 25 dev container. |
@@ -36,13 +37,15 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 ## Key Boundaries
 
 - `api`, `common` and `tools` never import a platform or host plugin type; see [Module Layout](.agents/architecture/module-layout.md).
-- MCAgents and MCEconomy are optional and bound by reflection; see [Host Bridges](.agents/bukkit/host-bridges.md).
+- Shared code comes from MCLibs and is never copied or shaded; see [Module Layout](.agents/architecture/module-layout.md).
+- MCAgents and MCEconomy are optional; see [Host Bridges](.agents/bukkit/host-bridges.md).
 - Pass data is keyed by `(account_type, account_uuid)`; see [Account Model](.agents/common/account-model.md).
 - Never change `project-version` or any other version carrier without the owner's approval; see [Release Workflows](.agents/ci/release-workflows.md).
 
 ## External Integrations
 
-- MCAgents and MCEconomy plugins: reflective bridges in `bukkit/`, see [Host Bridges](.agents/bukkit/host-bridges.md).
+- MCLibs (`MCEngine/plugin-libs`), required: see [Decision 0006](.agents/decisions/0006-shared-code-from-mclibs.md).
+- MCAgents and MCEconomy, optional: see [Host Bridges](.agents/bukkit/host-bridges.md).
 - MCMultiverse and MCRealm: shared `accounts` table and `softdepend`, see [Account Model](.agents/common/account-model.md).
 - `MCEngine/gradle-plugin` and `MCEngine/actions`: build logic and reusable workflows, see [Gradle Build](.agents/gradle/gradle-build.md) and [Release Workflows](.agents/ci/release-workflows.md).
 

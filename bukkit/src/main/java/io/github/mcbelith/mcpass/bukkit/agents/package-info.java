@@ -1,5 +1,4 @@
 /**
- * The MCAgents integration boundary: binds the {@code tools} module's AI tools to
- * a running MCAgents by reflection, so MCPass never compiles against MCAgents.
+ * What the AI tools need from the running server.
  */
 package io.github.mcbelith.mcpass.bukkit.agents;

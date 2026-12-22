@@ -28,20 +28,23 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 | Module | What it holds | Published |
 |---|---|---|
-| `api` | Contracts and models: `PassProvider`, `api/model` (`MCPass`, `MCPassDefinition`, `Account`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
-| `common` | `MCPassProvider` (facade and RAM active-pass cache), `MCPassManager` (backend factory), `account/`, `level/`, `cache/PassPageMemory`, `db/` backends, `central/MCPassCentralServer`, `resources/schema/accounts/`. | Yes, `mcpass-common` |
-| `tools` | MCAgents AI tools (`PassTools`, `PluginTool`, `MCAgentsToolAdapter`, `PassToolPort`). `compileOnly` on `api`. | Yes, `mcpass-tools` |
-| `bukkit` | `AbstractMCPassPlugin`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `scheduler/`, `agents/` (MCAgents bridge), `economy/` (MCEconomy bridge), `util/` (head items, `InventorySerialization`). | Yes, `mcpass-bukkit` |
-| `platforms:engine` | `MCPassEnginePlugin`, which detects the server and installs the matching scheduler, `FoliaPlatformScheduler`, `plugin.yml` and `config.yml`. Shades every module into the one jar. | No |
+| `api` | Contracts and models: `PassProvider`, `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
+| `common` | `MCPassProvider` (facade), `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
+| `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
+| `bukkit` | `MCPassPlugin`, the entry point on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. | Yes, `mcpass-bukkit` |
+| `platforms:engine` | `plugin.yml`, `config.yml` and their test. No Java of its own. Shades every module into the one jar. | No |
+
+In `gui/`, `PassGuiService` is the player's menu, `PassSelectionMenu` and `PassItemEditor` are the editor, `PassDefinitionActions` creates passes and sets heads, and `MenuLayout` is the layout all of them share. In `commands/`, `MCPassCommand` routes, `PassAdminCommands` and `PassLevelCommands` hold the larger subcommands, and `PassPermissions` the nodes.
 
 Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `.devcontainer/` (Java 25 dev container), `.github/workflows/` (see [[release-workflows]]), `wiki/` (human docs, see [[wiki-sync-rules]]).
 
 ## Rules and Invariants
 
-- `api`, `common` and `tools` are pure Java. Never import a Bukkit, platform, MCEconomy or MCAgents type there. Platform code lives only in `bukkit` and `platforms:engine`. ^module-boundaries
-- MCAgents and MCEconomy are reached only through the reflective bridges in `bukkit`; see [[host-bridges]]. MCIdentity is not used at all.
-- All pass data is keyed by `(account_type, account_uuid)` through `AccountResolver`; see [[account-model]].
-- World and player work goes through `PlatformScheduler` from the `Schedulers` registry. Never call the Bukkit scheduler directly (Folia).
+- `api`, `common` and `tools` are pure Java. Never import a Bukkit, platform, MCEconomy or MCAgents type there. Platform code lives only in `bukkit`. ^module-boundaries
+- MCLibs supplies the account key, the shared `accounts` table, the agent contract, the central client, head textures and the scheduler. It is a hard dependency, compiled against as `compileOnly` and never shaded or copied; see [[0006-shared-code-from-mclibs]].
+- MCAgents and MCEconomy are optional; see [[host-bridges]]. MCIdentity is not used at all.
+- All pass data is keyed by `(account_type, account_uuid)`; see [[account-model]].
+- Player work goes through the MCLibs `PlatformScheduler` that `MCPassPlugin` creates and passes on. Never call the Bukkit scheduler directly (Folia). Messages sent from a storage callback go through `Replies`.
 - Only `platforms:engine` produces a distributed jar.
 
 ## Related

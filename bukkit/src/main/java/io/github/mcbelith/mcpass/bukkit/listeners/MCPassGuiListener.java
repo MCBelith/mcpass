@@ -7,67 +7,40 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.inventory.InventoryHolder;
 
 /**
- * Handles clicks inside the pass menus.
- *
- * <p>The menus are read-only, so every click and drag is cancelled to keep items
- * from being taken. Clicks on the control row turn the page by rebuilding it from
- * the snapshot the {@link PassGuiHolder} carries, or open the Unavailable menu —
- * no other slot does anything, since passes are activated only by their item.</p>
+ * Keeps the pass menus read-only and passes clicks in them on.
  */
-public class MCPassGuiListener implements Listener {
+public final class MCPassGuiListener implements Listener {
 
-    /**
-     * The service used to rebuild pages on navigation.
-     */
-    private final PassGuiService guiService;
+    private final PassGuiService menu;
 
     /**
      * Creates the listener.
-     * @param guiService The GUI service.
+     * @param menu The pass menu.
      */
-    public MCPassGuiListener(PassGuiService guiService) {
-        this.guiService = guiService;
+    public MCPassGuiListener(PassGuiService menu) {
+        this.menu = menu;
     }
 
     /**
-     * Cancels item movement in a pass menu and applies pagination navigation.
-     * @param event The click event.
+     * Handles a click in a pass menu.
+     * @param event The click.
      */
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        InventoryHolder holder = event.getInventory().getHolder();
-        if (!(holder instanceof PassGuiHolder passHolder)) {
-            return;
-        }
-        event.setCancelled(true); // read-only menu
-
-        if (event.getClickedInventory() != event.getView().getTopInventory()) {
-            return; // click landed in the player's own inventory
-        }
-        if (!(event.getWhoClicked() instanceof Player player)) {
-            return;
-        }
-
-        switch (guiService.actionAt(passHolder, event.getRawSlot())) {
-            case PREVIOUS -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getAccount(), passHolder.getPasses(), passHolder.getActivePass(),
-                passHolder.getPage() - 1);
-            case NEXT -> guiService.openPage(player, passHolder.getType(),
-                passHolder.getAccount(), passHolder.getPasses(), passHolder.getActivePass(),
-                passHolder.getPage() + 1);
-            case OPEN_UNAVAILABLE -> guiService.openUnavailableFor(player, passHolder.getAccount());
-            case NONE -> {
-                // A content, filler, or active-pass slot: nothing to do beyond the cancel.
+        if (event.getInventory().getHolder() instanceof PassGuiHolder holder) {
+            event.setCancelled(true);
+            if (event.getClickedInventory() == event.getView().getTopInventory()
+                    && event.getWhoClicked() instanceof Player player) {
+                menu.click(player, holder, event.getRawSlot());
             }
         }
     }
 
     /**
-     * Cancels dragging inside a pass menu.
-     * @param event The drag event.
+     * Refuses a drag in a pass menu.
+     * @param event The drag.
      */
     @EventHandler
     public void onDrag(InventoryDragEvent event) {

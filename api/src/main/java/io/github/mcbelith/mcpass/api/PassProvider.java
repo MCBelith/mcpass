@@ -1,7 +1,7 @@
 package io.github.mcbelith.mcpass.api;
 
-import io.github.mcbelith.mcpass.api.model.Account;
-import io.github.mcbelith.mcpass.api.model.AccountTypes;
+import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.api.account.AccountTypes;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 
 import java.time.Instant;
@@ -19,7 +19,8 @@ import java.util.concurrent.CompletableFuture;
 public interface PassProvider {
 
     /**
-     * Grants an account ownership of a pass.
+     * Grants an account ownership of a pass. The pass starts inactive with zero
+     * points and no expiry; a pass the account already owns is left alone.
      * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @return A CompletableFuture that completes when created.
@@ -74,6 +75,7 @@ public interface PassProvider {
 
     /**
      * Atomically adds points to a pass's progress (negative to subtract).
+     * The stored value never drops below zero.
      * @param account The owning account.
      * @param mcpassId The pass definition code.
      * @param amount The signed amount of points to add.
@@ -109,7 +111,5 @@ public interface PassProvider {
      * @param next The level to set.
      * @return A CompletableFuture resolving to true when the level changed.
      */
-    default CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
-        return CompletableFuture.failedFuture(new UnsupportedOperationException("Pass levels are not supported"));
-    }
+    CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next);
 }

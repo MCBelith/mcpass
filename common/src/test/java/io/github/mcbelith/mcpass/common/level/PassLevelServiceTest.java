@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.common.level;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import org.junit.jupiter.api.AfterEach;

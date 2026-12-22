@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.common;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the {@link MCPassProvider} facade over a real SQLite backend: pass code
- * lowercasing, the create-then-activate flow, and RAM active-pass cache sync.
+ * lowercasing and the create-then-activate flow.
  */
 class MCPassProviderTest {
 
@@ -34,7 +34,6 @@ class MCPassProviderTest {
         db.initializeSchema().join();
         provider = new MCPassProvider(db);
         owner = Account.player(UUID.randomUUID());
-        MCPassManager.clearCache();
     }
 
     @AfterEach
@@ -57,21 +56,18 @@ class MCPassProviderTest {
     }
 
     @Test
-    @DisplayName("setActivePass creates the pass, activates it, and caches it")
+    @DisplayName("setActivePass creates the pass and activates it")
     void setActivePassFlow() {
         provider.setActivePass(owner, "Season1").join();
 
         assertEquals("season1", provider.getActivePass(owner).join().orElseThrow().getMcpassId());
-        assertEquals("season1", provider.getCachedActivePass(owner).orElseThrow());
 
         provider.setActivePass(owner, "season2").join();
         assertEquals("season2", provider.getActivePass(owner).join().orElseThrow().getMcpassId());
-        assertEquals("season2", provider.getCachedActivePass(owner).orElseThrow());
         assertEquals(1, provider.getPasses(owner).join().stream().filter(p -> p.isActive()).count());
 
         provider.clearActivePass(owner).join();
         assertFalse(provider.getActivePass(owner).join().isPresent());
-        assertFalse(provider.getCachedActivePass(owner).isPresent());
     }
 
     @Test

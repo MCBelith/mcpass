@@ -18,6 +18,6 @@ updated: 2026-12-22
 ## No Live Server Test ^no-live-server-test
 
 - **Where:** `bukkit/`, `platforms/engine/`
-- **Symptom:** the plugin is covered only by unit tests in `common` and `tools`; `bukkit` and the platform module have no tests and no recorded run on a live server.
+- **Symptom:** the plugin is covered only by unit tests in `common` and `tools`; there is no recorded run on a live server.
 - **Workaround:** none.
 - **Evidence:** [[2026-11-13-pass-levels]]; [[gradle-build#Tests]].

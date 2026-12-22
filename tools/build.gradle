@@ -2,4 +2,5 @@
 // consumers; the engine jar bundles both.
 dependencies {
     compileOnly project(':api')
+    compileOnly 'io.github.mcengine:plugin-libs-api:0.1.0'
 }

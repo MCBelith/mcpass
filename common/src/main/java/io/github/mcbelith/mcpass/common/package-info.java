@@ -1,7 +1,6 @@
 /**
- * Cross-platform data layer for MCPass: {@code MCPassProvider} (the
- * {@code IMCPassDB} facade plus RAM active-pass cache sync) and
- * {@code MCPassManager} (the {@code database.type} backend factory and the
- * cached active-pass state).
+ * Cross-platform data layer for MCPass: {@code MCPassProvider}, the API over
+ * the running storage backend, and {@code MCPassManager}, which builds the
+ * backend {@code database.type} selects.
  */
 package io.github.mcbelith.mcpass.common;

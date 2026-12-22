@@ -3,7 +3,7 @@ name: Decisions Index
 description: Numbered list of the significant technical decisions recorded for the MCPass repository, with their status.
 tags:
   - agents/decision
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Decisions Index
@@ -13,3 +13,4 @@ updated: 2026-12-04
 - 0003: [[0003-bind-optional-hosts-by-reflection|Bind optional host plugins by reflection]] (accepted)
 - 0004: [[0004-own-passes-by-player-account|Own every pass by the player account]] (accepted)
 - 0005: [[0005-reference-shared-accounts-table|Reference the shared accounts table]] (accepted)
+- 0006: [[0006-shared-code-from-mclibs|Shared code from MCLibs]] (accepted)

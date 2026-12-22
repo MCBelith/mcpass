@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.economy;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.level.PassEconomy;
 import org.bukkit.plugin.Plugin;
 

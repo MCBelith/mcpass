@@ -6,5 +6,6 @@ plugins {
 
 mcengineBuild {
     pluginName = 'MCPass'
+    packageRepositories = ['MCEngine/plugin-libs']
     publishedModules.add('tools')
 }

@@ -1,120 +1,29 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
-import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
+import io.github.mcengine.mclibs.api.account.Account;
 
 import java.util.List;
 
 /**
- * {@link InventoryHolder} that marks an inventory as an MCPass menu and carries
- * the state needed to paginate it.
- *
- * <p>Because the holder keeps the full snapshot of passes for the tier, the
- * click listener can turn pages without touching the database again — it just
- * rebuilds the requested page from this snapshot.</p>
+ * One page of a pass menu, with every pass of the menu, so that turning a page
+ * reads nothing from storage.
  */
-public class PassGuiHolder implements InventoryHolder {
+public final class PassGuiHolder extends MenuHolder {
 
-    /**
-     * The tier this menu shows.
-     */
-    private final PassGuiType type;
+    final PassGuiType type;
+    final Account account;
+    final List<MCPass> passes;
+    /** The active pass in the control bar; null when there is none. */
+    final MCPass activePass;
+    /** The zero-based page. */
+    final int page;
 
-    /**
-     * The account whose passes are shown.
-     */
-    private final Account account;
-
-    /**
-     * The full, ordered snapshot of passes for this menu.
-     */
-    private final List<MCPass> passes;
-
-    /**
-     * The account's active pass, shown in the control row of the Available
-     * menu; null when there is no active pass or on the Unavailable menu.
-     */
-    private final MCPass activePass;
-
-    /**
-     * The zero-based page index currently displayed.
-     */
-    private final int page;
-
-    /**
-     * The built inventory, assigned once populated.
-     */
-    private Inventory inventory;
-
-    /**
-     * Creates a holder for one rendered page.
-     * @param type The menu.
-     * @param account The owning account.
-     * @param passes The full snapshot of passes for the menu.
-     * @param activePass The active pass shown in the control row, or null.
-     * @param page The zero-based page index.
-     */
-    public PassGuiHolder(PassGuiType type, Account account, List<MCPass> passes, MCPass activePass, int page) {
+    PassGuiHolder(PassGuiType type, Account account, List<MCPass> passes, MCPass activePass, int page) {
         this.type = type;
         this.account = account;
         this.passes = passes;
         this.activePass = activePass;
         this.page = page;
-    }
-
-    /**
-     * Gets the tier this menu shows.
-     * @return The tier.
-     */
-    public PassGuiType getType() {
-        return type;
-    }
-
-    /**
-     * Gets the account whose passes are shown.
-     * @return The owning account.
-     */
-    public Account getAccount() {
-        return account;
-    }
-
-    /**
-     * Gets the full snapshot of passes for this menu.
-     * @return The passes.
-     */
-    public List<MCPass> getPasses() {
-        return passes;
-    }
-
-    /**
-     * Gets the active pass shown in the control row, if any.
-     * @return The active pass, or null.
-     */
-    public MCPass getActivePass() {
-        return activePass;
-    }
-
-    /**
-     * Gets the zero-based page index currently displayed.
-     * @return The page index.
-     */
-    public int getPage() {
-        return page;
-    }
-
-    /**
-     * Assigns the built inventory.
-     * @param inventory The inventory this holder owns.
-     */
-    void setInventory(Inventory inventory) {
-        this.inventory = inventory;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public Inventory getInventory() {
-        return inventory;
     }
 }

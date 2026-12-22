@@ -1,0 +1,122 @@
+package io.github.mcbelith.mcpass.bukkit.storage;
+
+import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.common.MCPassManager;
+import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
+import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.plugin.Plugin;
+
+import java.io.File;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Logger;
+
+/**
+ * Opens the storage {@code database.type} selects, sets its schema up, trying
+ * again every ten seconds until that works, and closes it.
+ */
+public final class StorageBootstrap {
+
+    private static final long RETRY_PERIOD_MILLIS = 10_000L;
+
+    private final Logger logger;
+    private final PlatformScheduler scheduler;
+    private final String type;
+    private final IMCPassDB database;
+    private final MCPassProvider passes;
+    private final AtomicBoolean attemptRunning = new AtomicBoolean();
+    private volatile boolean ready;
+    private volatile PlatformTask retry;
+
+    StorageBootstrap(Logger logger, PlatformScheduler scheduler, String type, IMCPassDB database) {
+        this.logger = logger;
+        this.scheduler = scheduler;
+        this.type = type;
+        this.database = database;
+        this.passes = new MCPassProvider(database);
+    }
+
+    /**
+     * Opens the configured storage without connecting yet.
+     * @param plugin The MCPass plugin.
+     * @param scheduler Runs the retries.
+     * @return The storage.
+     * @throws IllegalArgumentException When {@code database.type} is unknown.
+     */
+    public static StorageBootstrap create(Plugin plugin, PlatformScheduler scheduler) {
+        String type = plugin.getConfig().getString("database.type", "sqlite");
+        return new StorageBootstrap(plugin.getLogger(), scheduler, type,
+            MCPassManager.createDatabase(type, options(plugin, type)));
+    }
+
+    /**
+     * Gets the pass facade over this storage.
+     * @return The facade.
+     */
+    public MCPassProvider passes() {
+        return passes;
+    }
+
+    /**
+     * Sets the schema up now, and again every ten seconds until it works.
+     * @param onReady Runs once, when the schema is ready.
+     */
+    public void start(Runnable onReady) {
+        retry = scheduler.runAsyncTimer(() -> attempt(onReady), RETRY_PERIOD_MILLIS, RETRY_PERIOD_MILLIS);
+        attempt(onReady);
+    }
+
+    /** Stops the retries and closes the storage. */
+    public void close() {
+        cancelRetry();
+        passes.shutdown();
+    }
+
+    private void attempt(Runnable onReady) {
+        if (ready || !attemptRunning.compareAndSet(false, true)) {
+            return;
+        }
+        database.initializeSchema().whenComplete((done, error) -> {
+            attemptRunning.set(false);
+            if (error == null) {
+                ready = true;
+                cancelRetry();
+                onReady.run();
+                logger.info("Connected to " + type + " storage and initialized the mcpass schema");
+            } else {
+                logger.warning("Failed to initialize the " + type + " storage: " + error.getMessage()
+                    + ". Retrying in 10 seconds...");
+            }
+        });
+    }
+
+    private void cancelRetry() {
+        PlatformTask task = retry;
+        if (task != null) {
+            task.cancel();
+        }
+    }
+
+    /** Reads the settings of a database type; SQLite's file is inside the data folder. */
+    private static Map<String, Object> options(Plugin plugin, String type) {
+        String normalized = type.trim().toLowerCase(Locale.ROOT);
+        ConfigurationSection section = plugin.getConfig().getConfigurationSection(switch (normalized) {
+            case "central", "central_server" -> "central_server";
+            case "postgres" -> "database.postgresql";
+            case "mongo" -> "database.mongodb";
+            case "mariadb" -> "database.mysql";
+            default -> "database." + normalized;
+        });
+        Map<String, Object> options = section == null ? new HashMap<>() : new HashMap<>(section.getValues(false));
+        if (normalized.equals("sqlite")) {
+            plugin.getDataFolder().mkdirs();
+            options.put("file", new File(plugin.getDataFolder(),
+                options.getOrDefault("file", "mcpass.db").toString()).getAbsolutePath());
+        }
+        return options;
+    }
+}

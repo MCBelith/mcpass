@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.tools;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 
@@ -15,12 +15,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /** An in-memory PassToolPort for the tool tests. */
-final class FakePort implements PassToolPort {
+class FakePort implements PassToolPort {
 
     final Set<UUID> online = new HashSet<>();
     final List<MCPass> passes = new ArrayList<>();
     final List<MCPassDefinition> definitions = new ArrayList<>();
-    String noAccount;
     final List<Account> asked = new ArrayList<>();
 
     record Pass(Account account, String id, boolean active, int points, Instant end) implements MCPass {
@@ -38,15 +37,8 @@ final class FakePort implements PassToolPort {
     }
 
     @Override
-    public CompletableFuture<Boolean> isOnlinePlayer(UUID playerUuid) {
-        return CompletableFuture.completedFuture(online.contains(playerUuid));
-    }
-
-    @Override
-    public CompletableFuture<AccountAnswer> playerAccount(UUID playerUuid) {
-        return CompletableFuture.completedFuture(noAccount != null
-            ? new AccountAnswer(null, noAccount)
-            : new AccountAnswer(Account.player(playerUuid), null));
+    public boolean isOnlinePlayer(UUID playerUuid) {
+        return online.contains(playerUuid);
     }
 
     @Override

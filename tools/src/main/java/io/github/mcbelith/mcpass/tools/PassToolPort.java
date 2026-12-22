@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.tools;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 
@@ -18,16 +18,9 @@ public interface PassToolPort {
     /**
      * Reports whether a player is online on this server.
      * @param playerUuid The player's UUID.
-     * @return A future holding true when the player is online.
+     * @return True when the player is online.
      */
-    CompletableFuture<Boolean> isOnlinePlayer(UUID playerUuid);
-
-    /**
-     * Turns a player into their pass account.
-     * @param playerUuid The player's UUID.
-     * @return A future holding the account, or the reason there is none.
-     */
-    CompletableFuture<AccountAnswer> playerAccount(UUID playerUuid);
+    boolean isOnlinePlayer(UUID playerUuid);
 
     /**
      * Reads every pass an account owns.
@@ -48,13 +41,4 @@ public interface PassToolPort {
      * @return A future holding the definitions.
      */
     CompletableFuture<Collection<MCPassDefinition>> definitions();
-
-    /**
-     * A player's pass account, or why they have none.
-     *
-     * @param account The account, or null.
-     * @param problem Why there is no account, or null when there is one.
-     */
-    record AccountAnswer(Account account, String problem) {
-    }
 }
