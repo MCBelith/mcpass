@@ -7,6 +7,7 @@ tags:
 related:
   - "[Add an AI Tool](../skills/add-ai-tool/SKILL.md)"
   - "[[0006-shared-code-from-mclibs]]"
+  - "[[0007-compile-against-mceconomy]]"
 source-paths:
   - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/agents/
   - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/
@@ -31,11 +32,13 @@ MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
 
 ## MCEconomy
 
-* `bukkit/economy/MCEconomyBridge` implements `PassEconomy` by resolving
-  `io.github.mcclauneck.mceconomy.common.MCEconomyProvider` and its models by
-  reflection.
-* An unbound or disabled MCEconomy reads as unavailable (`PassEconomy.NONE`); a
-  failed call fails only that payment and is logged once.
+* `bukkit/economy/MCEconomyBridge` implements `PassEconomy` with the
+  `MCEconomyProvider` that MCEconomy 3.0.0 and newer registers with Bukkit's
+  services manager. It compiles against `mceconomy-common` as `compileOnly`.
+* The bridge touches an MCEconomy class only after it finds the plugin enabled.
+  Keep it that way, or MCPass stops loading without MCEconomy.
+* A missing, disabled or older MCEconomy reads as unavailable; the older one is
+  logged once. A failed call fails only that payment.
 * Levels are bought in a per-pass currency through `PassLevelService`. A
   currency in `PassCurrencies.RESERVED` (`coin`, `copper`, `silver`, `gold`,
   `credit`) is never sold.

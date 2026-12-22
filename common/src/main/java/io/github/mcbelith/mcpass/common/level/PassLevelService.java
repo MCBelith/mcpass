@@ -8,7 +8,6 @@ import io.github.mcbelith.mcpass.common.MCPassProvider;
 
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,28 +37,24 @@ public final class PassLevelService {
      */
     private final MCPassProvider passes;
 
-    /**
-     * Supplies the economy each time, so one installed or enabled later is used.
-     */
-    private final Supplier<PassEconomy> economy;
+    private final PassEconomy economy;
 
     /**
      * Creates the service.
      * @param passes The pass storage facade.
-     * @param economy Supplies the economy that takes payments.
+     * @param economy The economy that takes payments.
      */
-    public PassLevelService(MCPassProvider passes, Supplier<PassEconomy> economy) {
+    public PassLevelService(MCPassProvider passes, PassEconomy economy) {
         this.passes = Objects.requireNonNull(passes, "passes");
         this.economy = Objects.requireNonNull(economy, "economy");
     }
 
     /**
-     * Gets the economy level payments currently go through.
-     * @return The economy, or {@link PassEconomy#NONE} when none is bound.
+     * Gets the economy level payments go through.
+     * @return The economy.
      */
     public PassEconomy economy() {
-        PassEconomy current = economy.get();
-        return current == null ? PassEconomy.NONE : current;
+        return economy;
     }
 
     /**
@@ -118,13 +113,10 @@ public final class PassLevelService {
             status = LevelPurchase.Status.NOT_FOR_SALE;
         } else if (level >= maxLevel) {
             status = LevelPurchase.Status.MAX_LEVEL;
-        } else {
-            PassEconomy current = economy();
-            if (!current.isAvailable()) {
-                status = LevelPurchase.Status.ECONOMY_UNAVAILABLE;
-            } else if (!current.hasCurrency(currency)) {
-                status = LevelPurchase.Status.UNKNOWN_CURRENCY;
-            }
+        } else if (!economy.isAvailable()) {
+            status = LevelPurchase.Status.ECONOMY_UNAVAILABLE;
+        } else if (!economy.hasCurrency(currency)) {
+            status = LevelPurchase.Status.UNKNOWN_CURRENCY;
         }
         return new LevelPurchase(status, passId, level, maxLevel, currency, cost);
     }
@@ -144,7 +136,7 @@ public final class PassLevelService {
             }
             CompletableFuture<Void> payment;
             try {
-                payment = economy()
+                payment = economy
                     .withdraw(account, state.currency(), state.cost(), REFERENCE_TYPE, state.passId() + ":" + to);
             } catch (RuntimeException e) {
                 payment = CompletableFuture.failedFuture(e);

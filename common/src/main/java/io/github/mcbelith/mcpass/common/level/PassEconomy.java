@@ -11,27 +11,6 @@ import java.util.concurrent.CompletableFuture;
 public interface PassEconomy {
 
     /**
-     * An economy that is not installed: every purchase is refused.
-     */
-    PassEconomy NONE = new PassEconomy() {
-        @Override
-        public boolean isAvailable() {
-            return false;
-        }
-
-        @Override
-        public boolean hasCurrency(String code) {
-            return false;
-        }
-
-        @Override
-        public CompletableFuture<Void> withdraw(Account account, String currency, long amount,
-                                                String referenceType, String referenceId) {
-            return CompletableFuture.failedFuture(new IllegalStateException("No economy is installed"));
-        }
-    };
-
-    /**
      * Reports whether the economy can take payments right now.
      * @return True when it is installed and enabled.
      */

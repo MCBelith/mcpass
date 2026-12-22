@@ -40,7 +40,7 @@ class PassLevelServiceTest {
         db.initializeSchema().join();
         provider = new MCPassProvider(db);
         economy = new FakeEconomy();
-        service = new PassLevelService(provider, () -> economy);
+        service = new PassLevelService(provider, economy);
         account = Account.player(UUID.randomUUID());
         provider.savePassDefinition("season1", "").join();
         provider.setActivePass(account, "season1").join();
@@ -86,8 +86,9 @@ class PassLevelServiceTest {
         provider.savePassCurrency("season1", "star", 10L, 5).join();
         assertEquals(LevelPurchase.Status.UNKNOWN_CURRENCY, service.buyNextLevel(account).join().status());
 
-        PassLevelService offline = new PassLevelService(provider, () -> PassEconomy.NONE);
-        assertEquals(LevelPurchase.Status.ECONOMY_UNAVAILABLE, offline.buyNextLevel(account).join().status());
+        economy.available = false;
+        assertEquals(LevelPurchase.Status.ECONOMY_UNAVAILABLE, service.buyNextLevel(account).join().status());
+        economy.available = true;
 
         provider.clearActivePass(account).join();
         assertEquals(LevelPurchase.Status.NO_ACTIVE_PASS, service.buyNextLevel(account).join().status());
@@ -109,10 +110,11 @@ class PassLevelServiceTest {
     private static final class FakeEconomy implements PassEconomy {
         final Map<String, Long> balances = new HashMap<>();
         final List<String> payments = new ArrayList<>();
+        boolean available = true;
 
         @Override
         public boolean isAvailable() {
-            return true;
+            return available;
         }
 
         @Override

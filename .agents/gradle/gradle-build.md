@@ -42,6 +42,7 @@ A module's build file holds only the dependencies it adds. `platforms/engine` ad
 |---|---|
 | `common` | Backend selection, the provider, the SQLite backend, its accounts, the editor page cache, level purchases. |
 | `tools` | The AI tools and their permission nodes. |
+| `bukkit` | The MCEconomy bridge. |
 | `platforms/engine` | `plugin.yml` against the code: main class, dependencies, permission nodes. |
 
 ## Rules and Invariants

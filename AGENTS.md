@@ -45,7 +45,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 ## External Integrations
 
 - MCLibs (`MCEngine/plugin-libs`), required: see [Decision 0006](.agents/decisions/0006-shared-code-from-mclibs.md).
-- MCAgents and MCEconomy, optional: see [Host Bridges](.agents/bukkit/host-bridges.md).
+- MCAgents and MCEconomy, optional: see [Host Bridges](.agents/bukkit/host-bridges.md) and [Decision 0007](.agents/decisions/0007-compile-against-mceconomy.md).
 - MCMultiverse and MCRealm: shared `accounts` table and `softdepend`, see [Account Model](.agents/common/account-model.md).
 - `MCEngine/gradle-plugin` and `MCEngine/actions`: build logic and reusable workflows, see [Gradle Build](.agents/gradle/gradle-build.md) and [Release Workflows](.agents/ci/release-workflows.md).
 
