@@ -4,7 +4,7 @@ description: How the MCPass agent docs are organized and how to keep them curren
 metadata:
   tags: agents/skill area/agent-docs
   related: "project-status history-index"
-  updated: "2026-12-14"
+  updated: "2026-12-22"
 ---
 
 # Maintain Agent Docs
@@ -22,11 +22,11 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 | Folder | Holds |
 |---|---|
 | `.agents/architecture/` | Module layout and boundaries |
-| `.agents/build/` | Gradle build configuration |
+| `.agents/gradle/` | Gradle build configuration |
 | `.agents/ci/` | GitHub Actions workflows and version carriers |
 | `.agents/common/` | The `common` module: accounts and storage |
 | `.agents/bukkit/` | The `bukkit` module: host bridges |
-| `.agents/platforms/` | Per-platform `plugin.yml` and `config.yml` |
+| `.agents/platforms/` | `plugin.yml` and `config.yml` |
 | `.agents/wiki/` | Rules for keeping `README.md` and `wiki/` in sync |
 | `.agents/skills/{skill-name}/SKILL.md` | Procedures, one folder per skill. |
 | `.agents/state/` | `project-status.md`, `open-work.md`, `known-issues.md` (present tense only) |

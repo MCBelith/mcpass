@@ -1,6 +1,6 @@
 ---
 name: Plugin Descriptors
-description: The plugin.yml and config.yml files that each MCPass platform module ships, and what must stay identical across them.
+description: The plugin.yml and config.yml that the universal MCPass jar ships.
 tags:
   - agents/domain
   - area/platforms
@@ -9,19 +9,16 @@ related:
   - "[[host-bridges]]"
 source-paths:
   - platforms/engine/src/main/resources/
-  - platforms/spigotmc/src/main/resources/
-  - platforms/papermc/src/main/resources/
-  - platforms/foliamc/src/main/resources/
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Plugin Descriptors
 
-Four modules each ship a `plugin.yml` and a `config.yml` under `src/main/resources/`: `platforms/engine`, `platforms/spigotmc`, `platforms/papermc` and `platforms/foliamc`. Only the engine's `plugin.yml` ends up in the distributed jar.
+The only `plugin.yml` and `config.yml` are in `platforms/engine/src/main/resources/`.
 
 ## plugin.yml
 
-- `version` is expanded from `${version}` by `processResources`.
+- `name` and `version` are expanded from `${name}` and `${version}` by the build.
 - `softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]`.
 - Command `mcpass` with `aliases: [pass]`.
 - `libraries:` lists the runtime-downloaded drivers (Gson, PostgreSQL, MongoDB).
@@ -33,5 +30,4 @@ Keys: `enable` (default `false`), `pass.success_points`, `GUI.in_memory_count_do
 
 ## Rules and Invariants
 
-- A change to commands, permissions, dependencies, libraries or config keys is made in all four `plugin.yml` or all four `config.yml` files. ^four-descriptors
 - Never put a real token or password in a `config.yml`; the shipped values are placeholders.

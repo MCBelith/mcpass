@@ -1,36 +1,5 @@
-plugins {
-    id 'java-library'
-}
-
-// Pure Java: the MCAgents tool definitions and the reflective adapter that
-// exposes them. No platform type — the tools read passes through PassToolPort,
-// which bukkit implements. api is compileOnly because the engine jar already
-// bundles it beside these classes.
+// Pure Java. compileOnly, so the published library does not add api to its
+// consumers; the engine jar bundles both.
 dependencies {
     compileOnly project(':api')
-
-    testImplementation project(':api')
-    testImplementation 'org.junit.jupiter:junit-jupiter-api:6.1.0'
-    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:6.1.0'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-test {
-    useJUnitPlatform()
-}
-
-base {
-    archivesName = "${rootProject.name}-tools"
-}
-
-publishing {
-    publications {
-        mavenJava(MavenPublication) {
-            from components.java
-
-            pom {
-                description = "MCBelith MCPass MCAgents Tools"
-            }
-        }
-    }
 }

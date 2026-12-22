@@ -11,7 +11,7 @@ source-paths:
   - .github/workflows/
   - gradle.properties
   - wiki/logs/
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Release Workflows
@@ -32,7 +32,7 @@ Never change any of these without explicit approval from the owner.
 | Carrier | Where |
 |---|---|
 | `project-version` | `gradle.properties` |
-| `plugin.yml` version | `platforms/*/src/main/resources/plugin.yml`, expanded from `${version}` |
+| `plugin.yml` version | `platforms/engine/src/main/resources/plugin.yml`, expanded from `${version}` |
 | Changelog directories | `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md` |
 | Git tags `v{Major}.{Minor}.{Patch}` | Created by `.github/workflows/publish.yml` |
 

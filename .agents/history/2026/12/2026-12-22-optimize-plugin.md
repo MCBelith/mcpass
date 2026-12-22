@@ -26,3 +26,10 @@ Less code to maintain with the same behaviour: the build comes from the conventi
 | 5 | Release 0.11.0 | `release/0.11.0` | version, changelog, human docs |
 
 ## Progress
+
+### Task 1: build/convention-plugin
+
+- `io.github.mcengine.build-logic` 0.3.0 comes from the Gradle Plugin Portal and supplies what `api`, `bukkit` and `platforms/engine` configured before; those build files are gone, with the unused version catalog.
+- `platforms/spigotmc`, `platforms/papermc` and `platforms/foliamc` are gone. Only the engine jar was ever shipped. `FoliaPlatformScheduler` moved to `platforms/engine`.
+- `./gradlew build` passes, and the engine jar holds the same `plugin.yml`, `config.yml`, resources and classes as before apart from the removed entry points.
+- `.agents/build/gradle-build.md` and the `build-and-test` skill were linked but never committed, because `.gitignore` ignores every `build/` folder. They now exist as [[gradle-build]] and [Build and Test](../../../skills/build-and-test/SKILL.md).

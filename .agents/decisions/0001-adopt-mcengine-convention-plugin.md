@@ -18,12 +18,12 @@ Build logic (toolchain, publishing, Shadow) and release workflows were maintaine
 
 ## Decision
 
-The root `build.gradle` applies `io.github.mcengine.build-logic` `0.1.0` and sets only what differs (`publishedModules` adds `tools`, `pomUrl`, the `mcbelith` developer). `.github/workflows/publish.yml` and `release.yml` are thin callers of `MCEngine/actions`.
+The root `build.gradle` applies `io.github.mcengine.build-logic` (0.3.0 since 0.11.0) and sets only the plugin name and what differs (`publishedModules` adds `tools`). `.github/workflows/publish.yml` and `release.yml` are thin callers of `MCEngine/actions`.
 
 ## Consequences
 
 - Toolchain, repositories and publishing change only by bumping the plugin version.
-- Configuring the build needs `GITHUB_ACTOR` and `GITHUB_TOKEN` to resolve the plugin from GitHub Packages.
+- The plugin comes from the Gradle Plugin Portal, so applying it needs no credentials.
 
 ## Evidence
 

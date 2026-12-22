@@ -12,13 +12,13 @@ source-paths:
   - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/
   - tools/
   - common/src/main/java/io/github/mcbelith/mcpass/common/level/
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Host Bridges
 
 MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
-every `plugin.yml` (with MCMultiverse and MCRealm), and neither is a build
+`plugin.yml` (with MCMultiverse and MCRealm), and neither is a build
 dependency. Each is bound through its own plugin classloader.
 
 ## MCAgents
@@ -26,7 +26,7 @@ dependency. Each is bound through its own plugin classloader.
 * `tools` defines the AI tools in pure Java. `bukkit/agents/MCAgentsBridge`
   registers them reflectively and `BukkitPassToolPort` gives them live data.
 * Every tool has a permission node `mcpass.tool.<tool name>`, all default `true`
-  under `mcpass.tool.*`. A new tool needs its node in all four `plugin.yml` files ([[plugin-descriptors#^four-descriptors]]).
+  under `mcpass.tool.*`. A new tool needs its node in `plugin.yml`.
 
 ## MCEconomy
 

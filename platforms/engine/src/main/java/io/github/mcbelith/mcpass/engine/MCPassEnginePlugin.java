@@ -3,7 +3,6 @@ package io.github.mcbelith.mcpass.engine;
 import io.github.mcbelith.mcpass.bukkit.AbstractMCPassPlugin;
 import io.github.mcbelith.mcpass.bukkit.scheduler.BukkitPlatformScheduler;
 import io.github.mcbelith.mcpass.bukkit.scheduler.PlatformScheduler;
-import io.github.mcbelith.mcpass.foliamc.scheduler.FoliaPlatformScheduler;
 
 /**
  * Universal entry point.
