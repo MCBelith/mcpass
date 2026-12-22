@@ -3,16 +3,16 @@ name: History Index
 description: Reverse-chronological index of all change records for the MCPass repository.
 tags:
   - agents/history
-updated: 2026-12-14
+updated: 2026-12-22
 ---
 
 # History Index
 
 ## 2026
 
+- 2026-12-22: [[2026-12-22-optimize-plugin|Optimize Plugin]]
 - 2026-12-14: [[2026-12-14-convert-skills-to-skill-md|Convert Skills To SKILL.md]]
 - 2026-12-04: [[2026-12-04-update-agent-docs|Update Agent Docs]]
-
 - 2026-11-15: [[2026-11-15-shared-accounts|Shared Accounts]]
 - 2026-11-14: [[2026-11-14-profession-wearing|Profession Wearing]]
 - 2026-11-13: [[2026-11-13-pass-levels|Pass Levels]]
