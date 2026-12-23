@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,5 +78,18 @@ class MCPassProviderTest {
         provider.addPoints(owner, "season1", 40).join();
         provider.addPoints(owner, "season1", -10).join();
         assertEquals(30, provider.getPass(owner, "season1").join().orElseThrow().getPoints());
+    }
+
+    @Test
+    @DisplayName("Pass codes are lower-cased the same way in every language")
+    void codesIgnoreTheServerLanguage() {
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.of("tr"));
+        try {
+            provider.createPass(owner, "VIP").join();
+        } finally {
+            Locale.setDefault(before);
+        }
+        assertTrue(provider.hasPass(owner, "vip").join());
     }
 }

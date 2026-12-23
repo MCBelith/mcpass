@@ -9,6 +9,7 @@ import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -224,6 +225,6 @@ public class MCPassProvider implements PassProvider {
      * @return The lower-cased value, or null if the input was null.
      */
     private static String lower(String value) {
-        return value != null ? value.toLowerCase() : null;
+        return value != null ? value.toLowerCase(Locale.ROOT) : null;
     }
 }
