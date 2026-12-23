@@ -106,21 +106,21 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
-        return StorageFallback.or(supply(() ->
-            Optional.ofNullable(passes.find(pass(account, mcpassId)).first()).map(MongoDB::toPass)), Optional.empty());
+        return supply(() ->
+            Optional.ofNullable(passes.find(pass(account, mcpassId)).first()).map(MongoDB::toPass));
     }
 
     @Override
     public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
-        return StorageFallback.or(supply(() ->
-            passes.find(owner(account)).map(MongoDB::toPass).into(new ArrayList<>())), List.of());
+        return supply(() ->
+            passes.find(owner(account)).map(MongoDB::toPass).into(new ArrayList<>()));
     }
 
     @Override
     public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
-        return StorageFallback.or(supply(() ->
+        return supply(() ->
             Optional.ofNullable(passes.find(Filters.and(owner(account), Filters.eq(ACTIVE, true))).first())
-                .map(MongoDB::toPass)), Optional.empty());
+                .map(MongoDB::toPass));
     }
 
     @Override
@@ -138,30 +138,29 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return StorageFallback.or(
-            run(() -> passes.updateMany(owner(account), touch(Updates.set(ACTIVE, false)))), null);
+        return run(() -> passes.updateMany(owner(account), touch(Updates.set(ACTIVE, false))));
     }
 
     @Override
     public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
-        return StorageFallback.or(run(() -> {
+        return run(() -> {
             Bson pass = pass(account, mcpassId);
             passes.updateOne(pass, touch(Updates.inc(POINTS, amount)));
             // Clamp any total that dropped below zero back up to zero.
             passes.updateOne(Filters.and(pass, Filters.lt(POINTS, 0)), Updates.set(POINTS, 0));
-        }), null);
+        });
     }
 
     @Override
     public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
-        return StorageFallback.or(run(() ->
-            passes.updateOne(pass(account, mcpassId), touch(Updates.set(POINTS, Math.max(0, points))))), null);
+        return run(() ->
+            passes.updateOne(pass(account, mcpassId), touch(Updates.set(POINTS, Math.max(0, points)))));
     }
 
     @Override
     public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
-        return StorageFallback.or(run(() -> passes.updateOne(pass(account, mcpassId),
-            touch(Updates.set("time_end", timeEnd == null ? null : Date.from(timeEnd))))), null);
+        return run(() -> passes.updateOne(pass(account, mcpassId),
+            touch(Updates.set("time_end", timeEnd == null ? null : Date.from(timeEnd)))));
     }
 
     @Override
@@ -179,34 +178,34 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
-        return StorageFallback.or(supply(() ->
+        return supply(() ->
             Optional.ofNullable(definitions.find(Filters.eq("_id", passId)).first())
-                .map(MongoDB::toDefinition)), Optional.empty());
+                .map(MongoDB::toDefinition));
     }
 
     @Override
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
-        return StorageFallback.or(supply(() -> definitions.find().sort(Sorts.ascending("_id"))
-            .map(MongoDB::toDefinition).into(new ArrayList<>())), List.of());
+        return supply(() -> definitions.find().sort(Sorts.ascending("_id"))
+            .map(MongoDB::toDefinition).into(new ArrayList<>()));
     }
 
     @Override
     public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
-        return StorageFallback.or(run(() -> items.updateOne(page(passId, page),
-            upsert(Updates.set("contents", contentsBase64 == null ? "" : contentsBase64)), UPSERT)), null);
+        return run(() -> items.updateOne(page(passId, page),
+            upsert(Updates.set("contents", contentsBase64 == null ? "" : contentsBase64)), UPSERT));
     }
 
     @Override
     public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
-        return StorageFallback.or(supply(() -> Optional.ofNullable(items.find(page(passId, page)).first())
-            .map(document -> document.getString("contents"))), Optional.empty());
+        return supply(() -> Optional.ofNullable(items.find(page(passId, page)).first())
+            .map(document -> document.getString("contents")));
     }
 
     @Override
     public CompletableFuture<Integer> getPassItemPageCount(String passId) {
-        return StorageFallback.or(supply(() -> Optional.ofNullable(
+        return supply(() -> Optional.ofNullable(
                 items.find(Filters.eq("pass_id", passId)).sort(Sorts.descending("index")).first())
-            .map(document -> document.getInteger("index")).orElse(0)), 0);
+            .map(document -> document.getInteger("index")).orElse(0));
     }
 
     @Override
@@ -219,8 +218,8 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public void shutdown() {
+        SqlRunner.finish(executor);
         client.close();
-        executor.shutdown();
     }
 
     /**

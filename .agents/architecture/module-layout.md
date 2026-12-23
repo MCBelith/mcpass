@@ -45,6 +45,7 @@ Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `
 - MCAgents and MCEconomy are optional; see [[host-bridges]]. MCIdentity is not used at all.
 - All pass data is keyed by `(account_type, account_uuid)`; see [[account-model]].
 - Player work goes through the MCLibs `PlatformScheduler` that `MCPassPlugin` creates and passes on. Never call the Bukkit scheduler directly (Folia). Messages sent from a storage callback go through `Replies`.
+- A storage call that did not work fails its future; it never answers "empty" or "saved". Every caller reports the failure, in `bukkit` with `Replies.reportFailure`. A backend's `shutdown` waits up to ten seconds, or the central timeout, for the work already asked for.
 - Only `platforms:engine` produces a distributed jar.
 
 ## Related

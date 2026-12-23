@@ -40,3 +40,14 @@ Less code to maintain with the same behaviour: the build comes from the conventi
 - Removed: the in-place upgrade of tables written before 0.8.0 (`SqlDialect` now creates the level columns), the active-pass memory cache nothing read, and the "still starting up" replies no code path could reach.
 - Split: the SQL backends into `SqlRunner`, `SqlDialect` and `AbstractSqlDB`; the editor service into `PassSelectionMenu`, `PassItemEditor` and `PassDefinitionActions`; the command into a router and two groups; storage start-up out of the plugin class.
 - `MCEconomyBridge` compiles against `mceconomy-common` 3.0.0 and finds the provider through the services manager ([[0007-compile-against-mceconomy]]).
+
+### Task 3: fix/storage-failures
+
+Each fix has a test that failed before it.
+
+- A storage call that did not work now fails its future. Before, MongoDB and the central server reported a lost item page (and the central server a lost pass) as saved, and every failed read looked like "nothing there", so the editor opened a stored page as empty and Save overwrote it. Every command and menu now tells the sender.
+- An item page that cannot be written or read is refused instead of taken for an empty one.
+- Closing the storage waits for the writes already asked for. MongoDB closed its client while they were running.
+- Right-clicking a pass head in the air activates the pass: the listener skipped it because Bukkit reports that click as cancelled.
+- A pass head that does not fit the inventory drops at the player's feet instead of vanishing.
+- Pass ids and subcommands are lower-cased the same way whatever language the server runs in.

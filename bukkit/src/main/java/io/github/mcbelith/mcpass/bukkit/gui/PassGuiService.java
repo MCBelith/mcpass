@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
@@ -19,11 +20,13 @@ import java.util.List;
  */
 public final class PassGuiService {
 
+    private static final String UNREADABLE = "§cCould not read your passes. Please try again.";
     private static final int UNAVAILABLE_SLOT = MenuLayout.SIZE - 1;
 
     private final PlatformScheduler scheduler;
     private final MCPassProvider passes;
     private final PassHeadResolver heads;
+    private final Replies replies;
     private final int successPoints;
 
     /**
@@ -31,13 +34,15 @@ public final class PassGuiService {
      * @param scheduler Reaches the thread that owns a player.
      * @param passes The pass storage facade.
      * @param heads Builds the pass heads.
+     * @param replies Sends answers from any thread.
      * @param successPoints The points an ended pass needs to count as succeeded.
      */
     public PassGuiService(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads,
-                          int successPoints) {
+                          Replies replies, int successPoints) {
         this.scheduler = scheduler;
         this.passes = passes;
         this.heads = heads;
+        this.replies = replies;
         this.successPoints = Math.max(1, successPoints);
     }
 
@@ -47,13 +52,13 @@ public final class PassGuiService {
      */
     public void open(Player player) {
         Account account = Account.player(player.getUniqueId());
-        passes.getPasses(account).thenAccept(owned -> {
+        replies.reportFailure(player, UNREADABLE, passes.getPasses(account).thenAccept(owned -> {
             List<MCPass> current = owned.stream().filter(pass -> !ended(pass)).toList();
             List<MCPass> available = current.stream().filter(pass -> !pass.isActive()).toList();
             MCPass active = current.stream().filter(MCPass::isActive).findFirst().orElse(null);
             scheduler.runForEntity(player, () ->
                 openPage(player, PassGuiType.AVAILABLE, account, available, active, 0));
-        });
+        }));
     }
 
     /**
@@ -71,11 +76,11 @@ public final class PassGuiService {
     }
 
     private void openUnavailable(Player player, Account account) {
-        passes.getPasses(account).thenAccept(owned -> {
+        replies.reportFailure(player, UNREADABLE, passes.getPasses(account).thenAccept(owned -> {
             List<MCPass> ended = owned.stream().filter(PassGuiService::ended).toList();
             scheduler.runForEntity(player, () ->
                 openPage(player, PassGuiType.UNAVAILABLE, account, ended, null, 0));
-        });
+        }));
     }
 
     private void openPage(Player player, PassGuiType type, Account account, List<MCPass> shown,

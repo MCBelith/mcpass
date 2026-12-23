@@ -15,6 +15,9 @@ import java.util.concurrent.CompletableFuture;
  * <p>All operations are keyed by the owning {@link Account}. MCPass itself uses
  * {@code player} accounts, keyed by the player UUID; another plugin
  * may give passes to any account type {@link AccountTypes} accepts.</p>
+ *
+ * <p>An operation that did not work fails its future, so an empty answer always
+ * means that there is nothing.</p>
  */
 public interface PassProvider {
 

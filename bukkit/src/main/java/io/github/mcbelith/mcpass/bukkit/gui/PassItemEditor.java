@@ -29,6 +29,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class PassItemEditor {
 
+    private static final String OPEN_FAILED = "§cCould not open the pass editor. Please try again.";
     private static final int COUNTDOWN_SLOT = MenuLayout.CONTENT_SLOTS;
     private static final int SAVE_SLOT = MenuLayout.CONTENT_SLOTS + 1;
 
@@ -62,15 +63,14 @@ public final class PassItemEditor {
      * @param canCreate Whether the operator may create a pass.
      */
     public void openOrCreate(Player player, String passId, boolean canCreate) {
-        passes.getPassDefinition(passId).thenAccept(existing -> {
-            if (existing.isPresent()) {
-                open(player, passId, 1);
-            } else if (canCreate) {
-                definitions.save(passId, "").thenRun(() -> open(player, passId, 1));
-            } else {
+        replies.reportFailure(player, OPEN_FAILED, passes.getPassDefinition(passId).thenCompose(existing -> {
+            if (existing.isEmpty() && !canCreate) {
                 replies.send(player, "§cYou do not have permission to create the pass §f" + passId + "§c.");
+                return CompletableFuture.completedFuture(null);
             }
-        });
+            return (existing.isPresent() ? CompletableFuture.<Void>completedFuture(null) : definitions.save(passId, ""))
+                .thenRun(() -> open(player, passId, 1));
+        }));
     }
 
     /**
@@ -83,10 +83,11 @@ public final class PassItemEditor {
         String kept = pages.get(passId, page);
         CompletableFuture<String> contents = kept != null ? CompletableFuture.completedFuture(kept)
             : passes.getPassItems(passId, page).thenApply(stored -> stored.orElse(""));
-        passes.getPassItemPageCount(passId).thenAcceptBoth(contents, (pageCount, stored) -> {
-            ItemStack[] items = InventorySerialization.fromBase64(stored);
-            scheduler.runForEntity(player, () -> show(player, passId, page, pageCount, stored, items));
-        });
+        replies.reportFailure(player, OPEN_FAILED,
+            passes.getPassItemPageCount(passId).thenAcceptBoth(contents, (pageCount, stored) -> {
+                ItemStack[] items = InventorySerialization.fromBase64(stored);
+                scheduler.runForEntity(player, () -> show(player, passId, page, pageCount, stored, items));
+            }));
     }
 
     /**
@@ -198,15 +199,13 @@ public final class PassItemEditor {
                 items[slot] = null;
             }
         }
-        String contents = InventorySerialization.toBase64(items);
-        passes.savePassItems(holder.passId, holder.page, contents).thenRun(() -> {
-            pages.put(holder.passId, holder.page, contents);
-            replies.send(player, "§aSaved page §f" + holder.page + " §aof pass §f" + holder.passId + "§a.");
-            open(player, holder.passId, holder.page);
-        }).exceptionally(ex -> {
-            replies.send(player, "§cCould not save the pass items. Please try again.");
-            return null;
-        });
+        replies.reportFailure(player, "§cCould not save the pass items. Please try again.",
+            CompletableFuture.completedFuture(items).thenApply(InventorySerialization::toBase64)
+                .thenCompose(contents -> passes.savePassItems(holder.passId, holder.page, contents).thenRun(() -> {
+                    pages.put(holder.passId, holder.page, contents);
+                    replies.send(player, "§aSaved page §f" + holder.page + " §aof pass §f" + holder.passId + "§a.");
+                    open(player, holder.passId, holder.page);
+                })));
     }
 
     private void setHead(Player player, PassEditorHolder holder, ItemStack cursor) {
@@ -220,12 +219,10 @@ public final class PassItemEditor {
             replies.send(player, "§cThat head has no custom texture to copy.");
             return;
         }
-        definitions.save(holder.passId, texture.get()).thenRun(() -> {
-            replies.send(player, "§aSet the head for pass §f" + holder.passId + " §afrom the held item.");
-            open(player, holder.passId, holder.page);
-        }).exceptionally(ex -> {
-            replies.send(player, "§cCould not save the pass head. Please try again.");
-            return null;
-        });
+        replies.reportFailure(player, "§cCould not save the pass head. Please try again.",
+            definitions.save(holder.passId, texture.get()).thenRun(() -> {
+                replies.send(player, "§aSet the head for pass §f" + holder.passId + " §afrom the held item.");
+                open(player, holder.passId, holder.page);
+            }));
     }
 }

@@ -34,18 +34,15 @@ public final class PassDefinitionActions {
      * @param headTexture The Base64 texture value, blank for a plain head.
      */
     public void create(CommandSender sender, String passId, String headTexture) {
-        passes.getPassDefinition(passId).thenAccept(existing -> {
-            if (existing.isPresent()) {
-                replies.send(sender, "§cPass §f" + passId + " §calready exists.");
-                return;
-            }
-            save(passId, headTexture).thenRun(() -> replies.send(sender, "§aCreated pass §f" + passId
-                + (headTexture.isBlank() ? " §awith the default head." : " §awith a custom head.")))
-                .exceptionally(ex -> {
-                    replies.send(sender, "§cCould not create the pass. Please try again.");
-                    return null;
-                });
-        });
+        replies.reportFailure(sender, "§cCould not create the pass. Please try again.",
+            passes.getPassDefinition(passId).thenCompose(existing -> {
+                if (existing.isPresent()) {
+                    replies.send(sender, "§cPass §f" + passId + " §calready exists.");
+                    return CompletableFuture.completedFuture(null);
+                }
+                return save(passId, headTexture).thenRun(() -> replies.send(sender, "§aCreated pass §f" + passId
+                    + (headTexture.isBlank() ? " §awith the default head." : " §awith a custom head.")));
+            }));
     }
 
     /**
@@ -55,12 +52,8 @@ public final class PassDefinitionActions {
      * @param headTexture The Base64 texture value.
      */
     public void setTexture(CommandSender sender, String passId, String headTexture) {
-        save(passId, headTexture)
-            .thenRun(() -> replies.send(sender, "§aSet the head texture for pass §f" + passId + "§a."))
-            .exceptionally(ex -> {
-                replies.send(sender, "§cCould not save the pass texture.");
-                return null;
-            });
+        replies.reportFailure(sender, "§cCould not save the pass texture.", save(passId, headTexture)
+            .thenRun(() -> replies.send(sender, "§aSet the head texture for pass §f" + passId + "§a.")));
     }
 
     /**
