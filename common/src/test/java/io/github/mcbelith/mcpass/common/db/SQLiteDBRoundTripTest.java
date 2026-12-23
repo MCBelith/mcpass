@@ -163,4 +163,22 @@ class SQLiteDBRoundTripTest {
         assertEquals(clan, db.getPass(clan, "season1").join().orElseThrow().getAccount());
         assertEquals(1, db.getPasses(clan).join().size());
     }
+
+    @Test
+    @DisplayName("Shutdown waits for the writes already asked for")
+    void shutdownWaitsForWrites() {
+        Account account = Account.player(UUID.randomUUID());
+        String file = tempDir.resolve("shutdown.db").toString();
+        SQLiteDB closing = new SQLiteDB(file);
+        closing.initializeSchema().join();
+        closing.createPass(account, "vip").join();
+        for (int i = 0; i < 200; i++) {
+            closing.addPoints(account, "vip", 1);
+        }
+        closing.shutdown();
+
+        SQLiteDB reopened = new SQLiteDB(file);
+        assertEquals(200, reopened.getPass(account, "vip").join().orElseThrow().getPoints());
+        reopened.shutdown();
+    }
 }

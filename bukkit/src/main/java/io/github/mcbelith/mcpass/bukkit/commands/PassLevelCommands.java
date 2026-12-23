@@ -9,6 +9,7 @@ import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import io.github.mcengine.mclibs.api.account.Account;
 import org.bukkit.command.CommandSender;
 
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -35,17 +36,8 @@ public final class PassLevelCommands {
 
     void level(CommandSender sender) {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
-            levels.describe(Account.player(player.getUniqueId())).thenAccept(state -> {
-                if (state.status() == LevelPurchase.Status.NO_ACTIVE_PASS) {
-                    replies.send(player, "§7" + explain(state));
-                    return;
-                }
-                replies.send(player, "§bPass §f" + state.passId() + "§b — level §f" + state.level()
-                    + (state.maxLevel() > 0 ? "§7/" + state.maxLevel() : ""));
-                replies.send(player, state.status() == LevelPurchase.Status.FOR_SALE
-                    ? "§7Next level: §f" + state.cost() + " " + state.currency() + " §7— buy it with §f/pass unlock"
-                    : "§7" + explain(state));
-            }));
+            replies.reportFailure(player, "§cCould not read your passes. Please try again.",
+                levels.describe(Account.player(player.getUniqueId())).thenAccept(state -> show(player, state))));
     }
 
     void unlock(CommandSender sender) {
@@ -62,13 +54,13 @@ public final class PassLevelCommands {
             return;
         }
         if (args.length == 3 && args[2].equalsIgnoreCase("none")) {
-            String passId = args[1].toLowerCase();
+            String passId = args[1].toLowerCase(Locale.ROOT);
             saveCurrency(sender, passId, "", 0L, 0, "§aPass §f" + passId + "§a no longer sells levels.");
         } else if (args.length < 5) {
             sender.sendMessage("§cUsage: /mcpass currency <passId> <currency> <costPerLevel> <maxLevel>");
             sender.sendMessage("§cor: /mcpass currency <passId> none");
         } else {
-            sellLevels(sender, args[1].toLowerCase(), PassCurrencies.normalize(args[2]), args[3], args[4]);
+            sellLevels(sender, args[1].toLowerCase(Locale.ROOT), PassCurrencies.normalize(args[2]), args[3], args[4]);
         }
     }
 
@@ -116,6 +108,18 @@ public final class PassLevelCommands {
                 : "Could not save the pass currency. See the server log."));
             return null;
         });
+    }
+
+    private void show(CommandSender player, LevelPurchase state) {
+        if (state.status() == LevelPurchase.Status.NO_ACTIVE_PASS) {
+            replies.send(player, "§7" + explain(state));
+            return;
+        }
+        replies.send(player, "§bPass §f" + state.passId() + "§b — level §f" + state.level()
+            + (state.maxLevel() > 0 ? "§7/" + state.maxLevel() : ""));
+        replies.send(player, state.status() == LevelPurchase.Status.FOR_SALE
+            ? "§7Next level: §f" + state.cost() + " " + state.currency() + " §7— buy it with §f/pass unlock"
+            : "§7" + explain(state));
     }
 
     private static String explain(LevelPurchase state) {

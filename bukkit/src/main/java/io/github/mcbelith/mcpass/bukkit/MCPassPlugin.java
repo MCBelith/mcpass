@@ -89,12 +89,12 @@ public final class MCPassPlugin extends JavaPlugin {
         pageSweep = scheduler.runAsyncTimer(() -> pages.evictExpired(System.currentTimeMillis()),
             PAGE_SWEEP_PERIOD_MILLIS, PAGE_SWEEP_PERIOD_MILLIS);
 
-        Replies replies = new Replies(scheduler);
-        PassGuiService menu = new PassGuiService(scheduler, passes, heads,
+        Replies replies = new Replies(getLogger(), scheduler);
+        PassGuiService menu = new PassGuiService(scheduler, passes, heads, replies,
             getConfig().getInt("pass.success_points", 100));
         PassDefinitionActions definitions = new PassDefinitionActions(passes, heads, replies);
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
-        PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads);
+        PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
         PassLevelService levels = new PassLevelService(passes, new MCEconomyBridge(this));
 
         getCommand("mcpass").setExecutor(new MCPassCommand(this, scheduler, passes, replies, menu,

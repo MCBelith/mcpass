@@ -83,20 +83,20 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
-        return StorageFallback.or(sql.first("Failed to read the pass", SELECT_PASS + OWNED_PASS,
-            ps -> bindPass(ps, 1, account, mcpassId), AbstractSqlDB::toPass), Optional.empty());
+        return sql.first("Failed to read the pass", SELECT_PASS + OWNED_PASS,
+            ps -> bindPass(ps, 1, account, mcpassId), AbstractSqlDB::toPass);
     }
 
     @Override
     public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
-        return StorageFallback.or(sql.list("Failed to read the passes", SELECT_PASS + OWNER + " ORDER BY id",
-            ps -> bindOwner(ps, 1, account), AbstractSqlDB::toPass).thenApply(passes -> passes), List.of());
+        return sql.list("Failed to read the passes", SELECT_PASS + OWNER + " ORDER BY id",
+            ps -> bindOwner(ps, 1, account), AbstractSqlDB::toPass).thenApply(passes -> passes);
     }
 
     @Override
     public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
-        return StorageFallback.or(sql.first("Failed to read the active pass", SELECT_PASS + OWNER + " AND is_active = ?",
-            ps -> ps.setBoolean(bindOwner(ps, 1, account), true), AbstractSqlDB::toPass), Optional.empty());
+        return sql.first("Failed to read the active pass", SELECT_PASS + OWNER + " AND is_active = ?",
+            ps -> ps.setBoolean(bindOwner(ps, 1, account), true), AbstractSqlDB::toPass);
     }
 
     @Override
@@ -118,7 +118,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return quietUpdate("Failed to clear the active pass", CLEAR_ACTIVE, ps -> bindClearActive(ps, account));
+        return update("Failed to clear the active pass", CLEAR_ACTIVE, ps -> bindClearActive(ps, account));
     }
 
     @Override
@@ -157,14 +157,14 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
-        return StorageFallback.or(sql.first("Failed to read the pass definition", SELECT_DEFINITION + "WHERE id = ?",
-            ps -> ps.setString(1, passId), AbstractSqlDB::toDefinition), Optional.empty());
+        return sql.first("Failed to read the pass definition", SELECT_DEFINITION + "WHERE id = ?",
+            ps -> ps.setString(1, passId), AbstractSqlDB::toDefinition);
     }
 
     @Override
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
-        return StorageFallback.or(sql.list("Failed to read the pass definitions", SELECT_DEFINITION + "ORDER BY id",
-            ps -> { }, AbstractSqlDB::toDefinition).thenApply(definitions -> definitions), List.of());
+        return sql.list("Failed to read the pass definitions", SELECT_DEFINITION + "ORDER BY id",
+            ps -> { }, AbstractSqlDB::toDefinition).thenApply(definitions -> definitions);
     }
 
     @Override
@@ -178,19 +178,19 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
-        return StorageFallback.or(sql.first("Failed to read the pass items",
+        return sql.first("Failed to read the pass items",
             "SELECT contents FROM mcpass_items WHERE pass_id = ? AND " + dialect.indexColumn() + " = ?", ps -> {
                 ps.setString(1, passId);
                 ps.setInt(2, page);
-            }, rows -> rows.getString("contents")), Optional.empty());
+            }, rows -> rows.getString("contents"));
     }
 
     @Override
     public CompletableFuture<Integer> getPassItemPageCount(String passId) {
         // MAX of no rows is SQL NULL, which getInt reads as 0.
-        return StorageFallback.or(sql.first("Failed to count the item pages",
+        return sql.first("Failed to count the item pages",
             "SELECT MAX(" + dialect.indexColumn() + ") FROM mcpass_items WHERE pass_id = ?",
-            ps -> ps.setString(1, passId), rows -> rows.getInt(1)).thenApply(max -> max.orElse(0)), 0);
+            ps -> ps.setString(1, passId), rows -> rows.getInt(1)).thenApply(max -> max.orElse(0));
     }
 
     @Override
@@ -211,7 +211,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     /**
      * Updates one owned pass.
-     * @param failure The message logged when it fails.
+     * @param failure The message of the exception the future fails with.
      * @param assignment The {@code SET} assignment, with one parameter.
      * @param account The owning account.
      * @param mcpassId The pass definition code.
@@ -220,14 +220,14 @@ public abstract class AbstractSqlDB implements IMCPassDB {
      */
     private CompletableFuture<Void> updatePass(String failure, String assignment, Account account, String mcpassId,
                                                SqlRunner.Binder value) {
-        return quietUpdate(failure, "UPDATE mcpass_accounts SET " + assignment + TOUCH + OWNED_PASS, ps -> {
+        return update(failure, "UPDATE mcpass_accounts SET " + assignment + TOUCH + OWNED_PASS, ps -> {
             value.bind(ps);
             bindPass(ps, 2, account, mcpassId);
         });
     }
 
-    private CompletableFuture<Void> quietUpdate(String failure, String statement, SqlRunner.Binder binder) {
-        return StorageFallback.or(sql.update(failure, statement, binder).thenAccept(rows -> { }), null);
+    private CompletableFuture<Void> update(String failure, String statement, SqlRunner.Binder binder) {
+        return sql.update(failure, statement, binder).thenAccept(rows -> { });
     }
 
     private void bindClearActive(PreparedStatement ps, Account account) throws SQLException {

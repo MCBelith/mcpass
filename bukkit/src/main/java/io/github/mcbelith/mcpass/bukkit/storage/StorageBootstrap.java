@@ -12,7 +12,9 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
@@ -63,11 +65,12 @@ public final class StorageBootstrap {
 
     /**
      * Sets the schema up now, and again every ten seconds until it works.
-     * @param onReady Runs once, when the schema is ready.
+     * @param warmUp Reads what the plugin keeps in memory once the schema is
+     *               ready. When it fails, the whole step is tried again.
      */
-    public void start(Runnable onReady) {
-        retry = scheduler.runAsyncTimer(() -> attempt(onReady), RETRY_PERIOD_MILLIS, RETRY_PERIOD_MILLIS);
-        attempt(onReady);
+    public void start(Supplier<CompletableFuture<Void>> warmUp) {
+        retry = scheduler.runAsyncTimer(() -> attempt(warmUp), RETRY_PERIOD_MILLIS, RETRY_PERIOD_MILLIS);
+        attempt(warmUp);
     }
 
     /** Stops the retries and closes the storage. */
@@ -76,16 +79,15 @@ public final class StorageBootstrap {
         passes.shutdown();
     }
 
-    private void attempt(Runnable onReady) {
+    private void attempt(Supplier<CompletableFuture<Void>> warmUp) {
         if (ready || !attemptRunning.compareAndSet(false, true)) {
             return;
         }
-        database.initializeSchema().whenComplete((done, error) -> {
+        database.initializeSchema().thenCompose(done -> warmUp.get()).whenComplete((done, error) -> {
             attemptRunning.set(false);
             if (error == null) {
                 ready = true;
                 cancelRetry();
-                onReady.run();
                 logger.info("Connected to " + type + " storage and initialized the mcpass schema");
             } else {
                 logger.warning("Failed to initialize the " + type + " storage: " + error.getMessage()

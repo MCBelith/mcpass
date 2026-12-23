@@ -10,12 +10,17 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 
 /**
  * Runs JDBC work off the game thread, each call on a short-lived connection of
  * its own. A failed call fails its future.
  */
 final class SqlRunner {
+
+    private static final Logger LOGGER = Logger.getLogger(SqlRunner.class.getName());
+    private static final long SHUTDOWN_SECONDS = 10;
 
     private final ConnectionSource connections;
     private final ExecutorService executor;
@@ -139,10 +144,25 @@ final class SqlRunner {
     }
 
     /**
-     * Stops taking work.
+     * Stops taking work and waits for the work already asked for.
      */
     void shutdown() {
+        finish(executor);
+    }
+
+    /**
+     * Stops a worker pool, waiting up to ten seconds for the work it holds.
+     * @param executor The pool.
+     */
+    static void finish(ExecutorService executor) {
         executor.shutdown();
+        try {
+            if (!executor.awaitTermination(SHUTDOWN_SECONDS, TimeUnit.SECONDS)) {
+                LOGGER.warning("Pass storage was closed with unfinished work");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Opens connections. */

@@ -12,6 +12,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Locale;
+
 /**
  * The {@code /mcpass} command: routes each subcommand, and answers the ones a
  * player reads their own passes with.
@@ -19,6 +21,8 @@ import org.bukkit.plugin.Plugin;
  * <p>{@link PassAdminCommands} and {@link PassLevelCommands} hold the rest.</p>
  */
 public final class MCPassCommand implements CommandExecutor {
+
+    private static final String UNREADABLE = "§cCould not read your passes. Please try again.";
 
     private final Plugin plugin;
     private final PlatformScheduler scheduler;
@@ -51,7 +55,7 @@ public final class MCPassCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        switch (args.length == 0 ? "help" : args[0].toLowerCase()) {
+        switch (args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT)) {
             case "give" -> admin.give(sender, args);
             case "get" -> get(sender, args);
             case "list" -> list(sender);
@@ -73,20 +77,21 @@ public final class MCPassCommand implements CommandExecutor {
             if (!CommandGuards.check(player, args.length >= 2, "§cUsage: /mcpass get <passId>")) {
                 return;
             }
-            String passId = args[1].toLowerCase();
-            passes.getPassDefinition(passId).thenAccept(definition -> {
-                if (definition.isEmpty()) {
-                    replies.send(player, "§cThere is no pass named §f" + passId + "§c.");
-                } else {
-                    scheduler.runForEntity(player, () -> PassHeadItem.give(plugin, player, passId));
-                }
-            });
+            String passId = args[1].toLowerCase(Locale.ROOT);
+            replies.reportFailure(player, "§cCould not read that pass. Please try again.",
+                passes.getPassDefinition(passId).thenAccept(definition -> {
+                    if (definition.isEmpty()) {
+                        replies.send(player, "§cThere is no pass named §f" + passId + "§c.");
+                    } else {
+                        scheduler.runForEntity(player, () -> PassHeadItem.give(plugin, player, passId));
+                    }
+                }));
         });
     }
 
     private void list(CommandSender sender) {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
-            passes.getPasses(account(player)).thenAccept(owned -> {
+            replies.reportFailure(player, UNREADABLE, passes.getPasses(account(player)).thenAccept(owned -> {
                 if (owned.isEmpty()) {
                     replies.send(player, "§7You own no passes yet.");
                     return;
@@ -94,14 +99,15 @@ public final class MCPassCommand implements CommandExecutor {
                 replies.send(player, "§bYour passes:");
                 owned.forEach(pass -> replies.send(player, "§8- §f" + pass.getMcpassId()
                     + (pass.isActive() ? " §a(active)" : "") + " §7— " + pass.getPoints() + " pts"));
-            }));
+            })));
     }
 
     private void active(CommandSender sender) {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
-            passes.getActivePass(account(player)).thenAccept(active -> replies.send(player, active
-                .map(pass -> "§bActive pass: §f" + pass.getMcpassId() + " §7— " + pass.getPoints() + " pts")
-                .orElse("§7You have no active pass. Activate one with its pass head."))));
+            replies.reportFailure(player, UNREADABLE, passes.getActivePass(account(player)).thenAccept(active ->
+                replies.send(player, active
+                    .map(pass -> "§bActive pass: §f" + pass.getMcpassId() + " §7— " + pass.getPoints() + " pts")
+                    .orElse("§7You have no active pass. Activate one with its pass head.")))));
     }
 
     private static Account account(Player player) {

@@ -13,13 +13,7 @@ import java.util.concurrent.CompletableFuture;
  *
  * <p>It adds pass definitions and editor item pages, which belong to no
  * account, to the account operations of {@link PassProvider}. Every operation
- * is asynchronous.</p>
- *
- * <p><strong>Failure semantics.</strong> Reads resolve to their neutral
- * fallback (empty optional, empty collection, {@code false}) and writes complete
- * normally after logging, while {@link #createPass}, {@link #setActivePass},
- * and {@link #initializeSchema()} complete exceptionally so callers can
- * react.</p>
+ * is asynchronous, and one that did not work fails its future.</p>
  */
 public interface IMCPassDB extends PassProvider {
 
@@ -96,7 +90,8 @@ public interface IMCPassDB extends PassProvider {
     CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel);
 
     /**
-     * Gracefully shuts down the database connection pool or client.
+     * Closes the backend, after waiting a limited time for the work already
+     * asked for.
      */
     void shutdown();
 }

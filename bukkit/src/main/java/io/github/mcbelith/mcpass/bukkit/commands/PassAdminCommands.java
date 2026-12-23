@@ -10,6 +10,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Locale;
+
 /**
  * The {@code /mcpass} subcommands that create, edit and hand out passes.
  */
@@ -43,7 +45,7 @@ public final class PassAdminCommands {
     void create(CommandSender sender, String[] args) {
         if (CommandGuards.allowed(sender, PassPermissions.CREATE, "§cYou do not have permission to create a pass.")
                 && CommandGuards.check(sender, args.length >= 2, "§cUsage: /mcpass create <passId> [headTexture]")) {
-            definitions.create(sender, args[1].toLowerCase(), args.length >= 3 ? args[2] : "");
+            definitions.create(sender, args[1].toLowerCase(Locale.ROOT), args.length >= 3 ? args[2] : "");
         }
     }
 
@@ -54,7 +56,7 @@ public final class PassAdminCommands {
         }
         CommandGuards.asPlayer(sender, "§cOnly players can open the pass editor.", player -> {
             if (args.length >= 2) {
-                editor.openOrCreate(player, args[1].toLowerCase(), player.hasPermission(PassPermissions.CREATE));
+                editor.openOrCreate(player, args[1].toLowerCase(Locale.ROOT), player.hasPermission(PassPermissions.CREATE));
             } else {
                 selection.open(player);
             }
@@ -67,7 +69,7 @@ public final class PassAdminCommands {
         }
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player -> {
             if (CommandGuards.check(player, args.length >= 3, "§cUsage: /mcpass texture <passId> <base64>")) {
-                definitions.setTexture(player, args[1].toLowerCase(), args[2]);
+                definitions.setTexture(player, args[1].toLowerCase(Locale.ROOT), args[2]);
             }
         });
     }
@@ -83,7 +85,7 @@ public final class PassAdminCommands {
                 : "§cConsole must name a target: /mcpass give <passId> <player>")) {
             return;
         }
-        String passId = args[1].toLowerCase();
+        String passId = args[1].toLowerCase(Locale.ROOT);
         scheduler.runForEntity(target, () -> PassHeadItem.give(plugin, target, passId));
         sender.sendMessage("§aGave the §f" + passId + "§a pass head to §f" + target.getName() + "§a.");
     }

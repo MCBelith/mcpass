@@ -9,6 +9,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -22,9 +23,10 @@ public final class PassHeadResolver {
     /**
      * Reads every texture again. The menus change when the read completes.
      * @param passes The pass storage facade.
+     * @return A future that completes when read.
      */
-    public void reload(MCPassProvider passes) {
-        passes.getPassDefinitions().thenAccept(definitions -> {
+    public CompletableFuture<Void> reload(MCPassProvider passes) {
+        return passes.getPassDefinitions().thenAccept(definitions -> {
             textureByPassId.clear();
             for (MCPassDefinition definition : definitions) {
                 put(definition.getId(), definition.getHeadTexture());

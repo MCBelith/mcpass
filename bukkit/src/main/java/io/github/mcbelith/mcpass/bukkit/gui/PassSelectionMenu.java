@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
+import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import org.bukkit.Material;
@@ -18,17 +19,21 @@ public final class PassSelectionMenu {
     private final PlatformScheduler scheduler;
     private final MCPassProvider passes;
     private final PassHeadResolver heads;
+    private final Replies replies;
 
     /**
      * Creates the menu.
      * @param scheduler Reaches the thread that owns a player.
      * @param passes The pass storage facade.
      * @param heads Builds the pass heads.
+     * @param replies Sends answers from any thread.
      */
-    public PassSelectionMenu(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads) {
+    public PassSelectionMenu(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads,
+                             Replies replies) {
         this.scheduler = scheduler;
         this.passes = passes;
         this.heads = heads;
+        this.replies = replies;
     }
 
     /**
@@ -36,10 +41,11 @@ public final class PassSelectionMenu {
      * @param player The operator.
      */
     public void open(Player player) {
-        passes.getPassDefinitions().thenAccept(definitions -> {
-            List<String> ids = definitions.stream().map(MCPassDefinition::getId).toList();
-            scheduler.runForEntity(player, () -> openPage(player, ids, 0));
-        });
+        replies.reportFailure(player, "§cCould not read the passes. Please try again.",
+            passes.getPassDefinitions().thenAccept(definitions -> {
+                List<String> ids = definitions.stream().map(MCPassDefinition::getId).toList();
+                scheduler.runForEntity(player, () -> openPage(player, ids, 0));
+            }));
     }
 
     /**

@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
-import io.github.mcbelith.mcpass.common.db.StorageFallback;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.common.central.CentralHttpClient;
 import io.github.mcengine.mclibs.common.central.CentralServerException;
@@ -65,20 +64,20 @@ public class MCPassCentralServer implements IMCPassDB {
 
     @Override
     public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
-        return StorageFallback.or(http.read(pass(account, mcpassId), Optional.empty(),
-            json -> Optional.of(CentralPassJson.pass(json, account))), Optional.empty());
+        return http.read(pass(account, mcpassId), Optional.empty(),
+            json -> Optional.of(CentralPassJson.pass(json, account)));
     }
 
     @Override
     public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
-        return StorageFallback.or(http.read(passes(account), List.of(),
-            json -> CentralPassJson.list(json, element -> CentralPassJson.pass(element, account))), List.of());
+        return http.read(passes(account), List.of(),
+            json -> CentralPassJson.list(json, element -> CentralPassJson.pass(element, account)));
     }
 
     @Override
     public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
-        return StorageFallback.or(http.read(active(account), Optional.empty(),
-            json -> Optional.of(CentralPassJson.pass(json, account))), Optional.empty());
+        return http.read(active(account), Optional.empty(),
+            json -> Optional.of(CentralPassJson.pass(json, account)));
     }
 
     @Override
@@ -93,24 +92,23 @@ public class MCPassCentralServer implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return StorageFallback.or(write("DELETE", active(account), null), null);
+        return write("DELETE", active(account), null);
     }
 
     @Override
     public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
-        return StorageFallback.or(write("POST", pass(account, mcpassId) + "/points", body("amount", amount)), null);
+        return write("POST", pass(account, mcpassId) + "/points", body("amount", amount));
     }
 
     @Override
     public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
-        return StorageFallback.or(
-            write("PUT", pass(account, mcpassId) + "/points", body("points", Math.max(0, points))), null);
+        return write("PUT", pass(account, mcpassId) + "/points", body("points", Math.max(0, points)));
     }
 
     @Override
     public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
-        return StorageFallback.or(write("PUT", pass(account, mcpassId) + "/time-end",
-            body("timeEnd", timeEnd == null ? null : timeEnd.toString())), null);
+        return write("PUT", pass(account, mcpassId) + "/time-end",
+            body("timeEnd", timeEnd == null ? null : timeEnd.toString()));
     }
 
     /**
@@ -133,39 +131,38 @@ public class MCPassCentralServer implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> savePassDefinition(String passId, String headTexture) {
-        return StorageFallback.or(
-            write("PUT", definition(passId), body("headTexture", headTexture == null ? "" : headTexture)), null);
+        return write("PUT", definition(passId), body("headTexture", headTexture == null ? "" : headTexture));
     }
 
     @Override
     public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
-        return StorageFallback.or(http.read(definition(passId), Optional.empty(),
-            json -> Optional.of(CentralPassJson.definition(json))), Optional.empty());
+        return http.read(definition(passId), Optional.empty(),
+            json -> Optional.of(CentralPassJson.definition(json)));
     }
 
     @Override
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
-        return StorageFallback.or(http.read(DEFINITIONS, List.of(),
-            json -> CentralPassJson.list(json, CentralPassJson::definition)), List.of());
+        return http.read(DEFINITIONS, List.of(),
+            json -> CentralPassJson.list(json, CentralPassJson::definition));
     }
 
     @Override
     public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
-        return StorageFallback.or(write("PUT", definition(passId) + "/items/" + page,
-            body("contents", contentsBase64 == null ? "" : contentsBase64)), null);
+        return write("PUT", definition(passId) + "/items/" + page,
+            body("contents", contentsBase64 == null ? "" : contentsBase64));
     }
 
     @Override
     public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
-        return StorageFallback.or(http.read(definition(passId) + "/items/" + page, Optional.empty(),
+        return http.read(definition(passId) + "/items/" + page, Optional.empty(),
             json -> Optional.ofNullable(CentralPassJson.field(
-                json.getAsJsonObject(), "contents", null, JsonElement::getAsString))), Optional.empty());
+                json.getAsJsonObject(), "contents", null, JsonElement::getAsString)));
     }
 
     @Override
     public CompletableFuture<Integer> getPassItemPageCount(String passId) {
-        return StorageFallback.or(http.read(definition(passId) + "/items/pages", 0,
-            json -> CentralPassJson.field(json.getAsJsonObject(), "pages", 0, JsonElement::getAsInt)), 0);
+        return http.read(definition(passId) + "/items/pages", 0,
+            json -> CentralPassJson.field(json.getAsJsonObject(), "pages", 0, JsonElement::getAsInt));
     }
 
     @Override
