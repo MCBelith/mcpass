@@ -8,71 +8,57 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Base64;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
- * Serializes an item layout to and from a Base64 string for storage in the
- * {@code mcpass_items} table.
+ * Turns an item layout into the Base64 text a page is stored as, and back.
  *
- * <p>The array is written slot-for-slot — including {@code null} entries for
- * empty slots — through Bukkit's platform-agnostic
- * {@link BukkitObjectOutputStream}, so an item's exact position in the editor is
- * preserved and the same payload round-trips on SpigotMC, PaperMC, and Folia.
- * Failures never propagate: serialization returns an empty string and
- * deserialization returns an empty array, so a corrupt row can never crash a
- * menu.</p>
+ * <p>Every slot is written, empty ones too, so an item keeps its place. A
+ * layout that cannot be written or read fails, because an empty page in its
+ * place would overwrite the stored items on the next save.</p>
  */
 public final class InventorySerialization {
-
-    /**
-     * Logger for serialization failures.
-     */
-    private static final Logger LOGGER = Logger.getLogger(InventorySerialization.class.getName());
 
     private InventorySerialization() {
     }
 
     /**
-     * Serializes an item layout to a Base64 string, preserving each slot.
-     * @param items The item layout; {@code null} entries mark empty slots.
-     * @return The Base64 payload, or an empty string when serialization fails.
+     * Writes a layout.
+     * @param items The items, null for an empty slot.
+     * @return The Base64 text.
+     * @throws IllegalStateException When an item cannot be written.
      */
     public static String toBase64(ItemStack[] items) {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream();
-             BukkitObjectOutputStream data = new BukkitObjectOutputStream(out)) {
-            data.writeInt(items.length);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (BukkitObjectOutputStream out = new BukkitObjectOutputStream(bytes)) {
+            out.writeInt(items.length);
             for (ItemStack item : items) {
-                data.writeObject(item);
+                out.writeObject(item);
             }
-            data.flush();
-            return Base64.getEncoder().encodeToString(out.toByteArray());
         } catch (IOException e) {
-            LOGGER.log(Level.WARNING, "Failed to serialize inventory contents", e);
-            return "";
+            throw new IllegalStateException("The items could not be written", e);
         }
+        return Base64.getEncoder().encodeToString(bytes.toByteArray());
     }
 
     /**
-     * Deserializes a Base64 item layout, restoring each slot.
-     * @param data The Base64 payload, possibly null or blank.
-     * @return The item layout; empty when the payload is blank or unreadable.
+     * Reads a layout.
+     * @param data The Base64 text; blank reads as no items.
+     * @return The items, null for an empty slot.
+     * @throws IllegalStateException When the text is not a readable layout.
      */
     public static ItemStack[] fromBase64(String data) {
-        if (data == null || data.isBlank()) {
+        if (data.isBlank()) {
             return new ItemStack[0];
         }
-        try (ByteArrayInputStream in = new ByteArrayInputStream(Base64.getDecoder().decode(data));
-             BukkitObjectInputStream stream = new BukkitObjectInputStream(in)) {
-            int length = stream.readInt();
-            ItemStack[] items = new ItemStack[length];
-            for (int i = 0; i < length; i++) {
-                items[i] = (ItemStack) stream.readObject();
+        try (BukkitObjectInputStream in = new BukkitObjectInputStream(
+                new ByteArrayInputStream(Base64.getDecoder().decode(data)))) {
+            ItemStack[] items = new ItemStack[in.readInt()];
+            for (int slot = 0; slot < items.length; slot++) {
+                items[slot] = (ItemStack) in.readObject();
             }
             return items;
         } catch (IOException | ClassNotFoundException | IllegalArgumentException e) {
-            LOGGER.log(Level.WARNING, "Failed to deserialize inventory contents", e);
-            return new ItemStack[0];
+            throw new IllegalStateException("The stored items could not be read", e);
         }
     }
 }
