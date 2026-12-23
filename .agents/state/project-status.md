@@ -35,4 +35,4 @@ updated: 2026-12-23
 
 ## Last Change
 
-- [[2026-12-22-optimize-plugin|2026-12-22 Optimize Plugin]]
+- [[2026-12-23-package-info|Package Descriptions]]

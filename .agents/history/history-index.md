@@ -10,6 +10,7 @@ updated: 2026-12-23
 
 ## 2026
 
+- 2026-12-23: [[2026-12-23-package-info|Package Descriptions]]
 - 2026-12-23: [[2026-12-23-open-core-license|Open Core License]]
 - 2026-12-22: [[2026-12-22-optimize-plugin|Optimize Plugin]]
 - 2026-12-14: [[2026-12-14-convert-skills-to-skill-md|Convert Skills To SKILL.md]]
