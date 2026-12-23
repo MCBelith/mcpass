@@ -3,7 +3,7 @@ name: Agent Entry File
 description: Entry point for AI agents working in the MCPass repository. Summarizes the repository and links to detailed docs, skills, current state, and history.
 tags:
   - agents/entry
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Agent Entry File
@@ -15,10 +15,10 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## Tech Stack
 
-- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` `0.1.0` (`build.gradle`, `settings.gradle`).
+- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.3.0 (`build.gradle`, `settings.gradle`).
 - Bukkit, Paper and Folia APIs for Minecraft 26.3; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCPass central REST server.
-- JUnit Jupiter and Mockito for unit tests in `common` and `tools`.
+- JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
 ## Repository Map
 
@@ -28,7 +28,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `common/` | `MCPassProvider`, accounts, levels, storage backends. Published. |
 | `tools/` | Pure Java MCAgents AI tools. Published. |
 | `bukkit/` | Plugin core: commands, GUIs, editor, schedulers, host bridges. Published. |
-| `platforms/` | `spigotmc`, `papermc`, `foliamc` entry points and `engine`, the only distributed jar. |
+| `platforms/engine/` | Entry point, `plugin.yml`, `config.yml` and the only distributed jar. |
 | `.github/workflows/` | Publish and Release workflows. |
 | `wiki/` | Human docs and changelogs (`wiki/logs/`). |
 | `.devcontainer/` | Java 25 dev container. |
@@ -44,21 +44,21 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 - MCAgents and MCEconomy plugins: reflective bridges in `bukkit/`, see [Host Bridges](.agents/bukkit/host-bridges.md).
 - MCMultiverse and MCRealm: shared `accounts` table and `softdepend`, see [Account Model](.agents/common/account-model.md).
-- `MCEngine/gradle-plugin` and `MCEngine/actions`: build logic and reusable workflows, see [Gradle Build](.agents/build/gradle-build.md) and [Release Workflows](.agents/ci/release-workflows.md).
+- `MCEngine/gradle-plugin` and `MCEngine/actions`: build logic and reusable workflows, see [Gradle Build](.agents/gradle/gradle-build.md) and [Release Workflows](.agents/ci/release-workflows.md).
 
 ## Documentation
 
 - [Module Layout](.agents/architecture/module-layout.md): modules, packages and import boundaries.
-- [Gradle Build](.agents/build/gradle-build.md): build configuration, tests and the verification rule.
+- [Gradle Build](.agents/gradle/gradle-build.md): build configuration, tests and the verification rule.
 - [Release Workflows](.agents/ci/release-workflows.md): Publish and Release workflows and version carriers.
 - [Account Model](.agents/common/account-model.md): pass ownership and the tables MCPass uses.
 - [Host Bridges](.agents/bukkit/host-bridges.md): MCAgents and MCEconomy bridges.
-- [Plugin Descriptors](.agents/platforms/plugin-descriptors.md): `plugin.yml` and `config.yml` in the four platform modules.
+- [Plugin Descriptors](.agents/platforms/plugin-descriptors.md): `plugin.yml` and `config.yml` of the universal jar.
 - [Wiki Sync Rules](.agents/wiki/wiki-sync-rules.md): which `wiki/` page or `README.md` section a change updates.
 
 ## Skills
 
-- [Build and Test](.agents/skills/build/build-and-test.md): verify any change.
+- [Build and Test](.agents/skills/build-and-test/SKILL.md): verify any change.
 - [Add a Pass Subcommand](.agents/skills/add-subcommand/SKILL.md): `/mcpass` gains a subcommand.
 - [Add a Database Backend](.agents/skills/add-database-backend/SKILL.md): a new `database.type`.
 - [Add an AI Tool](.agents/skills/add-ai-tool/SKILL.md): a new MCAgents tool.

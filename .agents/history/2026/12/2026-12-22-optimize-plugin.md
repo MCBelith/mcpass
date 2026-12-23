@@ -1,0 +1,35 @@
+---
+name: 2026-12-22 Optimize Plugin
+description: Task record for building MCPass with build-logic 0.3.0 from one platform module, taking shared code from MCLibs, splitting the large classes, and fixing lost writes and level purchases; closes with release 0.11.0.
+tags:
+  - agents/history
+  - area/build
+date: 2026-12-22
+---
+
+# Optimize Plugin
+
+**Status:** in progress
+
+## Goal
+
+Less code to maintain with the same behaviour: the build comes from the convention plugin, one platform module is left, code other MCEngine family plugins also carry comes from the MCLibs plugin, and every class has one responsibility.
+
+## Tasks
+
+| # | Title | Branch | Scope |
+|---|---|---|---|
+| 1 | Build with the convention plugin only | `build/convention-plugin` | Gradle files, `platforms/` |
+| 2 | Use MCLibs for shared code, remove dead code and split large classes | `refactor/single-responsibility` | every module, `plugin.yml` |
+| 3 | Report failed storage calls and never lose a write | `fix/storage-failures` | `common`, `bukkit` |
+| 4 | Never take money without a level, nor give a level without money | `fix/level-purchase` | `common`, `bukkit` |
+| 5 | Release 0.11.0 | `release/0.11.0` | version, changelog, human docs |
+
+## Progress
+
+### Task 1: build/convention-plugin
+
+- `io.github.mcengine.build-logic` 0.3.0 comes from the Gradle Plugin Portal and supplies what `api`, `bukkit` and `platforms/engine` configured before; those build files are gone, with the unused version catalog.
+- `platforms/spigotmc`, `platforms/papermc` and `platforms/foliamc` are gone. Only the engine jar was ever shipped. `FoliaPlatformScheduler` moved to `platforms/engine`.
+- `./gradlew build` passes, and the engine jar holds the same `plugin.yml`, `config.yml`, resources and classes as before apart from the removed entry points.
+- `.agents/build/gradle-build.md` and the `build-and-test` skill were linked but never committed, because `.gitignore` ignores every `build/` folder. They now exist as [[gradle-build]] and [Build and Test](../../../skills/build-and-test/SKILL.md).

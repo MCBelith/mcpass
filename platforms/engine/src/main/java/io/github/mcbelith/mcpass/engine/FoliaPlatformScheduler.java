@@ -1,4 +1,4 @@
-package io.github.mcbelith.mcpass.foliamc.scheduler;
+package io.github.mcbelith.mcpass.engine;
 
 import io.github.mcbelith.mcpass.bukkit.scheduler.PlatformScheduler;
 import io.github.mcbelith.mcpass.bukkit.scheduler.PlatformTask;

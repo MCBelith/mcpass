@@ -4,7 +4,7 @@ description: Prepare an MCPass release branch so the Publish and Release workflo
 metadata:
   tags: agents/skill area/ci
   related: "release-workflows"
-  updated: "2026-12-14"
+  updated: "2026-12-22"
 ---
 
 # Cut a Release
@@ -20,7 +20,7 @@ Outcome: a merged `release/{version}` pull request that makes Publish tag `v{ver
 1. Branch `release/{version}` from `master` (`{version}` is `Major.Minor.Patch`, no `v`).
 2. Set `project-version={version}` in `gradle.properties`.
 3. Add `wiki/logs/{Major}/{Minor}/{Patch}/CHANGELOG.md`, following the shape of the latest existing changelog under `wiki/logs/`.
-4. Run the build from [[build-and-test]].
+4. Run the build from [Build and Test](../build-and-test/SKILL.md).
 5. Open the pull request into `master`. Merging it runs `.github/workflows/publish.yml`, then `.github/workflows/release.yml`.
 
 ## Verification
