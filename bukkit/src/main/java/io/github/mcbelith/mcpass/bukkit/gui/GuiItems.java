@@ -5,24 +5,21 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Shared factory for the decorative and control items used by the pass menus.
- *
- * <p>Keeps the black stained glass filler and the labelled control buttons in
- * one place so the selection and editor menus render them identically.</p>
+ * The items and labels every menu shares.
  */
-public final class GuiItems {
+final class GuiItems {
 
     private GuiItems() {
     }
 
     /**
-     * Builds a black stained glass pane filler with a fully hidden tooltip, used
-     * for every unused/decorative slot.
-     * @return The filler item.
+     * Builds the placeholder for an unused slot: a black pane without a tooltip.
+     * @return The item.
      */
-    public static ItemStack filler() {
+    static ItemStack filler() {
         ItemStack pane = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta meta = pane.getItemMeta();
         if (meta != null) {
@@ -33,13 +30,13 @@ public final class GuiItems {
     }
 
     /**
-     * Builds a labelled control button of the given material.
-     * @param material The button material.
+     * Builds a labelled item.
+     * @param material The material.
      * @param name The display name.
-     * @param lore The lore lines.
-     * @return The button item.
+     * @param lore The lore lines, possibly none.
+     * @return The item.
      */
-    public static ItemStack button(Material material, String name, List<String> lore) {
+    static ItemStack button(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
@@ -48,5 +45,14 @@ public final class GuiItems {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    /**
+     * Writes a pass id as a title.
+     * @param passId The pass id.
+     * @return The id with its first letter in upper case.
+     */
+    static String title(String passId) {
+        return passId.isEmpty() ? "" : passId.substring(0, 1).toUpperCase(Locale.ROOT) + passId.substring(1);
     }
 }

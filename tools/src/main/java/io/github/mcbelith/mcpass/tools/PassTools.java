@@ -1,11 +1,15 @@
 package io.github.mcbelith.mcpass.tools;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.api.agent.AgentTool;
+import io.github.mcengine.mclibs.api.agent.ToolCaller;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * The MCPass tool set and the helpers its tools share.
@@ -25,11 +29,6 @@ public final class PassTools {
             + "and the passes the server offers.";
 
     /**
-     * The categories every tool belongs to.
-     */
-    static final List<String> CATEGORIES = List.of(CATEGORY_ID);
-
-    /**
      * The answer to a caller that is not an online player.
      */
     static final String NOT_A_PLAYER = "Error: This tool is only available to an in-game player.";
@@ -38,11 +37,6 @@ public final class PassTools {
      * The answer when pass storage cannot be read.
      */
     static final String READ_FAILED = "Error: Passes could not be read right now.";
-
-    /**
-     * The JSON schema of a tool that takes no arguments.
-     */
-    static final String NO_ARGUMENTS = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
 
     /**
      * Prevents instantiation: this class holds the tool set and helpers only.
@@ -55,13 +49,13 @@ public final class PassTools {
      * @param port The server access the tools read through.
      * @return The tools.
      */
-    public static List<PluginTool> all(PassToolPort port) {
+    public static List<AgentTool> all(PassToolPort port) {
         return List.of(new MyPassesTool(port), new MyActivePassTool(port), new PassDefinitionsTool(port));
     }
 
     /**
      * Runs a read for the calling player's own account, refusing callers that
-     * are not online players and reporting why a player has no account.
+     * are not online players.
      * @param port The server access.
      * @param caller The caller.
      * @param read The read to run with the account.
@@ -69,19 +63,24 @@ public final class PassTools {
      */
     static CompletableFuture<String> forCaller(PassToolPort port, ToolCaller caller,
                                                Function<Account, CompletableFuture<String>> read) {
-        if (caller == null || caller.playerUuid().isEmpty()) {
+        Optional<UUID> player = caller.playerUuid().filter(port::isOnlinePlayer);
+        if (player.isEmpty()) {
             return CompletableFuture.completedFuture(NOT_A_PLAYER);
         }
-        UUID uuid = caller.playerUuid().get();
-        return port.isOnlinePlayer(uuid)
-            .thenCompose(online -> {
-                if (!Boolean.TRUE.equals(online)) {
-                    return CompletableFuture.completedFuture(NOT_A_PLAYER);
-                }
-                return port.playerAccount(uuid).thenCompose(answer -> answer.account() == null
-                    ? CompletableFuture.completedFuture("Error: " + answer.problem())
-                    : read.apply(answer.account()));
-            })
-            .exceptionally(ex -> READ_FAILED);
+        return answer(() -> read.apply(Account.player(player.get())));
+    }
+
+    /**
+     * Runs a read, turning any failure into an error answer.
+     * @param read The read.
+     * @return A future that always completes with an answer.
+     */
+    static CompletableFuture<String> answer(Supplier<CompletableFuture<String>> read) {
+        try {
+            return read.get().exceptionally(ex -> READ_FAILED);
+        } catch (RuntimeException e) {
+            // Storage refuses new reads once MCPass is disabled.
+            return CompletableFuture.completedFuture(READ_FAILED);
+        }
     }
 }

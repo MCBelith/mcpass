@@ -9,10 +9,8 @@ related:
   - "[[0002-key-passes-by-account]]"
   - "[[0005-reference-shared-accounts-table]]"
 source-paths:
-  - common/src/main/java/io/github/mcbelith/mcpass/common/account/
   - common/src/main/java/io/github/mcbelith/mcpass/common/db/
-  - common/src/main/resources/schema/accounts/
-updated: 2026-12-04
+updated: 2026-12-22
 ---
 
 # Account Model
@@ -22,10 +20,10 @@ Every MCPass pass row belongs to an account in the shared `accounts` table; this
 ## Who owns a pass
 
 Every pass belongs to an account, `(account_type, account_uuid)`.
-`AccountResolver.players()` is the only binding: each player owns their passes
-through the `player` account keyed by their own UUID. MCPass does not read
-MCIdentity, and the profession a player wears never changes the owner. Account
-types are constants in `AccountTypes`; never hardcode one in new code.
+Each player owns their passes through `Account.player(uuid)`, the `player`
+account keyed by their own UUID. MCPass does not read MCIdentity, and the
+profession a player wears never changes the owner. `Account` and `AccountTypes`
+come from MCLibs; never hardcode an account type in new code.
 
 ## Tables
 
@@ -38,10 +36,9 @@ types are constants in `AccountTypes`; never hardcode one in new code.
 
 ## Rules
 
-* `accounts` is created from the canonical file
-  `common/src/main/resources/schema/accounts/{dialect}.sql`, byte for byte.
-  `SharedAccountsTest` pins each file's SHA-256. Never edit those files or build
-  the statement in Java.
+* `accounts` is created and filled only through `SharedAccounts` of MCLibs, which
+  every plugin that shares the table uses. Never write its statement here.
+* `SqlDialect` holds the statements of the three tables MCPass owns.
 * `AbstractSqlDB` inserts the account row before a pass is first written.
 * MCPass never creates `account_property`; it belongs to MCMultiverse and MCRealm.
 * MCEconomy keys wallets the same way, so a pass account pays from the matching

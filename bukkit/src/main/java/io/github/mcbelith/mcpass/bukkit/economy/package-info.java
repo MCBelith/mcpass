@@ -1,5 +1,4 @@
 /**
- * The MCEconomy boundary: {@link io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge}
- * takes pass level payments from the running MCEconomy plugin by reflection.
+ * Pass level payments through MCEconomy, which is optional.
  */
 package io.github.mcbelith.mcpass.bukkit.economy;

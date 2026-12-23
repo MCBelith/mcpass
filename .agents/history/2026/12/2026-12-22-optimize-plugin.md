@@ -33,3 +33,10 @@ Less code to maintain with the same behaviour: the build comes from the conventi
 - `platforms/spigotmc`, `platforms/papermc` and `platforms/foliamc` are gone. Only the engine jar was ever shipped. `FoliaPlatformScheduler` moved to `platforms/engine`.
 - `./gradlew build` passes, and the engine jar holds the same `plugin.yml`, `config.yml`, resources and classes as before apart from the removed entry points.
 - `.agents/build/gradle-build.md` and the `build-and-test` skill were linked but never committed, because `.gitignore` ignores every `build/` folder. They now exist as [[gradle-build]] and [Build and Test](../../../skills/build-and-test/SKILL.md).
+
+### Task 2: refactor/single-responsibility
+
+- The account key, the `accounts` statements, the agent contract, the central HTTP client, head textures and the scheduler come from MCLibs ([[0006-shared-code-from-mclibs]]). The copies, `AccountResolver`, the reflective MCAgents bridge and the per-server entry points are gone; `MCPassPlugin` is the entry point on every server.
+- Removed: the in-place upgrade of tables written before 0.8.0 (`SqlDialect` now creates the level columns), the active-pass memory cache nothing read, and the "still starting up" replies no code path could reach.
+- Split: the SQL backends into `SqlRunner`, `SqlDialect` and `AbstractSqlDB`; the editor service into `PassSelectionMenu`, `PassItemEditor` and `PassDefinitionActions`; the command into a router and two groups; storage start-up out of the plugin class.
+- `MCEconomyBridge` compiles against `mceconomy-common` 3.0.0 and finds the provider through the services manager ([[0007-compile-against-mceconomy]]).

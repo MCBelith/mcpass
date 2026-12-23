@@ -1,7 +1,6 @@
 package io.github.mcbelith.mcpass.common;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
-import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.common.central.MCPassCentralServer;
 import io.github.mcbelith.mcpass.common.db.MongoDB;
 import io.github.mcbelith.mcpass.common.db.MySQLDB;
@@ -10,23 +9,11 @@ import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory state and the storage backend factory for MCPass.
- *
- * <p>It owns the
- * {@code database.type} backend factory {@link #createDatabase(String, Map)} and
- * a small RAM cache of each account's active pass, so hot-path lookups avoid a
- * database round trip.</p>
+ * Builds the storage backend that {@code database.type} selects.
  */
 public final class MCPassManager {
-
-    /**
-     * RAM cache mapping an account to the code of its active pass.
-     */
-    private static final Map<Account, String> ACTIVE_PASS_BY_ACCOUNT = new ConcurrentHashMap<>();
 
     private MCPassManager() {
     }
@@ -66,39 +53,6 @@ public final class MCPassManager {
             default -> throw new IllegalArgumentException("Unknown database.type: " + type);
         };
     }
-
-    // --- RAM active-pass cache ---
-
-    /**
-     * Caches which pass is active for an account.
-     * @param account The owning account.
-     * @param mcpassId The active pass code, or null to clear.
-     */
-    public static void cacheActivePass(Account account, String mcpassId) {
-        if (mcpassId == null) {
-            ACTIVE_PASS_BY_ACCOUNT.remove(account);
-        } else {
-            ACTIVE_PASS_BY_ACCOUNT.put(account, mcpassId);
-        }
-    }
-
-    /**
-     * Reads the cached active pass code for an account, if one is loaded.
-     * @param account The owning account.
-     * @return The cached active pass code, or empty when none is cached.
-     */
-    public static Optional<String> getCachedActivePass(Account account) {
-        return Optional.ofNullable(ACTIVE_PASS_BY_ACCOUNT.get(account));
-    }
-
-    /**
-     * Clears every cached active pass. Intended for shutdown and tests.
-     */
-    public static void clearCache() {
-        ACTIVE_PASS_BY_ACCOUNT.clear();
-    }
-
-    // --- Option helpers ---
 
     /**
      * Reads a string option, falling back to a default when absent.

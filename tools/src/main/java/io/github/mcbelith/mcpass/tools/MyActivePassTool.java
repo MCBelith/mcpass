@@ -1,13 +1,14 @@
 package io.github.mcbelith.mcpass.tools;
 
-import java.util.List;
+import io.github.mcengine.mclibs.api.agent.ToolCaller;
+
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Reads the calling player's active pass.
  */
-public final class MyActivePassTool implements PluginTool {
+public final class MyActivePassTool extends PassTool {
 
     /**
      * The tool name.
@@ -20,37 +21,12 @@ public final class MyActivePassTool implements PluginTool {
     static final String NONE = "You have no active pass. A pass is activated by right-clicking its pass head.";
 
     /**
-     * The server access.
-     */
-    private final PassToolPort port;
-
-    /**
      * Creates the tool.
      * @param port The server access.
      */
     public MyActivePassTool(PassToolPort port) {
-        this.port = port;
-    }
-
-    @Override
-    public String getName() {
-        return NAME;
-    }
-
-    @Override
-    public String getDescription() {
-        return "Get the calling player's active MCPass pass, its points, its level and when it ends. Takes no arguments and "
-            + "only ever reads the caller's own pass.";
-    }
-
-    @Override
-    public String getParametersJsonSchema() {
-        return PassTools.NO_ARGUMENTS;
-    }
-
-    @Override
-    public List<String> getCategories() {
-        return PassTools.CATEGORIES;
+        super(port, NAME, "Get the calling player's active MCPass pass, its points, its level and when it ends. "
+            + "Takes no arguments and only ever reads the caller's own pass.");
     }
 
     @Override

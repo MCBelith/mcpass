@@ -17,9 +17,9 @@ Outcome: a new `database.type` value backed by an `IMCPassDB` implementation, wi
 
 ## Steps
 
-1. **Implement the contract.** Create the backend in `common/src/main/java/io/github/mcbelith/mcpass/common/db/` implementing every method of `IMCPassDB`, returning a `CompletableFuture` that never blocks the server thread. For a SQL dialect extend `AbstractSqlDB` and supply `openConnection()`, `sharedAccounts()`, `schemaStatements()`, `insertPassIgnoreSql()`, `addPointsSql()`, `upsertPassDefinitionSql()` and `upsertPassItemsSql()`, as `MySQLDB` does. A new SQL dialect also needs a `SharedAccounts` constant and its canonical `common/src/main/resources/schema/accounts/{dialect}.sql`, copied byte for byte.
+1. **Implement the contract.** Create the backend in `common/src/main/java/io/github/mcbelith/mcpass/common/db/` implementing every method of `IMCPassDB`, returning a `CompletableFuture` that never blocks the server thread. For a SQL server extend `AbstractSqlDB` and pass it the dialect, the driver class and how to open a connection, as `MySQLDB` does. A server with statements of its own needs a `SqlDialect` constant, and MCLibs must know its `accounts` table first.
 2. **Register the type.** Add a case, with any aliases, to `MCPassManager.createDatabase`, reading each setting through `stringOption` or `intOption` with a default.
-3. **Map the config section.** If an alias does not match its section name, add it to the `switch` in `AbstractMCPassPlugin.databaseOptions`, and add the type to the "supported" list logged in `setupDatabase`.
+3. **Map the config section.** If an alias does not match its section name, add it to the `switch` in `StorageBootstrap.options`, and add the type to the "supported" list `MCPassPlugin` logs.
 4. **Declare the driver.** A driver the server does not ship goes in `common/build.gradle` as `compileOnly` when `common` compiles against it, and under `libraries:` in `plugin.yml`. Never shade it.
 5. **Add the config block.** Add the `database.{type}` section to `config.yml` ([[plugin-descriptors]]).
 6. **Test.** Extend `MCPassManagerCreateDatabaseTest` with the type and its aliases, and add round-trip coverage beside the `SQLite*Test` classes in `common/src/test/java`.
@@ -27,7 +27,7 @@ Outcome: a new `database.type` value backed by an `IMCPassDB` implementation, wi
 
 ## Verification
 
-- Run the build from [Build and Test](../build-and-test/SKILL.md); `MCPassManagerCreateDatabaseTest` and `SharedAccountsTest` must pass.
+- Run the build from [Build and Test](../build-and-test/SKILL.md); `MCPassManagerCreateDatabaseTest` must pass.
 
 ## Related
 

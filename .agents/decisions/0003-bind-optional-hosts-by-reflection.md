@@ -4,12 +4,15 @@ description: MCAgents and MCEconomy are soft dependencies reached only by reflec
 tags:
   - agents/decision
 date: 2026-11-08
-status: accepted
+status: superseded
 related:
   - "[[host-bridges]]"
 ---
 
 # 0003 Bind Optional Host Plugins by Reflection
+
+> [!note] Superseded
+> [[0006-shared-code-from-mclibs]] replaces this decision for MCAgents, and [[0007-compile-against-mceconomy]] for MCEconomy.
 
 ## Context
 

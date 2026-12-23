@@ -1,6 +1,6 @@
 package io.github.mcbelith.mcpass.common.db;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

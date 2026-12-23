@@ -1,8 +1,9 @@
 package io.github.mcbelith.mcpass.bukkit.util;
 
-import io.github.mcbelith.mcpass.api.model.AccountTypes;
+import io.github.mcengine.mclibs.api.account.AccountTypes;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -13,125 +14,69 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Builds and recognizes the in-game item that activates a pass.
+ * The player head that activates a pass when right-clicked.
  *
- * <p>A pass is activated with a specific item — a {@link Material#PLAYER_HEAD}
- * tagged in its persistent data container with the pass code it activates.
- * Right-clicking the head activates that pass for the clicking player's own
- * {@code player} account (see {@code MCPassListener}). Keeping the tag in the PDC means the item is
- * self-describing and survives being dropped, stored, or traded.</p>
+ * <p>The pass and the account type it activates for are tags in the head's
+ * persistent data, never its name or lore, which players can change.</p>
  */
 public final class PassHeadItem {
 
-    /**
-     * PDC key name under which the pass code is stored on the head.
-     */
     private static final String PASS_ID_KEY = "mcpass_id";
-
-    /**
-     * PDC key name under which the account type the head activates for is stored.
-     */
     private static final String ACCOUNT_TYPE_KEY = "account_type";
-
-    /**
-     * Account type meaning "activate for the clicking player's own pass account".
-     */
-    public static final String ACCOUNT_TYPE_PLAYER = AccountTypes.PLAYER;
 
     private PassHeadItem() {
     }
 
     /**
-     * Returns the namespaced key used to tag a pass head with its pass code.
-     * @param plugin The owning plugin.
-     * @return The namespaced key.
+     * Gives a player the head of a pass and tells them. Call it on the thread
+     * that owns the player.
+     * @param plugin The MCPass plugin, whose name the tags carry.
+     * @param player The player.
+     * @param passId The pass the head activates.
      */
-    private static NamespacedKey passIdKey(Plugin plugin) {
-        return new NamespacedKey(plugin, PASS_ID_KEY);
+    public static void give(Plugin plugin, Player player, String passId) {
+        player.getInventory().addItem(create(plugin, passId));
+        player.sendMessage("§aYou received the activation head for pass §f" + passId + "§a.");
     }
 
-    /**
-     * Returns the namespaced key used to tag a pass head with its account type.
-     * @param plugin The owning plugin.
-     * @return The namespaced key.
-     */
-    private static NamespacedKey accountTypeKey(Plugin plugin) {
-        return new NamespacedKey(plugin, ACCOUNT_TYPE_KEY);
-    }
-
-    /**
-     * Creates a Player Head that activates the given pass when right-clicked. The
-     * item is self-describing through its persistent data container — the
-     * {@code mcpass_id} it activates and its {@code account_type} — so activation
-     * never depends on the mutable display name or lore.
-     * @param plugin The owning plugin (for the PDC namespace).
-     * @param passId The pass code the head activates.
-     * @param displayName The item display name shown to players.
-     * @return The tagged Player Head item.
-     */
-    public static ItemStack create(Plugin plugin, String passId, String displayName) {
+    private static ItemStack create(Plugin plugin, String passId) {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta meta = head.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(displayName);
-            meta.setLore(List.of(
-                "§7Right-click to activate this pass",
-                "§8Pass: §f" + passId));
-            PersistentDataContainer pdc = meta.getPersistentDataContainer();
-            pdc.set(passIdKey(plugin), PersistentDataType.STRING, passId);
-            pdc.set(accountTypeKey(plugin), PersistentDataType.STRING, ACCOUNT_TYPE_PLAYER);
+            meta.setDisplayName("§bPass: §f" + passId);
+            meta.setLore(List.of("§7Right-click to activate this pass", "§8Pass: §f" + passId));
+            PersistentDataContainer tags = meta.getPersistentDataContainer();
+            tags.set(new NamespacedKey(plugin, PASS_ID_KEY), PersistentDataType.STRING, passId);
+            tags.set(new NamespacedKey(plugin, ACCOUNT_TYPE_KEY), PersistentDataType.STRING, AccountTypes.PLAYER);
             head.setItemMeta(meta);
         }
         return head;
     }
 
     /**
-     * Reads the pass code a head activates from its persistent data container —
-     * never its name or lore, which players can rename or relore freely.
-     * @param plugin The owning plugin (for the PDC namespace).
-     * @param item The item to inspect, possibly null.
-     * @return The pass code, or empty when the item is not a pass head.
+     * Reads the pass a head activates.
+     * @param plugin The MCPass plugin.
+     * @param item The item, possibly null.
+     * @return The pass id, empty when the item is not a pass head.
      */
     public static Optional<String> readPassId(Plugin plugin, ItemStack item) {
-        if (item == null || item.getType() != Material.PLAYER_HEAD || !item.hasItemMeta()) {
-            return Optional.empty();
-        }
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) {
-            return Optional.empty();
-        }
-        PersistentDataContainer pdc = meta.getPersistentDataContainer();
-        String passId = pdc.get(passIdKey(plugin), PersistentDataType.STRING);
-        return Optional.ofNullable(passId);
+        return item != null && item.getType() == Material.PLAYER_HEAD
+            ? tag(plugin, item, PASS_ID_KEY) : Optional.empty();
     }
 
     /**
-     * Reads the account type a head activates for from its persistent data
-     * container. A pass head without the tag is treated as a player head, the
-     * kind MCPass creates.
-     * @param plugin The owning plugin (for the PDC namespace).
-     * @param item The item to inspect, possibly null.
-     * @return The account type, defaulting to {@link #ACCOUNT_TYPE_PLAYER}.
+     * Reads the account type a pass head activates for.
+     * @param plugin The MCPass plugin.
+     * @param head The pass head.
+     * @return The account type, {@code player} when the head names none.
      */
-    public static String readAccountType(Plugin plugin, ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
-            return ACCOUNT_TYPE_PLAYER;
-        }
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) {
-            return ACCOUNT_TYPE_PLAYER;
-        }
-        String type = meta.getPersistentDataContainer().get(accountTypeKey(plugin), PersistentDataType.STRING);
-        return type == null || type.isBlank() ? ACCOUNT_TYPE_PLAYER : type;
+    public static String readAccountType(Plugin plugin, ItemStack head) {
+        return tag(plugin, head, ACCOUNT_TYPE_KEY).filter(type -> !type.isBlank()).orElse(AccountTypes.PLAYER);
     }
 
-    /**
-     * Reports whether the given item is a pass activation head.
-     * @param plugin The owning plugin (for the PDC namespace).
-     * @param item The item to inspect, possibly null.
-     * @return true when the item activates a pass.
-     */
-    public static boolean isPassHead(Plugin plugin, ItemStack item) {
-        return readPassId(plugin, item).isPresent();
+    private static Optional<String> tag(Plugin plugin, ItemStack item, String key) {
+        ItemMeta meta = item.hasItemMeta() ? item.getItemMeta() : null;
+        return meta == null ? Optional.empty() : Optional.ofNullable(meta.getPersistentDataContainer()
+            .get(new NamespacedKey(plugin, key), PersistentDataType.STRING));
     }
 }

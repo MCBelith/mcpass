@@ -11,7 +11,9 @@ related:
 source-paths:
   - build.gradle
   - settings.gradle
+  - api/build.gradle
   - common/build.gradle
+  - bukkit/build.gradle
   - tools/build.gradle
 updated: 2026-12-22
 ---
@@ -30,16 +32,18 @@ The jar is `platforms/engine/build/libs/MCPass-{version}.jar`. Use the bundled w
 
 ## Configuration
 
-`build.gradle` applies `io.github.mcengine.build-logic` 0.3.0 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded engine jar. `publishedModules` adds `tools`, which is not published by default.
+`build.gradle` applies `io.github.mcengine.build-logic` 0.3.0 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded engine jar. `publishedModules` adds `tools`, which is not published by default. `packageRepositories` names the GitHub Packages the build reads; they need `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment.
 
-A module's build file holds only the dependencies it adds. `api`, `bukkit` and `platforms/engine` add none and have no build file.
+A module's build file holds only the dependencies it adds. `platforms/engine` adds none and has no build file.
 
 ## Tests
 
 | Module | Covers |
 |---|---|
-| `common` | Backend selection, the provider, the SQLite backend, the shared `accounts` table, the editor page cache, level purchases. |
+| `common` | Backend selection, the provider, the SQLite backend, its accounts, the editor page cache, level purchases. |
 | `tools` | The AI tools and their permission nodes. |
+| `bukkit` | The MCEconomy bridge. |
+| `platforms/engine` | `plugin.yml` against the code: main class, dependencies, permission nodes. |
 
 ## Rules and Invariants
 

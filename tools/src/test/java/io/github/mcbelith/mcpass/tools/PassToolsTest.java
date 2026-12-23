@@ -1,18 +1,27 @@
 package io.github.mcbelith.mcpass.tools;
 
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
+import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.api.agent.AgentTool;
+import io.github.mcengine.mclibs.api.agent.ToolCaller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PassToolsTest {
+
+    /** A caller whose account MCAgents could not name. */
+    private static final ToolCaller UNREADABLE = new ToolCaller(null, null);
 
     private final UUID player = UUID.randomUUID();
     private final UUID other = UUID.randomUUID();
@@ -48,35 +57,46 @@ class PassToolsTest {
 
     @Test
     void refusesCallersThatAreNotOnlinePlayers() {
-        PluginTool tool = new MyPassesTool(port);
+        AgentTool tool = new MyPassesTool(port);
         assertEquals(PassTools.NOT_A_PLAYER, tool.execute(Map.of(), new ToolCaller("server", "x")).join());
-        assertEquals(PassTools.NOT_A_PLAYER, tool.execute(Map.of(), ToolCaller.UNKNOWN).join());
+        assertEquals(PassTools.NOT_A_PLAYER, tool.execute(Map.of(), UNREADABLE).join());
         assertEquals(PassTools.NOT_A_PLAYER,
             tool.execute(Map.of(), new ToolCaller("player", other.toString())).join());
         assertTrue(port.asked.isEmpty());
     }
 
     @Test
-    void reportsWhyAPlayerHasNoAccount() {
-        port.noAccount = "The pass system is still starting up.";
-        assertEquals("Error: The pass system is still starting up.",
-            new MyPassesTool(port).execute(Map.of(), caller).join());
+    void answersWithAnErrorWhenPassesCannotBeRead() {
+        FakePort failing = new FakePort() {
+            @Override
+            public CompletableFuture<Collection<MCPass>> passes(Account account) {
+                return CompletableFuture.failedFuture(new IllegalStateException("storage"));
+            }
+
+            @Override
+            public CompletableFuture<Collection<MCPassDefinition>> definitions() {
+                throw new IllegalStateException("closed");
+            }
+        };
+        failing.online.add(player);
+        assertEquals(PassTools.READ_FAILED, new MyPassesTool(failing).execute(Map.of(), caller).join());
+        assertEquals(PassTools.READ_FAILED, new PassDefinitionsTool(failing).execute(Map.of(), caller).join());
     }
 
     @Test
     void listsDefinitionsForAnyCaller() {
         assertEquals("This server defines no passes yet.",
-            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+            new PassDefinitionsTool(port).execute(Map.of(), UNREADABLE).join());
         port.definitions.add(new FakePort.Definition("season2"));
         port.definitions.add(new FakePort.Definition("season1"));
         assertEquals("Passes on this server (2): season1, season2",
-            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+            new PassDefinitionsTool(port).execute(Map.of(), UNREADABLE).join());
     }
 
     @Test
     void listsTheLevelPriceOfPassesThatSellLevels() {
         port.definitions.add(new FakePort.Definition("season1"));
-        port.definitions.add(new io.github.mcbelith.mcpass.api.model.MCPassDefinition() {
+        port.definitions.add(new MCPassDefinition() {
             @Override
             public String getId() {
                 return "event";
@@ -104,13 +124,13 @@ class PassToolsTest {
         });
         assertEquals("Passes on this server (2): event, season1\n"
                 + "- event sells levels for 25 star each, up to level 50 (buy with /pass unlock while it is active)",
-            new PassDefinitionsTool(port).execute(Map.of(), ToolCaller.UNKNOWN).join());
+            new PassDefinitionsTool(port).execute(Map.of(), UNREADABLE).join());
     }
 
     @Test
     void namesAreUniqueAndCategorized() {
-        List<PluginTool> tools = PassTools.all(port);
-        assertEquals(3, tools.stream().map(PluginTool::getName).distinct().count());
+        List<AgentTool> tools = PassTools.all(port);
+        assertEquals(3, tools.stream().map(AgentTool::getName).distinct().count());
         tools.forEach(tool -> assertEquals(List.of(PassTools.CATEGORY_ID), tool.getCategories()));
     }
 }

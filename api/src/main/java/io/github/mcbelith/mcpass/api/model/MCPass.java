@@ -1,5 +1,7 @@
 package io.github.mcbelith.mcpass.api.model;
 
+import io.github.mcengine.mclibs.api.account.Account;
+
 import java.time.Instant;
 
 /**

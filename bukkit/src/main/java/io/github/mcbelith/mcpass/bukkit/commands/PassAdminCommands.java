@@ -1,0 +1,90 @@
+package io.github.mcbelith.mcpass.bukkit.commands;
+
+import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
+import io.github.mcbelith.mcpass.bukkit.gui.PassItemEditor;
+import io.github.mcbelith.mcpass.bukkit.gui.PassSelectionMenu;
+import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
+import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+
+/**
+ * The {@code /mcpass} subcommands that create, edit and hand out passes.
+ */
+public final class PassAdminCommands {
+
+    private static final String DENIED = "§cYou do not have permission to use that.";
+
+    private final Plugin plugin;
+    private final PlatformScheduler scheduler;
+    private final PassDefinitionActions definitions;
+    private final PassItemEditor editor;
+    private final PassSelectionMenu selection;
+
+    /**
+     * Creates the subcommands.
+     * @param plugin The MCPass plugin.
+     * @param scheduler Reaches the thread that owns a player.
+     * @param definitions Creates passes and sets their heads.
+     * @param editor The item editor.
+     * @param selection The menu that picks a pass to edit.
+     */
+    public PassAdminCommands(Plugin plugin, PlatformScheduler scheduler, PassDefinitionActions definitions,
+                             PassItemEditor editor, PassSelectionMenu selection) {
+        this.plugin = plugin;
+        this.scheduler = scheduler;
+        this.definitions = definitions;
+        this.editor = editor;
+        this.selection = selection;
+    }
+
+    void create(CommandSender sender, String[] args) {
+        if (CommandGuards.allowed(sender, PassPermissions.CREATE, "§cYou do not have permission to create a pass.")
+                && CommandGuards.check(sender, args.length >= 2, "§cUsage: /mcpass create <passId> [headTexture]")) {
+            definitions.create(sender, args[1].toLowerCase(), args.length >= 3 ? args[2] : "");
+        }
+    }
+
+    void editor(CommandSender sender, String[] args) {
+        if (!CommandGuards.allowed(sender, PassPermissions.EDITOR,
+                "§cYou do not have permission to use the pass editor.")) {
+            return;
+        }
+        CommandGuards.asPlayer(sender, "§cOnly players can open the pass editor.", player -> {
+            if (args.length >= 2) {
+                editor.openOrCreate(player, args[1].toLowerCase(), player.hasPermission(PassPermissions.CREATE));
+            } else {
+                selection.open(player);
+            }
+        });
+    }
+
+    void texture(CommandSender sender, String[] args) {
+        if (!CommandGuards.allowed(sender, PassPermissions.ADMIN, DENIED)) {
+            return;
+        }
+        CommandGuards.asPlayer(sender, "§cOnly players can use that.", player -> {
+            if (CommandGuards.check(player, args.length >= 3, "§cUsage: /mcpass texture <passId> <base64>")) {
+                definitions.setTexture(player, args[1].toLowerCase(), args[2]);
+            }
+        });
+    }
+
+    void give(CommandSender sender, String[] args) {
+        if (!CommandGuards.allowed(sender, PassPermissions.ADMIN, DENIED)
+                || !CommandGuards.check(sender, args.length >= 2, "§cUsage: /mcpass give <passId> [player]")) {
+            return;
+        }
+        Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2])
+            : sender instanceof Player player ? player : null;
+        if (!CommandGuards.check(sender, target != null, args.length >= 3 ? "§cPlayer not found: " + args[2]
+                : "§cConsole must name a target: /mcpass give <passId> <player>")) {
+            return;
+        }
+        String passId = args[1].toLowerCase();
+        scheduler.runForEntity(target, () -> PassHeadItem.give(plugin, target, passId));
+        sender.sendMessage("§aGave the §f" + passId + "§a pass head to §f" + target.getName() + "§a.");
+    }
+}

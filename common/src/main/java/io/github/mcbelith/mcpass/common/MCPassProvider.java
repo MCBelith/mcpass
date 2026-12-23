@@ -2,7 +2,7 @@ package io.github.mcbelith.mcpass.common;
 
 import io.github.mcbelith.mcpass.api.PassProvider;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
-import io.github.mcbelith.mcpass.api.model.Account;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.api.model.PassCurrencies;
@@ -46,7 +46,7 @@ public class MCPassProvider implements PassProvider {
      * @return True if initialized.
      */
     public static boolean hasDatabase() {
-        return instance != null && instance.database != null;
+        return instance != null;
     }
 
     /** {@inheritDoc} */
@@ -81,9 +81,8 @@ public class MCPassProvider implements PassProvider {
 
     /**
      * Makes one pass the account's active pass. The pass is created if the
-     * account does not own it yet (ownership is idempotent), every other pass
-     * the account owns is deactivated, and the RAM active-pass cache is
-     * refreshed so hot-path lookups stay in sync.
+     * account does not own it yet, and every other pass the account owns is
+     * deactivated.
      * @param account The owning account.
      * @param mcpassId The pass definition code to activate.
      * @return A CompletableFuture that completes when the switch is applied.
@@ -92,15 +91,13 @@ public class MCPassProvider implements PassProvider {
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
         String code = lower(mcpassId);
         return database.createPass(account, code)
-            .thenCompose(v -> database.setActivePass(account, code))
-            .thenRun(() -> MCPassManager.cacheActivePass(account, code));
+            .thenCompose(v -> database.setActivePass(account, code));
     }
 
     /** {@inheritDoc} */
     @Override
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return database.clearActivePass(account)
-            .thenRun(() -> MCPassManager.cacheActivePass(account, null));
+        return database.clearActivePass(account);
     }
 
     /** {@inheritDoc} */
@@ -119,16 +116,6 @@ public class MCPassProvider implements PassProvider {
     @Override
     public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
         return database.setTimeEnd(account, lower(mcpassId), timeEnd);
-    }
-
-    /**
-     * Reads the RAM-cached active pass code for an account, if one is loaded.
-     * Synchronous and RAM-only, so it is safe to call on hot paths.
-     * @param account The owning account.
-     * @return The cached active pass code, or empty when none is cached.
-     */
-    public Optional<String> getCachedActivePass(Account account) {
-        return MCPassManager.getCachedActivePass(account);
     }
 
     // --- Pass definitions and editor item pages ---
@@ -228,10 +215,7 @@ public class MCPassProvider implements PassProvider {
      * Gracefully shuts down the pass provider and its database.
      */
     public void shutdown() {
-        MCPassManager.clearCache();
-        if (database != null) {
-            database.shutdown();
-        }
+        database.shutdown();
     }
 
     /**

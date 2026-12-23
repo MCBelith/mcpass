@@ -1,18 +1,18 @@
 package io.github.mcbelith.mcpass.tools;
 
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcengine.mclibs.api.agent.ToolCaller;
 
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
  * Lists the calling player's own passes with their points and expiry.
  */
-public final class MyPassesTool implements PluginTool {
+public final class MyPassesTool extends PassTool {
 
     /**
      * The tool name.
@@ -20,37 +20,12 @@ public final class MyPassesTool implements PluginTool {
     public static final String NAME = "mcpass_get_my_passes";
 
     /**
-     * The server access.
-     */
-    private final PassToolPort port;
-
-    /**
      * Creates the tool.
      * @param port The server access.
      */
     public MyPassesTool(PassToolPort port) {
-        this.port = port;
-    }
-
-    @Override
-    public String getName() {
-        return NAME;
-    }
-
-    @Override
-    public String getDescription() {
-        return "List the calling player's own MCPass passes: each pass id, whether it is the active one, its points, "
-            + "its level, and when it ends. Takes no arguments and only ever reads the caller's own passes.";
-    }
-
-    @Override
-    public String getParametersJsonSchema() {
-        return PassTools.NO_ARGUMENTS;
-    }
-
-    @Override
-    public List<String> getCategories() {
-        return PassTools.CATEGORIES;
+        super(port, NAME, "List the calling player's own MCPass passes: each pass id, whether it is the active one, its points, "
+            + "its level, and when it ends. Takes no arguments and only ever reads the caller's own passes.");
     }
 
     @Override

@@ -14,4 +14,4 @@ updated: 2026-12-22
 
 ## Planned
 
-- [ ] Fold the level columns into the `CREATE TABLE` statements instead of adding them in place with `AbstractSqlDB.addLevelColumns`: evidence: `common/src/main/java/io/github/mcbelith/mcpass/common/db/AbstractSqlDB.java`, follow-up noted in [[2026-11-14-profession-wearing]].
+Nothing is planned.

@@ -1,6 +1,7 @@
 name: ${name}
 version: ${version}
-main: io.github.mcbelith.mcpass.engine.MCPassEnginePlugin
+main: io.github.mcbelith.mcpass.bukkit.MCPassPlugin
+depend: [MCLibs]
 softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]
 commands:
   mcpass:

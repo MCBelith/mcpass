@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.tabcompleter;
 
+import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
@@ -12,40 +13,24 @@ import java.util.Locale;
 /**
  * Tab completion for {@code /mcpass}.
  *
- * <p>Completes the first-level subcommands, hiding the permission-gated
- * {@code create}, {@code editor}, {@code give}, and {@code texture} subcommands
- * from senders without the matching permission, and offers online player names
- * for the target argument of {@code give}.</p>
+ * <p>Completes the first-level subcommands, hiding the ones the sender has
+ * no permission for, and offers online player names for the target argument of
+ * {@code give}.</p>
  */
 public class MCPassTabCompleter implements TabCompleter {
-
-    /**
-     * Permission node guarding administrative subcommands.
-     */
-    private static final String ADMIN_PERMISSION = "mcpass.admin";
-
-    /**
-     * Permission node guarding the in-game pass editor.
-     */
-    private static final String EDITOR_PERMISSION = "mcpass.editor";
-
-    /**
-     * Permission node guarding pass creation.
-     */
-    private static final String CREATE_PERMISSION = "mcpass.create";
 
     /** {@inheritDoc} */
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("help", "gui", "get", "list", "active", "level", "unlock"));
-            if (sender.hasPermission(CREATE_PERMISSION)) {
+            if (sender.hasPermission(PassPermissions.CREATE)) {
                 subs.add("create");
             }
-            if (sender.hasPermission(EDITOR_PERMISSION)) {
+            if (sender.hasPermission(PassPermissions.EDITOR)) {
                 subs.add("editor");
             }
-            if (sender.hasPermission(ADMIN_PERMISSION)) {
+            if (sender.hasPermission(PassPermissions.ADMIN)) {
                 subs.add("give");
                 subs.add("texture");
                 subs.add("currency");
@@ -55,7 +40,7 @@ public class MCPassTabCompleter implements TabCompleter {
 
         // /mcpass give <passId> [player] — complete online player names for the
         // third argument only.
-        if (args.length == 3 && args[0].equalsIgnoreCase("give") && sender.hasPermission(ADMIN_PERMISSION)) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("give") && sender.hasPermission(PassPermissions.ADMIN)) {
             List<String> names = new ArrayList<>();
             for (Player online : sender.getServer().getOnlinePlayers()) {
                 names.add(online.getName());
@@ -64,7 +49,7 @@ public class MCPassTabCompleter implements TabCompleter {
         }
 
         // /mcpass currency <passId> <currency|none> <costPerLevel> <maxLevel>
-        if (args[0].equalsIgnoreCase("currency") && sender.hasPermission(ADMIN_PERMISSION)) {
+        if (args[0].equalsIgnoreCase("currency") && sender.hasPermission(PassPermissions.ADMIN)) {
             return switch (args.length) {
                 case 3 -> filter(List.of("none"), args[2]);
                 case 4 -> args[2].equalsIgnoreCase("none") ? List.of() : filter(List.of("<costPerLevel>"), args[3]);
