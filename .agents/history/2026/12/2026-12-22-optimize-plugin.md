@@ -9,7 +9,7 @@ date: 2026-12-22
 
 # Optimize Plugin
 
-**Status:** in progress
+**Status:** done
 
 ## Goal
 
@@ -59,3 +59,8 @@ Each fix has a test that failed before it.
 - One purchase runs at a time per account. Before, a second purchase could build on a level the first had claimed but not paid; when the first payment then failed, the player kept both levels for one price.
 - A purchase that failed because storage or MCEconomy did not work says so. Before, the player read "You need 0  for the next level", and the cause of a failed payment was not logged.
 - Disabling the plugin waits up to ten seconds for running purchases before the storage closes, so none ends with a level or a payment only.
+
+### Task 5: release/0.11.0
+
+- Version 0.11.0, its changelog, and the human docs for MCLibs, the published `tools` library, failing storage calls and the new class layout.
+- Not run on a live server; see [[known-issues#^no-live-server-test]].

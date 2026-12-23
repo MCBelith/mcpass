@@ -11,6 +11,9 @@ related:
 
 # 0005 Reference the Shared Accounts Table
 
+> [!note] Changed since
+> The statement now comes from MCLibs, see [[0006-shared-code-from-mclibs]]. The rest stands.
+
 ## Context
 
 MCMultiverse, MCRealm and other account-keyed plugins share one `accounts` table on the same database.

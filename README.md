@@ -23,13 +23,12 @@ Every pass belongs to an **account** — an `account_type` plus an `account_uuid
 the same key [MCEconomy](https://github.com/MCClauneck/mceconomy) uses.
 A player's passes always belong to the **player** account, whatever profession
 they wear in [MCIdentity](https://github.com/MCOriax/mcidentity); MCPass does not
-read MCIdentity at all. The build itself comes
-from the shared [MCEngine convention plugin](https://github.com/MCEngine/gradle-plugin).
+read MCIdentity at all.
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
 **PostgreSQL**, or **MongoDB**, or be owned by the MCPass central server and
-accessed through asynchronous REST calls. Every backend is fully asynchronous
-and RAM-cached, keeping high-population servers lag-free.
+accessed through asynchronous REST calls. No backend ever blocks the game
+thread.
 
 ## 🎫 How it works
 
@@ -90,8 +89,10 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` API line).
-- Optional: **MCAgents**, for the AI tools.
-- Optional: **MCEconomy**, for buying pass levels.
+- **[MCLibs](https://github.com/MCEngine/plugin-libs)** 0.1.0 or newer. MCPass does
+  not load without it.
+- Optional: **MCAgents** 7.0.0 or newer, for the AI tools.
+- Optional: **MCEconomy** 3.0.0 or newer, for buying pass levels.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCPass central server deployment are needed only when
   configured as the backend.

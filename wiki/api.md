@@ -37,12 +37,23 @@ repositories {
             password = project.findProperty("gpr.key")  ?: System.getenv("GITHUB_TOKEN")
         }
     }
+
+    // MCLibs, which holds the Account type
+    maven {
+        name = "MCLibsGitHubPackages"
+        url = uri("https://maven.pkg.github.com/MCEngine/plugin-libs")
+        credentials {
+            username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_ACTOR")
+            password = project.findProperty("gpr.key")  ?: System.getenv("GITHUB_TOKEN")
+        }
+    }
 }
 
 dependencies {
     // MCPass — provided by the server at runtime, so compileOnly only.
-    compileOnly 'io.github.mcbelith:mcpass-api:0.6.0'      // interfaces & models
-    compileOnly 'io.github.mcbelith:mcpass-common:0.6.0'   // MCPassProvider + data layer
+    compileOnly 'io.github.mcbelith:mcpass-api:0.11.0'     // interfaces & models
+    compileOnly 'io.github.mcbelith:mcpass-common:0.11.0'  // MCPassProvider + data layer
+    compileOnly 'io.github.mcengine:plugin-libs-api:0.1.0' // Account
 
     // Your own server platform API (example)
     compileOnly 'org.spigotmc:spigot-api:1.20.1-R0.1-SNAPSHOT'
@@ -55,15 +66,14 @@ Declare MCPass as a dependency in your own `plugin.yml` so it initializes first:
 depend: [MCPass]   # use softdepend if MCPass is optional
 ```
 
-Before 0.6.0 the artifacts were published as `io.github.mcbelith:api` and
-`io.github.mcbelith:common`.
+
 
 ---
 
 ## 2. Accounts
 
-`io.github.mcbelith.mcpass.api.model.Account` is a record of a `type` and a
-`uuid`. `AccountTypes` names the one MCPass uses and the rule every type follows
+`io.github.mcengine.mclibs.api.account.Account`, from MCLibs, is a record of a
+`type` and a `uuid`. `AccountTypes` names the one MCPass uses and the rule every type follows
 (lower-case snake_case, starting with a letter, at most 50 characters):
 
 | Type | UUID | Used when |
@@ -75,8 +85,8 @@ To act for a player the way MCPass does, build the same account it would, the
 player account:
 
 ```java
-import io.github.mcbelith.mcpass.api.model.Account;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcengine.mclibs.api.account.Account;
 
 if (!MCPassProvider.hasDatabase()) {
     return; // MCPass is not ready yet
@@ -99,6 +109,10 @@ public static field and initialized by MCPass when its database comes up.
 > completes on an asynchronous thread. Hop back to the server thread (Bukkit
 > scheduler, or the region/global scheduler on Folia) before touching
 > thread-confined Bukkit API such as inventories or entities.
+
+> **Failures.** An operation that did not work completes its future
+> exceptionally, reads included, so an empty answer always means that there is
+> nothing. Handle it with `exceptionally` or `handle`.
 
 ### 3.1 Read passes
 
@@ -165,15 +179,7 @@ boolean moved = provider.compareAndSetLevel(account, "season1", 3, 4).join();
 claims the level with it and then takes the payment through MCEconomy, giving the
 level back if the payment fails.
 
-### 3.4 Hot-path active pass (RAM)
 
-`getCachedActivePass(account)` returns the active pass code from the RAM
-cache — synchronous and safe on hot paths. The cache is populated when a
-player joins and when `setActivePass` runs, and dropped when the player quits.
-
-```java
-Optional<String> activeCode = provider.getCachedActivePass(account);
-```
 
 ---
 
@@ -219,7 +225,7 @@ Optional<String> activeCode = provider.getCachedActivePass(account);
 <summary><code>setActivePass(Account account, String mcpassId)</code></summary>
 
 - **Description**: Creates the pass if needed, makes it active, and deactivates
-  every other pass the account owns, then refreshes the RAM cache.
+  every other pass the account owns.
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
@@ -270,9 +276,4 @@ Optional<String> activeCode = provider.getCachedActivePass(account);
 - **Return Type**: `CompletableFuture<Void>`
 </details>
 
-<details>
-<summary><code>getCachedActivePass(Account account)</code></summary>
 
-- **Description**: Reads the active pass code from the RAM cache. Synchronous.
-- **Return Type**: `Optional<String>`
-</details>

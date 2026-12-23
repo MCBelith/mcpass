@@ -14,7 +14,7 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 ## Audience and Scope
 
 - `AGENTS.md` and everything under `.agents/` are written for AI agents. Human-facing docs are `README.md`, `DESIGN.md` and `wiki/`; reference them by path, never copy them into `.agents/`.
-- These docs describe only the MCPass repository. Other plugins (MCAgents, MCEconomy, MCMultiverse, MCRealm) appear only at the contract level (package names, reflective class names, shared table names), with no links into their repositories.
+- These docs describe only the MCPass repository. Other plugins (MCAgents, MCEconomy, MCMultiverse, MCRealm) appear only at the contract level (package names, class names, shared table names), with no links into their repositories.
 - `.agents/plans/` is local scratch, ignored by `.gitignore`, and never committed.
 
 ## Folder Map

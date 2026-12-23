@@ -8,14 +8,13 @@ environment variables. Environment variables come into play only when
 **consuming** those packages from another project.
 
 > [!NOTE]
-> **Building MCPass reads one package: the build logic.** The root `build.gradle`
-> applies the MCEngine convention plugin `io.github.mcengine.build-logic`, which
-> Gradle resolves from `https://maven.pkg.github.com/MCEngine/gradle-plugin`.
+> **Building MCPass reads the MCLibs and MCEconomy packages.** They come from the
+> GitHub Packages registries of `MCEngine/plugin-libs` and `MCClauneck/mceconomy`.
 > GitHub Packages asks for a login even for a public package, so export
 > `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) before
-> `./gradlew build`; in GitHub Actions the workflow token is used. MCAgents and
-> MCEconomy are reached through runtime reflection, so no module compiles against
-> either and no other registry is read.
+> `./gradlew build`; in GitHub Actions the workflow token is used. The build logic,
+> `io.github.mcengine.build-logic`, comes from the Gradle Plugin Portal and needs
+> no login.
 
 > All example values below are placeholders. Replace them with your own
 > credentials and never commit real tokens.
@@ -30,9 +29,9 @@ environment variables. Environment variables come into play only when
 
 ## 1. Publishing to GitHub Packages
 
-The `api`, `common`, and `bukkit` modules publish to the GitHub Packages Maven
-registry for `MCBelith/mcpass` as `io.github.mcbelith:mcpass-api`,
-`mcpass-common`, and `mcpass-bukkit`. The publishing block, which the MCEngine
+The `api`, `common`, `tools`, and `bukkit` modules publish to the GitHub Packages
+Maven registry for `MCBelith/mcpass` as `io.github.mcbelith:mcpass-api`,
+`mcpass-common`, `mcpass-tools`, and `mcpass-bukkit`. The publishing block, which the MCEngine
 convention plugin supplies, reads two environment variables:
 
 | Variable | Required | Description |

@@ -4,7 +4,8 @@
 
 When [MCAgents](https://github.com/MCPaimon/mcagents) is installed, MCPass
 registers three read-only AI tools with it, so a player's AI agent can answer
-questions about the player's passes. MCAgents is a soft dependency: without it
+questions about the player's passes. The tools need MCAgents 7.0.0 or newer,
+which is a soft dependency: without it
 MCPass runs exactly the same and registers nothing.
 
 | Tool | Arguments | Answers |
@@ -25,23 +26,21 @@ player's passes, and no tool writes.
 
 ## How they are bound
 
-MCPass does not compile against MCAgents. The pure-Java `tools` module defines
-the tools against a local `PluginTool` contract and `MCAgentsToolAdapter`, which
-builds a `java.lang.reflect.Proxy` of `io.github.mcpaimon.mcagents.tools.AITool`
-from MCAgents' own class loader. On enable, `bukkit/agents/MCAgentsBridge` reads
-MCAgents' provider, registers the category where MCAgents supports it, and
-registers one proxy per tool. The server log names the tools it registered, or
-why it registered none.
+MCPass does not compile against MCAgents. The pure-Java `tools` module
+implements the `AgentTool` contract of the MCLibs plugin. On enable MCPass asks
+MCLibs for the running agent service, which MCAgents provides, and registers the
+category and the tools there. The server log names the tools it registered, or
+says that MCAgents is not running.
 
 MCAgents cannot unregister a tool. After reloading MCPass alone, the tools from
 the previous load answer with an error until MCAgents restarts too.
 
 ## Permissions
 
-Every tool has a permission node. MCAgents 6.9.0 and later only offer a player the
+Every tool has a permission node. MCAgents only offers a player the
 tools they are OP for or hold the node of, so nobody spends tokens on a tool they cannot
-use, and they check the node again when the tool runs. The server caller is never
-restricted. Older MCAgents versions ignore the nodes.
+use, and it checks the node again when the tool runs. The server caller is never
+restricted.
 
 | Tool | Node | Default |
 |---|---|---|

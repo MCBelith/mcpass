@@ -84,7 +84,9 @@ exact position and custom layouts are preserved. Filler placeholders are strippe
 before saving — a pane you genuinely place (with its normal tooltip) is kept,
 while the tooltip-less filler is not. Serialization uses Bukkit's
 platform-agnostic object stream, so the same payload round-trips on SpigotMC,
-PaperMC, and Folia.
+PaperMC, and Folia. A page that cannot be read is not opened, and one that
+cannot be saved is reported, so a stored page is never replaced by an empty one.
+On MySQL a page can hold up to 64 KB; spread larger items over more pages.
 
 ---
 

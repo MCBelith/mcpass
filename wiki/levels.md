@@ -20,7 +20,7 @@ pass (the player account).
 
 ## 1. Requirements
 
-- **MCEconomy** installed and enabled. It is a soft dependency: without it, MCPass runs as
+- **MCEconomy** 3.0.0 or newer, installed and enabled. It is a soft dependency: without it, MCPass runs as
   before and `/pass unlock` says levels cannot be bought right now.
 - The currency must exist in MCEconomy: add it under `currencies:` in
   `plugins/MCEconomy/config.yml` first (see MCEconomy's `wiki/currencies.md`).
@@ -77,8 +77,9 @@ the API.
 1. MCPass reads the active pass and its definition, and checks the currency, the price, the
    cap, and that MCEconomy knows the currency.
 2. It **claims** the next level with a compare-and-set: the level moves only if it is still
-   what was read. Two purchases racing each other cannot both get through, so a double click
-   is never charged twice.
+   what was read. Only one purchase runs at a time for an account, so a second click while
+   one is running buys and charges nothing.
 3. It takes the price from the account's MCEconomy wallet, logged as `spend` with reference
    type `mcpass_level` and reference id `{passId}:{level}`.
-4. If the payment fails, for example the wallet is short, the level is set back.
+4. If the payment fails, the level is set back. The player reads what the level costs when
+   the wallet is short; any other cause is in the server log.
