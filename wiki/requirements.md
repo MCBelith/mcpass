@@ -23,7 +23,9 @@ the qualities it must uphold (non functional requirements). See
 |---|---|
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` API line. |
 | **Java** | **Java 25** or newer on the server. |
-| **MCEconomy** | Optional (soft dependency). With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
+| **MCLibs** | Required, 0.1.0 or newer. [MCLibs](https://github.com/MCEngine/plugin-libs) holds the code MCEngine family plugins share; MCPass does not load without it. |
+| **MCAgents** | Optional (soft dependency), 7.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
+| **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
 | **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |
 | **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client are downloaded at runtime via the plugin's `libraries` section, so no backend needs manual downloads. |
@@ -38,9 +40,9 @@ application.
 | Requirement | Detail |
 |---|---|
 | **Gradle** | Use the bundled Gradle wrapper (`./gradlew`); it provisions its own **JDK 25** toolchain, so no system JDK 25 is required to build. |
-| **Multi project build** | The build is a Gradle multi project defined in `settings.gradle`; modules are `api`, `common`, `bukkit`, and the four `platforms:*` entry points. |
-| **Package registries** | The only package the build reads is the MCEngine convention plugin (see [environment](environment.md)). No module compiles against MCIdentity, MCAgents, or MCEconomy. |
-| **Publishing (optional)** | The `api`, `common`, and `bukkit` library modules publish to GitHub Packages, which reads the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables. |
+| **Multi project build** | The build is a Gradle multi project defined in `settings.gradle`; modules are `api`, `common`, `tools`, `bukkit`, and `platforms:engine`, which builds the jar. |
+| **Package registries** | The build reads the MCLibs and MCEconomy packages from GitHub Packages (see [environment](environment.md)). No module compiles against MCIdentity or MCAgents. |
+| **Publishing (optional)** | The `api`, `common`, `tools`, and `bukkit` library modules publish to GitHub Packages, which reads the `GITHUB_ACTOR` and `GITHUB_TOKEN` environment variables. |
 
 ---
 
@@ -95,11 +97,11 @@ application.
 - **Multi platform.** One codebase runs on SpigotMC, PaperMC, and Folia,
   including native compatibility with Folia's regionized scheduler.
 - **Performance.** Every storage operation runs asynchronously off the main game
-  thread and is combined with RAM caching of the active pass, keeping high
-  population servers lag free.
-- **Resilience.** Reads that fail resolve to safe fallbacks (empty results or
-  `false`) and are logged, so a storage hiccup never crashes gameplay; schema
-  initialization retries automatically.
+  thread.
+- **Resilience.** A storage call that fails is logged and the player is told; it is
+  never taken for an empty result or a completed save. Schema initialization
+  retries automatically, and stopping the server waits up to ten seconds for writes
+  still running.
 - **Security.** Administrative commands are permission gated, pass codes are
   interpolated only as bound statement parameters, and central server calls
   carry a bearer token over a pooled HTTP client that never follows redirects.

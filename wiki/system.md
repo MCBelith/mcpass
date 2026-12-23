@@ -15,7 +15,7 @@ entry points fit together. For the public integration surface see
 4. [Storage layer](#4-storage-layer)
 5. [Data model](#5-data-model)
 6. [Bukkit platform layer](#6-bukkit-platform-layer)
-7. [Platform entry points](#7-platform-entry-points)
+7. [The universal jar](#7-the-universal-jar)
 8. [Execution model](#8-execution-model)
 
 ---
@@ -32,12 +32,18 @@ api        pure Java contracts (interfaces + models, no implementation)
   ▲
 common     cross platform data layer (storage backends, provider, manager)
   ▲
-tools      MCAgents AI tools + reflective adapter (depends on api only)
+tools      MCAgents AI tools (depends on api only)
   ▲
-bukkit     shared Bukkit platform core (lifecycle, command, listeners, GUI)
-  ▲          └── the only module that talks to MCAgents and MCEconomy (reflectively)
-platforms  spigotmc | papermc | foliamc | engine entry points
+bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
+  ▲          └── the only module that talks to MCEconomy
+platforms  engine: plugin.yml, config.yml and the universal jar
 ```
+
+Code that MCEngine family plugins share comes from the
+[MCLibs](https://github.com/MCEngine/plugin-libs) plugin, which runs on the server
+beside MCPass: the account key, the shared `accounts` table, the AI tool contract,
+the central server client, head textures, and scheduling on Spigot, Paper, and
+Folia.
 
 Higher modules depend on lower ones, never the reverse. The pure Java modules
 (`api`, `common`, `tools`) never import a platform type and are unit tested without a
@@ -53,25 +59,23 @@ Pure Java contracts: interfaces and models only.
 
 - `api` — `PassProvider`, the service contract.
 - `api/model` — `MCPass`, the owned pass record, `MCPassDefinition`, the
-  global pass definition (head texture and editor items), and `Account` /
-  `AccountTypes`, the `(account_type, account_uuid)` owner key.
+  global pass definition (head texture and level price), and `PassCurrencies`,
+  the currencies a pass may not use. The owner key, `Account`, comes from MCLibs.
 - `api/db` — `IMCPassDB`, the persistence contract.
 
 ### `common` — [`common/`](../common/)
 
 The cross platform data layer with selectable storage backends.
 
-- `common` — `MCPassProvider` (the `IMCPassDB` facade plus RAM active-pass cache
-  sync) and `MCPassManager` (the `database.type` backend factory and cached
-  active-pass state).
-- `common/account` — `AccountResolver` and `AccountLookup`: which account owns a
-  player's passes (always the player account).
+- `common` — `MCPassProvider` (the `IMCPassDB` facade) and `MCPassManager` (the
+  `database.type` backend factory).
 - `common/model` — `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable
   pass and definition values returned by every backend.
 - `common/central` — `MCPassCentralServer`, the `IMCPassDB` implementation that
-  calls the central REST server over a pooled `HttpClient`.
-- `common/db` — `AbstractSqlDB` (shared JDBC query logic) and the `SQLiteDB`,
-  `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends.
+  calls the central REST server.
+- `common/db` — `AbstractSqlDB` (the shared queries), `SqlRunner` (runs them off
+  the game thread), `SqlDialect` (what differs between SQL servers), and the
+  `SQLiteDB`, `MySQLDB`, `PostgreSQLDB`, and `MongoDB` backends.
 - `common/level` — `PassLevelService`, which sells the next level of an account's
   active pass (claim with a compare-and-set, pay, give back on a failed payment),
   `PassEconomy`, the pure-Java port to the economy it pays through, and
@@ -83,20 +87,17 @@ The cross platform data layer with selectable storage backends.
 ### `tools` — [`tools/`](../tools/)
 
 The read-only MCAgents AI tools (`mcpass_get_my_passes`,
-`mcpass_get_my_active_pass`, `mcpass_list_passes`), the `PassToolPort` they read
-through, and `MCAgentsToolAdapter`, which exposes them to MCAgents by
-reflection. See [AI tools](ai-tools.md).
+`mcpass_get_my_active_pass`, `mcpass_list_passes`) and the `PassToolPort` they
+read through. See [AI tools](ai-tools.md).
 
 ### `bukkit` — [`bukkit/`](../bukkit/)
 
-The shared Bukkit platform core reused by every entry point, and the only module
-that consumes MCAgents and MCEconomy (see
+Everything that touches the server API, including the plugin class (see
 [Bukkit platform layer](#6-bukkit-platform-layer)).
 
-### `platforms` — [`platforms/`](../platforms/)
+### `platforms:engine` — [`platforms/engine/`](../platforms/engine/)
 
-The four concrete plugin entry points (see
-[Platform entry points](#7-platform-entry-points)).
+The resources and the universal jar (see [The universal jar](#7-the-universal-jar)).
 
 ---
 
@@ -104,11 +105,12 @@ The four concrete plugin entry points (see
 
 - `api`, `common`, and `tools` are pure Java and must never import a Bukkit,
   platform, MCAgents, or MCEconomy type; they can be unit tested without a server.
-- Platform code lives only in `bukkit` and the `platforms:*` modules.
+- Platform code lives only in `bukkit`.
+- MCLibs and MCEconomy are never bundled in the jar. MCEconomy is optional: its
+  classes are touched only while it is running.
 - **MCPass does not read MCIdentity.** MCIdentity gives each player one
   character that wears one profession at a time, so every pass belongs to the
-  player account; the pure-Java `common/account` package holds that rule. No
-  module has an MCIdentity build dependency.
+  player account. No module has an MCIdentity build dependency.
 - Every storage backend implements the same `IMCPassDB` contract from `api`, so
   gameplay code never knows which storage is active.
 
@@ -120,8 +122,8 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
 `IMCPassDB` contract:
 
 - `SQLiteDB`, `MySQLDB`, and `PostgreSQLDB` share their query logic through
-  `AbstractSqlDB` and differ only in schema DDL, insert-ignore, and the clamped
-  point-add dialect.
+  `AbstractSqlDB` and differ only in their `SqlDialect`: the table definitions, the
+  upserts, and the clamped point addition.
 - `MongoDB` stores each pass as one document in the `mcpass_accounts` collection,
   keyed by a unique `(account_type, account_uuid, mcpass_id)` index, with pass definitions in
   `mcpass_id` and editor item pages in `mcpass_items`. Before a pass is created it inserts
@@ -129,7 +131,7 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   `{type}_{uuid}`, with `account_type`, `account_uuid`, and ISO-8601 `created_at` and
   `updated_at`), the same shape the other account-keyed plugins write.
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
-  requests over one pooled HTTP client, carrying the bearer token from
+  requests over the MCLibs central client, carrying the bearer token from
   `central_server.token`. Pass calls go to
   `/v1/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
   item pages to `/v1/definitions/...`. A level purchase claims its level with
@@ -150,10 +152,9 @@ transaction before activating the target.
 
 The table MCMultiverse, MCRealm and the other account-keyed plugins create with
 the same statement. Whichever plugin starts first creates it with
-`CREATE TABLE IF NOT EXISTS`, and the others find it there. MCPass reads the
-statement byte for byte from `common/src/main/resources/schema/accounts/`, and
-`SharedAccountsTest` pins the SHA-256 of each dialect's file. MCPass never
-creates `account_property`, which belongs to MCMultiverse and MCRealm.
+`CREATE TABLE IF NOT EXISTS`, and the others find it there. The statement comes
+from MCLibs. MCPass never creates `account_property`, which belongs to
+MCMultiverse and MCRealm.
 
 | Column | SQLite | MySQL | PostgreSQL |
 |---|---|---|---|
@@ -166,7 +167,7 @@ The primary key is `(account_type, account_uuid)`.
 
 ### `mcpass_accounts` — pass ownership
 
-Ownership rows (formerly the `mcpass` table), keyed by the owning account — the
+Ownership rows , keyed by the owning account — the
 same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
 `player` accounts; the API accepts any lower-case account type, such as `clan`.
 
@@ -191,11 +192,7 @@ pass to its shared account row; SQLite connections enforce it with
 `foreign_keys=true`. The table keeps its own name because each row is a pass,
 not an account.
 
-**Upgrading to 0.8.0.** The level columns (`mcpass_accounts.level`, and
-`currency`, `level_cost`, `max_level` on `mcpass_id`) are added in place with
-`ALTER TABLE ... ADD COLUMN` on each start where they are missing; existing rows
-read as level 0 with no currency. MongoDB documents without a `level` field read
-as level 0.
+
 
 ### `mcpass_id` — pass definitions
 
@@ -236,68 +233,48 @@ MySQL, double quotes on SQLite and PostgreSQL).
 
 The `bukkit` module holds everything that touches the server API:
 
-- `bukkit` — `AbstractMCPassPlugin`, the enable/disable lifecycle, config
-  loading, database wiring, and the ticker that evicts expired editor pages from
+- `bukkit` — `MCPassPlugin`, the plugin class on every server: the enable and
+  disable steps, and the timer that evicts expired editor pages from
   `PassPageMemory`.
-- `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command and its
-  completion.
+- `bukkit/storage` — `StorageBootstrap`, which opens the storage `config.yml`
+  selects, sets up its tables, and closes it.
+- `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command: `MCPassCommand`
+  routes, `PassAdminCommands` and `PassLevelCommands` hold the larger
+  subcommands, and `PassPermissions` the permission nodes.
 - `bukkit/listeners` — pass activation on a Player Head right-click (reading the
-  head's `mcpass_id` and `account_type` from its PDC), the active pass cache
-  warm up on join and eviction on quit, the read-only GUI click handler, and the editor
-  click/drag/close handler (`PassEditorListener`, whose close release drives the
-  page's in-memory countdown).
-- `bukkit/gui` — the two fixed six-row player menus (`PassGuiService`,
-  `PassGuiHolder`, `PassGuiType`): Available (with the active pass at slot 49 and
-  an Unavailable button at slot 53) and Unavailable, both paginated with the page
-  number in the title; the database-backed head resolver (`PassHeadResolver`)
-  that replaced the config texture section; and the two-tier item editor
-  (`PassEditorService`, `PassSelectionHolder`, `PassEditorHolder`, shared
-  `GuiItems`). The editor control bar centers the page arrows (slots 48 and 50,
-  shown only when a page exists to turn to) around a Set Custom Head button
-  (slot 49) that copies a held player head's texture onto the pass, with an
-  in-memory countdown clock at slot 45; the editor loads only the open page and
-  retains it through `PassPageMemory`.
-- `bukkit/scheduler` — the `PlatformScheduler` abstraction and `Schedulers`
-  registry that lets shared code schedule work without knowing the platform.
-- `bukkit/util` — the pass head item helper, the skull texture helper, and the
-  `InventorySerialization` Base64 item codec used by the editor.
-
-- `bukkit/agents` — the MCAgents boundary: `MCAgentsBridge` registers the tools
-  with a running MCAgents through its provider, and `BukkitPassToolPort` gives
-  them read access to online players, accounts, and passes.
-- `bukkit/economy` — the MCEconomy boundary: `MCEconomyBridge` takes pass level
-  payments from a running MCEconomy by reflection, through MCEconomy's own
-  classloader, so no MCEconomy artifact is on the compile classpath.
-
-Every player's passes belong to their `player` account, chosen once at enable
-time by `AccountResolver.players()`.
+  head's `mcpass_id` and `account_type` from its PDC), and the clicks, drags, and
+  closing of the menus.
+- `bukkit/gui` — the two player menus (`PassGuiService`): Available, with the
+  active pass at slot 49 and an Unavailable button at slot 53, and Unavailable;
+  and the editor: `PassSelectionMenu` picks a pass, `PassItemEditor` lays out its
+  items, and `PassDefinitionActions` creates passes and sets their heads. Every
+  menu shares `MenuLayout`, five rows of content above a control bar with the page
+  arrows at slots 48 and 50. `PassHeadResolver` keeps the head textures in memory.
+- `bukkit/util` — the pass head item, the Base64 item codec, and `Replies`, which
+  sends messages from any thread.
+- `bukkit/agents` — `BukkitPassToolPort`, which gives the AI tools read access to
+  online players and passes.
+- `bukkit/economy` — `MCEconomyBridge`, which takes pass level payments through the
+  provider a running MCEconomy registers with the server.
 
 ---
 
-## 7. Platform entry points
+## 7. The universal jar
 
-Each module in `platforms/` supplies a concrete plugin class extending the
-`bukkit` core, plus its own `plugin.yml` and `config.yml`:
-
-| Module | Path | Purpose |
-|---|---|---|
-| `platforms:spigotmc` | [`platforms/spigotmc/`](../platforms/spigotmc/) | SpigotMC entry point (Bukkit scheduler). |
-| `platforms:papermc` | [`platforms/papermc/`](../platforms/papermc/) | PaperMC entry point (Bukkit scheduler). |
-| `platforms:foliamc` | [`platforms/foliamc/`](../platforms/foliamc/) | Folia entry point plus its regionized scheduler. |
-| `platforms:engine` | [`platforms/engine/`](../platforms/engine/) | Universal entry point. `MCPassEnginePlugin` detects the running server at enable time and installs the matching scheduler, so one shaded jar supports all three. |
-
-The `PlatformScheduler` abstraction is what lets Folia's region and async
-schedulers slot in without changing shared code.
+[`platforms/engine/`](../platforms/engine/) holds `plugin.yml` and `config.yml`, and
+bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
+SpigotMC, PaperMC, and Folia; MCLibs picks the scheduler that fits the server.
 
 ---
 
 ## 8. Execution model
 
 - **Asynchronous storage.** Every storage operation runs off the main game
-  thread on a dedicated worker pool, so the game thread is never blocked.
-- **RAM caching.** The active pass per account is cached in memory by
-  `MCPassManager`, loaded on join and on activation, and dropped on quit.
-- **Safe fallbacks.** Failed reads resolve to empty results or `false` and are
-  logged, so a storage failure degrades gracefully instead of crashing gameplay.
+  thread, so the game thread is never blocked.
+- **Reported failures.** A storage call that did not work fails, is logged, and is
+  reported to whoever asked for it. It never reads as an empty result.
 - **Retry initialization.** Schema initialization retries every ten seconds
   until it succeeds, so a briefly unreachable database only delays startup.
+- **Orderly shutdown.** Disabling the plugin waits up to ten seconds for running
+  level purchases, and then for writes still on their way (up to the configured
+  timeout for the central server), before it closes the storage.
