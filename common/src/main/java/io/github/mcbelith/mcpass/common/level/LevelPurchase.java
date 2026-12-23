@@ -32,10 +32,12 @@ public record LevelPurchase(Status status, String passId, int level, int maxLeve
         ECONOMY_UNAVAILABLE,
         /** The economy does not know the pass's currency. */
         UNKNOWN_CURRENCY,
-        /** The wallet was short, or the payment failed; the level was given back. */
+        /** The wallet was short; the level was given back. */
         PAYMENT_FAILED,
-        /** Another purchase changed the level first; nothing was charged. */
-        CONFLICT
+        /** Another purchase is running or changed the level first; nothing was charged. */
+        CONFLICT,
+        /** Storage or the economy did not work; a claimed level was given back. */
+        FAILED
     }
 
     /**

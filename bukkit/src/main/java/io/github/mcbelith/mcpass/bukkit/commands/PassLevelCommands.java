@@ -133,6 +133,7 @@ public final class PassLevelCommands {
             case UNKNOWN_CURRENCY -> "MCEconomy has no currency " + state.currency() + "; ask an admin.";
             case PAYMENT_FAILED -> "You need " + state.cost() + " " + state.currency() + " for the next level.";
             case CONFLICT -> "Your pass level just changed. Try again.";
+            case FAILED -> "The level could not be bought. Please try again.";
             case BOUGHT, FOR_SALE -> "";
         };
     }

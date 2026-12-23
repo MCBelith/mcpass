@@ -9,6 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -104,13 +107,73 @@ class PassLevelServiceTest {
         assertTrue(economy.payments.isEmpty());
     }
 
+    @Test
+    @DisplayName("A second purchase while one is running buys and charges nothing")
+    void oneAtATime() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 100L);
+        economy.answer = new CompletableFuture<>();
+
+        CompletableFuture<Void> payment = economy.answer;
+        CompletableFuture<LevelPurchase> first = service.buyNextLevel(account);
+        economy.asked.join();
+        economy.answer = null;
+
+        // Built on the unpaid level, the second would leave the pass at level 2 for one price.
+        assertEquals(LevelPurchase.Status.CONFLICT, service.buyNextLevel(account).join().status());
+        payment.completeExceptionally(new IllegalStateException("Insufficient funds"));
+        assertEquals(LevelPurchase.Status.PAYMENT_FAILED, first.join().status());
+        assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
+        assertTrue(economy.payments.isEmpty());
+
+        assertEquals(LevelPurchase.Status.BOUGHT, service.buyNextLevel(account).join().status());
+    }
+
+    @Test
+    @DisplayName("A broken economy is not reported as an empty wallet, and gives the level back")
+    void brokenEconomy() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 100L);
+        economy.answer = CompletableFuture.failedFuture(
+            new CompletionException(new IllegalStateException("query failed", new IOException("gone"))));
+
+        assertEquals(LevelPurchase.Status.FAILED, service.buyNextLevel(account).join().status());
+        assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
+    }
+
+    @Test
+    @DisplayName("Unreadable storage is not reported as an empty wallet")
+    void brokenStorage() {
+        PassLevelService broken = new PassLevelService(
+            new MCPassProvider(new SQLiteDB(tempDir.toString())), economy);
+        assertEquals(LevelPurchase.Status.FAILED, broken.buyNextLevel(account).join().status());
+    }
+
+    @Test
+    @DisplayName("Closing waits for a running purchase and refuses new ones")
+    void closeWaits() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 100L);
+        economy.answer = new CompletableFuture<>();
+        CompletableFuture<LevelPurchase> running = service.buyNextLevel(account);
+        economy.asked.join();
+        CompletableFuture.delayedExecutor(200, TimeUnit.MILLISECONDS).execute(() -> economy.answer.complete(null));
+
+        service.close();
+        assertTrue(running.isDone());
+        assertEquals(LevelPurchase.Status.FAILED, service.buyNextLevel(account).join().status());
+    }
+
     /**
      * An in-memory economy for one account.
      */
     private static final class FakeEconomy implements PassEconomy {
         final Map<String, Long> balances = new HashMap<>();
         final List<String> payments = new ArrayList<>();
-        boolean available = true;
+        final CompletableFuture<Void> asked = new CompletableFuture<>();
+        volatile boolean available = true;
+        /** What a payment answers, instead of checking the balance. */
+        volatile CompletableFuture<Void> answer;
 
         @Override
         public boolean isAvailable() {
@@ -125,6 +188,10 @@ class PassLevelServiceTest {
         @Override
         public CompletableFuture<Void> withdraw(Account account, String currency, long amount,
                                                 String referenceType, String referenceId) {
+            asked.complete(null);
+            if (answer != null) {
+                return answer;
+            }
             long balance = balances.getOrDefault(currency, 0L);
             if (balance < amount) {
                 return CompletableFuture.failedFuture(new IllegalStateException("Insufficient funds"));

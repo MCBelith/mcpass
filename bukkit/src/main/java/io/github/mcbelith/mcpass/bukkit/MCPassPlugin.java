@@ -44,6 +44,7 @@ public final class MCPassPlugin extends JavaPlugin {
     /** Null while the plugin is switched off in config.yml. */
     private StorageBootstrap storage;
     private PlatformTask pageSweep;
+    private PassLevelService levels;
 
     @Override
     public void onEnable() {
@@ -77,6 +78,9 @@ public final class MCPassPlugin extends JavaPlugin {
         if (pageSweep != null) {
             pageSweep.cancel();
         }
+        if (levels != null) {
+            levels.close();
+        }
         if (storage != null) {
             storage.close();
         }
@@ -95,7 +99,7 @@ public final class MCPassPlugin extends JavaPlugin {
         PassDefinitionActions definitions = new PassDefinitionActions(passes, heads, replies);
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
-        PassLevelService levels = new PassLevelService(passes, new MCEconomyBridge(this));
+        levels = new PassLevelService(passes, new MCEconomyBridge(this));
 
         getCommand("mcpass").setExecutor(new MCPassCommand(this, scheduler, passes, replies, menu,
             new PassAdminCommands(this, scheduler, definitions, editor, selection),

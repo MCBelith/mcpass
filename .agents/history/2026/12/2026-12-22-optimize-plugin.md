@@ -51,3 +51,11 @@ Each fix has a test that failed before it.
 - Right-clicking a pass head in the air activates the pass: the listener skipped it because Bukkit reports that click as cancelled.
 - A pass head that does not fit the inventory drops at the player's feet instead of vanishing.
 - Pass ids and subcommands are lower-cased the same way whatever language the server runs in.
+
+### Task 4: fix/level-purchase
+
+Each fix has a test that failed before it.
+
+- One purchase runs at a time per account. Before, a second purchase could build on a level the first had claimed but not paid; when the first payment then failed, the player kept both levels for one price.
+- A purchase that failed because storage or MCEconomy did not work says so. Before, the player read "You need 0  for the next level", and the cause of a failed payment was not logged.
+- Disabling the plugin waits up to ten seconds for running purchases before the storage closes, so none ends with a level or a payment only.
