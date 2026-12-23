@@ -6,17 +6,22 @@ import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
  * Sells the next level of an account's active pass for the pass's own currency.
  *
- * <p>The level is claimed first with a compare-and-set, so a second purchase
- * racing this one finds the level already moved and is charged nothing. Then the
- * payment is taken; when it fails, the level is set back. A pass whose currency
+ * <p>One purchase runs at a time for an account. The level is claimed first
+ * with a compare-and-set, so a purchase racing it on another server finds the
+ * level already moved and is charged nothing. Then the payment is taken; when it
+ * fails, the level is set back. A pass whose currency
  * is one of {@link PassCurrencies#RESERVED} is never sold, even if a backend
  * holds one from before the rule.</p>
  */
@@ -32,12 +37,18 @@ public final class PassLevelService {
      */
     private static final Logger LOGGER = Logger.getLogger(PassLevelService.class.getName());
 
+    private static final long CLOSE_SECONDS = 10;
+
     /**
      * The pass storage facade.
      */
     private final MCPassProvider passes;
 
     private final PassEconomy economy;
+
+    /** The purchase running for each account. */
+    private final Map<Account, CompletableFuture<LevelPurchase>> running = new ConcurrentHashMap<>();
+    private volatile boolean closed;
 
     /**
      * Creates the service.
@@ -80,15 +91,38 @@ public final class PassLevelService {
      * @return The outcome; the future itself does not fail.
      */
     public CompletableFuture<LevelPurchase> buyNextLevel(Account account) {
-        return describe(account).thenCompose(state -> {
-            if (state.status() != LevelPurchase.Status.FOR_SALE) {
-                return CompletableFuture.completedFuture(state);
-            }
-            return buy(account, state);
-        }).exceptionally(ex -> {
+        CompletableFuture<LevelPurchase> purchase = new CompletableFuture<>();
+        if (running.putIfAbsent(account, purchase) != null) {
+            return CompletableFuture.completedFuture(LevelPurchase.of(LevelPurchase.Status.CONFLICT));
+        }
+        CompletableFuture.completedFuture(account).thenCompose(this::purchase).exceptionally(ex -> {
             LOGGER.log(Level.WARNING, "A pass level purchase failed", ex);
-            return LevelPurchase.of(LevelPurchase.Status.PAYMENT_FAILED);
+            return LevelPurchase.of(LevelPurchase.Status.FAILED);
+        }).thenAccept(result -> {
+            running.remove(account);
+            purchase.complete(result);
         });
+        return purchase;
+    }
+
+    /**
+     * Refuses new purchases and waits up to ten seconds for the running ones, so
+     * that none is left with a level or a payment only. Call it before the
+     * storage closes.
+     */
+    public void close() {
+        closed = true;
+        CompletableFuture.allOf(running.values().toArray(CompletableFuture[]::new))
+            .completeOnTimeout(null, CLOSE_SECONDS, TimeUnit.SECONDS)
+            .join();
+    }
+
+    private CompletableFuture<LevelPurchase> purchase(Account account) {
+        if (closed) {
+            return CompletableFuture.completedFuture(LevelPurchase.of(LevelPurchase.Status.FAILED));
+        }
+        return describe(account).thenCompose(state -> state.status() == LevelPurchase.Status.FOR_SALE
+            ? buy(account, state) : CompletableFuture.completedFuture(state));
     }
 
     /**
@@ -143,7 +177,7 @@ public final class PassLevelService {
             }
             return payment
                 .thenApply(paid -> with(state, LevelPurchase.Status.BOUGHT, to))
-                .exceptionallyCompose(failure -> giveBack(account, state, from, to));
+                .exceptionallyCompose(failure -> giveBack(account, state, from, to, failure));
         });
     }
 
@@ -153,16 +187,26 @@ public final class PassLevelService {
      * @param state The purchase state.
      * @param from The level before the claim.
      * @param to The claimed level.
+     * @param failure Why the payment failed.
      * @return The failed outcome, at the level the pass ends on.
      */
-    private CompletableFuture<LevelPurchase> giveBack(Account account, LevelPurchase state, int from, int to) {
+    private CompletableFuture<LevelPurchase> giveBack(Account account, LevelPurchase state, int from, int to,
+                                                      Throwable failure) {
+        Throwable cause = failure instanceof CompletionException && failure.getCause() != null
+            ? failure.getCause() : failure;
+        // A short wallet is an IllegalStateException of its own; anything else went wrong.
+        boolean refused = cause instanceof IllegalStateException && cause.getCause() == null;
+        if (!refused) {
+            LOGGER.log(Level.WARNING, "The payment for level " + to + " of pass " + state.passId() + " of "
+                + account + " failed", cause);
+        }
         return passes.compareAndSetLevel(account, state.passId(), to, from)
             .handle((restored, error) -> {
-                if (error != null || !Boolean.TRUE.equals(restored)) {
-                    LOGGER.warning(() -> "Could not set pass " + state.passId() + " of " + account
-                        + " back to level " + from + " after its payment failed");
+                if (error != null || !restored) {
+                    LOGGER.log(Level.SEVERE, "Could not set pass " + state.passId() + " of " + account
+                        + " back to level " + from + " after its payment failed", error);
                 }
-                return with(state, LevelPurchase.Status.PAYMENT_FAILED, from);
+                return with(state, refused ? LevelPurchase.Status.PAYMENT_FAILED : LevelPurchase.Status.FAILED, from);
             });
     }
 

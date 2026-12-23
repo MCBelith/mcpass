@@ -21,3 +21,17 @@ updated: 2026-12-22
 - **Symptom:** the plugin is covered only by unit tests in `common` and `tools`; there is no recorded run on a live server.
 - **Workaround:** none.
 - **Evidence:** [[2026-11-13-pass-levels]]; [[gradle-build#Tests]].
+
+## Purchases Race Across Servers ^cross-server-purchases
+
+- **Where:** `common/src/main/java/io/github/mcbelith/mcpass/common/level/PassLevelService.java`
+- **Symptom:** one purchase runs at a time per account on one server only. An account buying on two servers at the same moment can keep a level when the first of the two payments fails, and the server logs that the level could not be set back.
+- **Workaround:** none; a player is normally on one server at a time.
+- **Evidence:** [[2026-12-22-optimize-plugin]] (task 4).
+
+## MySQL Item Pages Are Limited to 64 KB ^mysql-page-size
+
+- **Where:** `common/src/main/java/io/github/mcbelith/mcpass/common/db/SqlDialect.java`
+- **Symptom:** `mcpass_items.contents` is a `TEXT` column, so MySQL refuses a page of items larger than 64 KB. The operator is told that the page could not be saved.
+- **Workaround:** spread the items over more pages.
+- **Evidence:** [[2026-12-22-optimize-plugin]].

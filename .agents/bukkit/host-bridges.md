@@ -39,6 +39,10 @@ MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
   Keep it that way, or MCPass stops loading without MCEconomy.
 * A missing, disabled or older MCEconomy reads as unavailable; the older one is
   logged once. A failed call fails only that payment.
-* Levels are bought in a per-pass currency through `PassLevelService`. A
+* Levels are bought in a per-pass currency through `PassLevelService`: one
+  purchase at a time per account, the level claimed first, given back when the
+  payment fails. An `IllegalStateException` without a cause means a short wallet;
+  any other failure is logged. `MCPassPlugin` closes the service before the
+  storage, so a running purchase ends first. A
   currency in `PassCurrencies.RESERVED` (`coin`, `copper`, `silver`, `gold`,
   `credit`) is never sold.
