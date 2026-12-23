@@ -28,14 +28,16 @@ public final class PassHeadItem {
     }
 
     /**
-     * Gives a player the head of a pass and tells them. Call it on the thread
-     * that owns the player.
+     * Gives a player the head of a pass and tells them. A head that does not fit
+     * the inventory drops at their feet. Call it on the thread that owns the
+     * player.
      * @param plugin The MCPass plugin, whose name the tags carry.
      * @param player The player.
      * @param passId The pass the head activates.
      */
     public static void give(Plugin plugin, Player player, String passId) {
-        player.getInventory().addItem(create(plugin, passId));
+        player.getInventory().addItem(create(plugin, passId)).values()
+            .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
         player.sendMessage("§aYou received the activation head for pass §f" + passId + "§a.");
     }
 
