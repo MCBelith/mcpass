@@ -99,3 +99,11 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 This repository is a plugin extension for those servers — it is not a
 standalone application.
+
+## License
+
+MCPass is open core. You may use, change and sell it under the
+[MCBelith Open Core License](LICENSE), which is the MIT License with one added condition: if
+you build on it, fork it, distribute it or sell it, say where the original comes from and
+link to <https://github.com/MCBelith/mcpass>.
+[Read what this means](https://mcengine.github.io/license/).
