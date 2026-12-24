@@ -3,6 +3,8 @@ package io.github.mcbelith.mcpass.common.db;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.level.PassEconomy;
+import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +15,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
 
+import static org.mockito.Mockito.mock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -84,7 +87,7 @@ class SQLitePassLevelTest {
     @Test
     @DisplayName("The provider refuses the base coins and credit, and bad prices")
     void providerRefusesReserved() {
-        MCPassProvider provider = new MCPassProvider(db);
+        MCPassProvider provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class)));
         db.savePassDefinition("season1", "").join();
         for (String reserved : new String[] {"coin", "Copper", "silver", "GOLD", "credit"}) {
             CompletionException error = assertThrows(CompletionException.class,

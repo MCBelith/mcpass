@@ -16,9 +16,9 @@ import java.util.concurrent.CompletableFuture;
  * Gives the AI tools read access to the online players and their passes.
  *
  * @param plugin The MCPass plugin.
- * @param storage The pass storage facade.
+ * @param provider The MCPass API.
  */
-public record BukkitPassToolPort(Plugin plugin, MCPassProvider storage) implements PassToolPort {
+public record BukkitPassToolPort(Plugin plugin, MCPassProvider provider) implements PassToolPort {
 
     @Override
     public boolean isOnlinePlayer(UUID playerUuid) {
@@ -27,16 +27,16 @@ public record BukkitPassToolPort(Plugin plugin, MCPassProvider storage) implemen
 
     @Override
     public CompletableFuture<Collection<MCPass>> passes(Account account) {
-        return storage.getPasses(account);
+        return provider.getPasses(account);
     }
 
     @Override
     public CompletableFuture<Optional<MCPass>> activePass(Account account) {
-        return storage.getActivePass(account);
+        return provider.getActivePass(account);
     }
 
     @Override
     public CompletableFuture<Collection<MCPassDefinition>> definitions() {
-        return storage.getPassDefinitions();
+        return provider.getPassDefinitions();
     }
 }

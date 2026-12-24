@@ -4,8 +4,6 @@ import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.level.LevelPurchase;
-import io.github.mcbelith.mcpass.common.level.PassEconomy;
-import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import io.github.mcengine.mclibs.api.account.Account;
 import org.bukkit.command.CommandSender;
 
@@ -19,30 +17,27 @@ import java.util.concurrent.CompletableFuture;
 public final class PassLevelCommands {
 
     private final MCPassProvider passes;
-    private final PassLevelService levels;
     private final Replies replies;
 
     /**
      * Creates the subcommands.
-     * @param passes The pass storage facade.
-     * @param levels Prices and sells levels.
+     * @param passes The MCPass API.
      * @param replies Sends answers from any thread.
      */
-    public PassLevelCommands(MCPassProvider passes, PassLevelService levels, Replies replies) {
+    public PassLevelCommands(MCPassProvider passes, Replies replies) {
         this.passes = passes;
-        this.levels = levels;
         this.replies = replies;
     }
 
     void level(CommandSender sender) {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
             replies.reportFailure(player, "§cCould not read your passes. Please try again.",
-                levels.describe(Account.player(player.getUniqueId())).thenAccept(state -> show(player, state))));
+                passes.describeLevel(Account.player(player.getUniqueId())).thenAccept(state -> show(player, state))));
     }
 
     void unlock(CommandSender sender) {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
-            levels.buyNextLevel(Account.player(player.getUniqueId())).thenAccept(result ->
+            passes.buyNextLevel(Account.player(player.getUniqueId())).thenAccept(result ->
                 replies.send(player, result.status() == LevelPurchase.Status.BOUGHT
                     ? "§aUnlocked level §f" + result.level() + "§a of pass §f" + result.passId()
                         + "§a for §f" + result.cost() + " " + result.currency() + "§a."
@@ -79,8 +74,7 @@ public final class PassLevelCommands {
                 + "silver, gold, credit). Give the pass a currency of its own.");
             return;
         }
-        PassEconomy economy = levels.economy();
-        if (economy.isAvailable() && !economy.hasCurrency(currency)) {
+        if (passes.isEconomyAvailable() && !passes.hasCurrency(currency)) {
             sender.sendMessage("§cMCEconomy has no currency §f" + currency
                 + "§c. Add it under currencies in MCEconomy's config.yml first.");
             return;
@@ -98,7 +92,7 @@ public final class PassLevelCommands {
             }
             return passes.savePassCurrency(passId, currency, cost, maxLevel).thenRun(() -> {
                 replies.send(sender, saved);
-                if (!currency.isEmpty() && !levels.economy().isAvailable()) {
+                if (!currency.isEmpty() && !passes.isEconomyAvailable()) {
                     replies.send(sender, "§eMCEconomy is not running, so levels cannot be bought yet.");
                 }
             });

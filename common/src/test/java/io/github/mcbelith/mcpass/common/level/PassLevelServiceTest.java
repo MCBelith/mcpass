@@ -41,9 +41,9 @@ class PassLevelServiceTest {
     void setUp() {
         db = new SQLiteDB(tempDir.resolve("levels.db").toString());
         db.initializeSchema().join();
-        provider = new MCPassProvider(db);
         economy = new FakeEconomy();
-        service = new PassLevelService(provider, economy);
+        service = new PassLevelService(db, economy);
+        provider = new MCPassProvider(db, service);
         account = Account.player(UUID.randomUUID());
         provider.savePassDefinition("season1", "").join();
         provider.setActivePass(account, "season1").join();
@@ -51,7 +51,7 @@ class PassLevelServiceTest {
 
     @AfterEach
     void tearDown() {
-        provider.shutdown();
+        db.shutdown();
     }
 
     @Test
@@ -145,7 +145,7 @@ class PassLevelServiceTest {
     @DisplayName("Unreadable storage is not reported as an empty wallet")
     void brokenStorage() {
         PassLevelService broken = new PassLevelService(
-            new MCPassProvider(new SQLiteDB(tempDir.toString())), economy);
+            new SQLiteDB(tempDir.toString()), economy);
         assertEquals(LevelPurchase.Status.FAILED, broken.buyNextLevel(account).join().status());
     }
 

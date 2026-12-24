@@ -22,7 +22,7 @@ public final class PassHeadResolver {
 
     /**
      * Reads every texture again. The menus change when the read completes.
-     * @param passes The pass storage facade.
+     * @param passes The MCPass API.
      * @return A future that completes when read.
      */
     public CompletableFuture<Void> reload(MCPassProvider passes) {
