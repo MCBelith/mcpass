@@ -20,7 +20,7 @@ Outcome: a new `/mcpass` subcommand that is dispatched, permission-checked, list
 1. **Handle it.** Add a `case` to the `switch` in `MCPassCommand.onCommand` and a method, in `PassAdminCommands` or `PassLevelCommands` when it belongs there. Check the permission first when the subcommand is not for everyone, with `CommandGuards.allowed` and a node of `PassPermissions`. Pass data goes through `MCPassProvider`, which returns futures; answer them through `Replies`, and touch a player only through `PlatformScheduler`.
 2. **Help line.** Add the usage to `help`, inside the matching permission block.
 3. **Tab completion.** Add the name to the first-argument list in `bukkit/tabcompleter/MCPassTabCompleter.onTabComplete`, under the same permission, and complete further arguments there if it takes any.
-4. **New node?** If it needs its own permission, declare the node in `platforms/engine/src/main/resources/plugin.yml`, as a constant in `PassPermissions` and in `PluginDescriptorTest`.
+4. **New node?** If it needs its own permission, declare the node in `bukkit/src/main/resources/plugin.yml`, as a constant in `PassPermissions` and in `PluginDescriptorTest`.
 5. **Docs.** Add the subcommand to the wiki page for its area: `wiki/levels.md` for levels and currencies, `wiki/editor.md` for the editor and textures.
 
 ## Verification

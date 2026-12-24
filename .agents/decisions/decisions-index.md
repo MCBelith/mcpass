@@ -17,3 +17,4 @@ updated: 2026-12-24
 - 0007: [[0007-compile-against-mceconomy|Compile against MCEconomy]] (accepted)
 - 0008: [[0008-one-api-file|One API file]] (accepted)
 - 0009: [[0009-central-routes-under-api-mcpass|Central routes under /api/mcpass]] (accepted)
+- 0010: [[0010-server-jar-in-bukkit|Server Jar in bukkit]] (accepted)

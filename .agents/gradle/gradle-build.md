@@ -15,7 +15,7 @@ source-paths:
   - common/build.gradle
   - bukkit/build.gradle
   - tools/build.gradle
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Gradle Build
@@ -26,15 +26,15 @@ updated: 2026-12-22
 |---|---|
 | Full build, tests included | `./gradlew build` |
 | One module | `./gradlew :common:test` |
-| The distributed jar | `./gradlew :platforms:engine:shadowJar` |
+| The distributed jar | `./gradlew :bukkit:shadowJar` |
 
-The jar is `platforms/engine/build/libs/MCPass-{version}.jar`. Use the bundled wrapper; it provisions its own JDK 25 toolchain through the foojay resolver.
+The jar is `build/libs/MCPass-{version}.jar`. Use the bundled wrapper; it provisions its own JDK 25 toolchain through the foojay resolver.
 
 ## Configuration
 
-`build.gradle` applies `io.github.mcengine.build-logic` 0.4.1 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded engine jar. `publishedModules` adds `tools`, which is not published by default. `packageRepositories` names the GitHub Packages the build reads; they need `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment.
+`build.gradle` applies `io.github.mcengine.build-logic` 0.5.0 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded server jar. `publishedModules` adds `tools`, which is not published by default. `packageRepositories` names the GitHub Packages the build reads; they need `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment.
 
-A module's build file holds only the dependencies it adds. `platforms/engine` adds none and has no build file.
+A module's build file holds only the dependencies it adds.
 
 ## Tests
 
@@ -42,8 +42,7 @@ A module's build file holds only the dependencies it adds. `platforms/engine` ad
 |---|---|
 | `common` | Backend selection, the provider, the SQLite backend, its accounts, failing calls on every kind of backend, the editor page cache, level purchases. |
 | `tools` | The AI tools and their permission nodes. |
-| `bukkit` | The MCEconomy bridge, activating and giving a pass head, storing an item page. |
-| `platforms/engine` | `plugin.yml` against the code: main class, dependencies, permission nodes. |
+| `bukkit` | The MCEconomy bridge, activating and giving a pass head, storing an item page, and `plugin.yml` (`PluginDescriptorTest`). |
 
 ## Rules and Invariants
 
