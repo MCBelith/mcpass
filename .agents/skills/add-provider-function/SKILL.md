@@ -37,7 +37,7 @@ Not for something only one internal class uses.
    ```
 3. **Document it there and nowhere else.** The Javadoc says what the function does, each parameter and whether it may be `null`, what the future holds and when it fails. The class comment already covers threads: every function may be called on any thread and never blocks.
 4. **Refused values** give `CompletableFuture.failedFuture(new IllegalArgumentException(...))` from the class that checks them.
-5. **Use it.** Commands, menus, listeners and `bukkit/agents/BukkitPassToolPort` get the provider through their constructor from `MCPassPlugin`.
+5. **Use it.** Commands, menus, listeners and `bukkit/agents/BukkitPassToolPort` get the provider through their constructor from `MCPassLifecycle`.
 6. **Test the class that does the work.** `MCPassProviderTest` covers the provider over SQLite, and its `apiFileOnly` test fails when a loop, stream, lock, thread or static instance is put in the provider.
 7. **Update the user skill** in the same commit. `skills/` holds one folder for each job another plugin has. Add the exact signature to the skill of that job, or add `skills/mcpass-{verb}-{noun}/SKILL.md` for a new job in the shape of the others. The website publishes these files, so write only what a caller needs, and compile each Java example.
 8. **Update the rest**: the function table in `wiki/api.md`. A changed or removed function breaks other plugins, so write it in the history entry under `.agents/history/`.

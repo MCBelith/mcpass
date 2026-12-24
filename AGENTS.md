@@ -18,7 +18,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 - Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.4.1 (`build.gradle`, `settings.gradle`).
 - Spigot API 26.4 and Folia API 26.3, the newest Folia has; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCEngine central server.
-- MCLibs 0.4.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
+- MCLibs 0.5.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
 ## Repository Map
@@ -38,6 +38,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 ## Key Boundaries
 
 - `MCPassProvider` in `common` is the whole API and holds no logic; everything else calls it. See [Decision 0008](.agents/decisions/0008-one-api-file.md).
+- `MCPassPlugin` holds only what the server calls and hands it to `MCPassLifecycle`. Put API in `MCPassProvider`, never in the plugin class.
 - `api`, `common` and `tools` never import a platform or host plugin type; see [Module Layout](.agents/architecture/module-layout.md).
 - Shared code comes from MCLibs and is never copied or shaded; see [Module Layout](.agents/architecture/module-layout.md).
 - MCAgents and MCEconomy are optional; see [Host Bridges](.agents/bukkit/host-bridges.md).
