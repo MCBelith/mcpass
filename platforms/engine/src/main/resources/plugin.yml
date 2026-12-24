@@ -13,11 +13,6 @@ folia-supported: true
 author: MCBelith
 description: A universal pass plugin for SpigotMC, PaperMC, and Folia
 
-libraries:
-  - com.google.code.gson:gson:2.13.1
-  - org.postgresql:postgresql:42.7.11
-  - org.mongodb:mongodb-driver-sync:5.7.0
-
 permissions:
   mcpass.tool.*:
     description: Every MCPass AI tool every player may use. MCAgents only offers a player the tools they are OP for or hold the node of.

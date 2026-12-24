@@ -31,10 +31,10 @@ updated: 2026-12-24
 ## Versions and Environment
 
 - `project-version=0.12.0` in `gradle.properties`.
-- Convention plugin `io.github.mcengine.build-logic` 0.3.0 in `build.gradle`; the Java 25 toolchain, JUnit and the server APIs (Minecraft 26.3) come from it.
-- MCLibs `plugin-libs-*` 0.1.0 and `mceconomy-common` 3.0.0, both `compileOnly`.
-- Drivers: `postgresql 42.7.11`, `mongodb-driver-sync 5.7.0`, `gson 2.13.1` (runtime via `plugin.yml` `libraries:`); tests use `sqlite-jdbc 3.50.3.0`, Mockito `5.23.0`.
+- Convention plugin `io.github.mcengine.build-logic` 0.4.1 in `build.gradle`; the Java 25 toolchain, JUnit and the server APIs (`spigot-api` 26.4, `folia-api` 26.3) come from it.
+- MCLibs `plugin-libs-*` 0.4.0 and `mceconomy-common` 3.0.0, both `compileOnly`.
+- Database drivers come from MCLibs at run time, and Gson from the server; tests use `sqlite-jdbc 3.55.0.0`, Mockito `5.25.0`.
 
 ## Last Change
 
-- [[2026-12-24-central-server|Central Server]]
+- [[2026-12-24-minecraft-26-4|Minecraft 26.4]]

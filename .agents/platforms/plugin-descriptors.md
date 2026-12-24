@@ -22,7 +22,7 @@ The only `plugin.yml` and `config.yml` are in `platforms/engine/src/main/resourc
 - `main` is `io.github.mcbelith.mcpass.bukkit.MCPassPlugin`.
 - `depend: [MCLibs]` and `softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]`.
 - Command `mcpass` with `aliases: [pass]`.
-- `libraries:` lists the runtime-downloaded drivers (Gson, PostgreSQL, MongoDB).
+- There is no `libraries:` block: MCLibs provides the database drivers, and the server Gson.
 - `permissions:` declares `mcpass.admin`, `mcpass.editor` and `mcpass.create` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool under `mcpass.tool.*`.
 
 ## config.yml
