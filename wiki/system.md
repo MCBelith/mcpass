@@ -235,7 +235,7 @@ MySQL, double quotes on SQLite and PostgreSQL).
 
 The `bukkit` module holds everything that touches the server API:
 
-- `bukkit` — `MCPassPlugin`, the plugin class on every server: the enable and
+- `bukkit` — `MCPassLifecycle`, which the plugin class starts on every server: the enable and
   disable steps, and the timer that evicts expired editor pages from
   `PassPageMemory`.
 - `bukkit/storage` — `StorageBootstrap`, which opens the storage `config.yml`

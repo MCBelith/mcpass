@@ -31,7 +31,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
 | `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
 | `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
-| `bukkit` | `MCPassPlugin`, the entry point on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. | Yes, `mcpass-bukkit` |
+| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. | Yes, `mcpass-bukkit` |
 | `platforms:engine` | `plugin.yml`, `config.yml` and their test. No Java of its own. Shades every module into the one jar. | No |
 
 In `gui/`, `PassGuiService` is the player's menu, `PassSelectionMenu` and `PassItemEditor` are the editor, `PassDefinitionActions` creates passes and sets heads, and `MenuLayout` is the layout all of them share. In `commands/`, `MCPassCommand` routes, `PassAdminCommands` and `PassLevelCommands` hold the larger subcommands, and `PassPermissions` the nodes.
@@ -45,7 +45,7 @@ Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `
 - MCLibs supplies the account key, the shared `accounts` table, the agent contract, the central client, head textures and the scheduler. It is a hard dependency, compiled against as `compileOnly` and never shaded or copied; see [[0006-shared-code-from-mclibs]].
 - MCAgents and MCEconomy are optional; see [[host-bridges]]. MCIdentity is not used at all.
 - All pass data is keyed by `(account_type, account_uuid)`; see [[account-model]].
-- Player work goes through the MCLibs `PlatformScheduler` that `MCPassPlugin` creates and passes on. Never call the Bukkit scheduler directly (Folia). Messages sent from a storage callback go through `Replies`.
+- Player work goes through the MCLibs `PlatformScheduler` that `MCPassLifecycle` creates and passes on. Never call the Bukkit scheduler directly (Folia). Messages sent from a storage callback go through `Replies`.
 - A storage call that did not work fails its future; it never answers "empty" or "saved". Every caller reports the failure, in `bukkit` with `Replies.reportFailure`. A backend's `shutdown` waits up to ten seconds, or the central timeout, for the work already asked for.
 - Only `platforms:engine` produces a distributed jar.
 
