@@ -4,7 +4,8 @@ import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.api.model.PassCurrencies;
-import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.common.PassCodes;
 
 import java.util.Map;
 import java.util.Objects;
@@ -40,9 +41,9 @@ public final class PassLevelService {
     private static final long CLOSE_SECONDS = 10;
 
     /**
-     * The pass storage facade.
+     * The pass storage.
      */
-    private final MCPassProvider passes;
+    private final IMCPassDB passes;
 
     private final PassEconomy economy;
 
@@ -52,20 +53,29 @@ public final class PassLevelService {
 
     /**
      * Creates the service.
-     * @param passes The pass storage facade.
+     * @param passes The pass storage.
      * @param economy The economy that takes payments.
      */
-    public PassLevelService(MCPassProvider passes, PassEconomy economy) {
+    public PassLevelService(IMCPassDB passes, PassEconomy economy) {
         this.passes = Objects.requireNonNull(passes, "passes");
         this.economy = Objects.requireNonNull(economy, "economy");
     }
 
     /**
-     * Gets the economy level payments go through.
-     * @return The economy.
+     * Asks whether the economy can take payments now.
+     * @return True when it is installed and enabled.
      */
-    public PassEconomy economy() {
-        return economy;
+    public boolean isEconomyAvailable() {
+        return economy.isAvailable();
+    }
+
+    /**
+     * Asks whether the economy knows a currency.
+     * @param code The currency code.
+     * @return True when the currency exists.
+     */
+    public boolean hasCurrency(String code) {
+        return economy.hasCurrency(code);
     }
 
     /**
@@ -80,7 +90,7 @@ public final class PassLevelService {
                 return CompletableFuture.completedFuture(LevelPurchase.of(LevelPurchase.Status.NO_ACTIVE_PASS));
             }
             MCPass pass = active.get();
-            return passes.getPassDefinition(pass.getMcpassId())
+            return passes.getPassDefinition(PassCodes.lower(pass.getMcpassId()))
                 .thenApply(definition -> check(pass, definition.orElse(null)));
         });
     }
@@ -164,7 +174,7 @@ public final class PassLevelService {
     private CompletableFuture<LevelPurchase> buy(Account account, LevelPurchase state) {
         int from = state.level();
         int to = from + 1;
-        return passes.compareAndSetLevel(account, state.passId(), from, to).thenCompose(claimed -> {
+        return passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), from, to).thenCompose(claimed -> {
             if (!Boolean.TRUE.equals(claimed)) {
                 return CompletableFuture.completedFuture(with(state, LevelPurchase.Status.CONFLICT, from));
             }
@@ -200,7 +210,7 @@ public final class PassLevelService {
             LOGGER.log(Level.WARNING, "The payment for level " + to + " of pass " + state.passId() + " of "
                 + account + " failed", cause);
         }
-        return passes.compareAndSetLevel(account, state.passId(), to, from)
+        return passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), to, from)
             .handle((restored, error) -> {
                 if (error != null || !restored) {
                     LOGGER.log(Level.SEVERE, "Could not set pass " + state.passId() + " of " + account

@@ -26,7 +26,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | Path | Purpose |
 |------|---------|
 | `api/` | Pure Java contracts and models. Published. |
-| `common/` | `MCPassProvider`, levels, storage backends. Published. |
+| `common/` | `MCPassProvider` (the one API file), levels, storage backends. Published. |
 | `tools/` | Pure Java MCAgents AI tools. Published. |
 | `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. |
 | `platforms/engine/` | `plugin.yml`, `config.yml` and the only distributed jar. No Java. |
@@ -36,6 +36,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## Key Boundaries
 
+- `MCPassProvider` in `common` is the whole API and holds no logic; everything else calls it. See [Decision 0008](.agents/decisions/0008-one-api-file.md).
 - `api`, `common` and `tools` never import a platform or host plugin type; see [Module Layout](.agents/architecture/module-layout.md).
 - Shared code comes from MCLibs and is never copied or shaded; see [Module Layout](.agents/architecture/module-layout.md).
 - MCAgents and MCEconomy are optional; see [Host Bridges](.agents/bukkit/host-bridges.md).

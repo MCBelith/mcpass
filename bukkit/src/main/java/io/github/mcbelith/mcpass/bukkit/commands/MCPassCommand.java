@@ -36,7 +36,7 @@ public final class MCPassCommand implements CommandExecutor {
      * Creates the command.
      * @param plugin The MCPass plugin.
      * @param scheduler Reaches the thread that owns a player.
-     * @param passes The pass storage facade.
+     * @param passes The MCPass API.
      * @param replies Sends answers from any thread.
      * @param menu The pass menu.
      * @param admin The administrative subcommands.

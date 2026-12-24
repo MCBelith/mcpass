@@ -1,230 +1,270 @@
 package io.github.mcbelith.mcpass.common;
 
-import io.github.mcbelith.mcpass.api.PassProvider;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
-import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
-import io.github.mcbelith.mcpass.api.model.PassCurrencies;
+import io.github.mcbelith.mcpass.common.level.LevelPurchase;
+import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcengine.mclibs.api.account.Account;
 
 import java.time.Instant;
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Global provider for the MCPass API.
+ * The whole API of MCPass, for other plugins and for MCPass's own commands, menus,
+ * listeners and AI tools. The plugin registers it with Bukkit's {@code ServicesManager}
+ * under this class when it enables and unregisters it when it disables.
  *
- * <p>Acts as the central hub for every pass database operation, exposed as a
- * public static singleton and initialized by MCPass when its database comes up.
- * Consumers key everything by the owning {@link Account}.</p>
+ * <p>This file only declares and documents the API: each function makes one call
+ * to the class that does the work.</p>
+ *
+ * <p>Every function may be called on any thread, a game thread included, and none
+ * blocks. A future completes on a storage thread (the payment of
+ * {@link #buyNextLevel} may complete it on an MCEconomy thread), so go back through
+ * a scheduler before you touch a player or a world. A future fails when storage did
+ * not work, so an empty answer always means that there is nothing.</p>
+ *
+ * <p>MCPass itself uses {@code player} accounts; another plugin may give passes to
+ * any account type MCLibs accepts. No argument may be {@code null} unless its
+ * description says so.</p>
  */
-public class MCPassProvider implements PassProvider {
+public final class MCPassProvider {
 
-    /**
-     * The singleton instance of the pass provider.
-     */
-    public static MCPassProvider instance;
-
-    /**
-     * The instance of the pass database.
-     */
     private final IMCPassDB database;
+    private final PassLevelService levels;
 
     /**
-     * Initializes the pass provider with a database.
-     * @param db The database implementation to use.
+     * MCPass builds the only provider. Other plugins load it from the {@code ServicesManager}.
+     * @param database The storage backend.
+     * @param levels The level sales.
      */
-    public MCPassProvider(IMCPassDB db) {
-        this.database = Objects.requireNonNull(db, "Database cannot be null");
-        instance = this;
+    public MCPassProvider(IMCPassDB database, PassLevelService levels) {
+        this.database = Objects.requireNonNull(database, "database");
+        this.levels = Objects.requireNonNull(levels, "levels");
     }
 
     /**
-     * Gets whether the pass database has been initialized.
-     * @return True if initialized.
+     * Gives an account a pass. It starts inactive with 0 points, level 0 and no expiry.
+     * A pass the account already owns is left alone.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @return Completes when stored.
      */
-    public static boolean hasDatabase() {
-        return instance != null;
-    }
-
-    /** {@inheritDoc} */
-    @Override
     public CompletableFuture<Void> createPass(Account account, String mcpassId) {
-        return database.createPass(account, lower(mcpassId));
+        return database.createPass(account, PassCodes.lower(mcpassId));
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Reads one pass of an account.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @return The pass, or empty when the account does not own it.
+     */
     public CompletableFuture<Optional<MCPass>> getPass(Account account, String mcpassId) {
-        return database.getPass(account, lower(mcpassId));
+        return database.getPass(account, PassCodes.lower(mcpassId));
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Reads every pass of an account.
+     * @param account The owning account, not null.
+     * @return The passes, empty when the account owns none.
+     */
     public CompletableFuture<Collection<MCPass>> getPasses(Account account) {
         return database.getPasses(account);
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Reads the one active pass of an account.
+     * @param account The owning account, not null.
+     * @return The active pass, or empty.
+     */
     public CompletableFuture<Optional<MCPass>> getActivePass(Account account) {
         return database.getActivePass(account);
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Asks whether an account owns a pass.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @return True when the account owns it.
+     */
     public CompletableFuture<Boolean> hasPass(Account account, String mcpassId) {
-        return database.hasPass(account, lower(mcpassId));
+        return database.hasPass(account, PassCodes.lower(mcpassId));
     }
 
     /**
-     * Makes one pass the account's active pass. The pass is created if the
-     * account does not own it yet, and every other pass the account owns is
-     * deactivated.
-     * @param account The owning account.
-     * @param mcpassId The pass definition code to activate.
-     * @return A CompletableFuture that completes when the switch is applied.
+     * Makes one pass the active pass and deactivates every other pass of the account.
+     * The account is given the pass first when it does not own it.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @return Completes when switched.
      */
-    @Override
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
-        String code = lower(mcpassId);
-        return database.createPass(account, code)
-            .thenCompose(v -> database.setActivePass(account, code));
+        return PassActivation.activate(database, account, PassCodes.lower(mcpassId));
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Deactivates every pass of an account.
+     * @param account The owning account, not null.
+     * @return Completes when cleared.
+     */
     public CompletableFuture<Void> clearActivePass(Account account) {
         return database.clearActivePass(account);
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Adds points to a pass, or takes them with a negative amount. The total never goes below 0.
+     * A pass the account does not own is not changed.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @param amount The signed number of points.
+     * @return Completes when stored.
+     */
     public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
-        return database.addPoints(account, lower(mcpassId), amount);
+        return database.addPoints(account, PassCodes.lower(mcpassId), amount);
     }
-
-    /** {@inheritDoc} */
-    @Override
-    public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
-        return database.setPoints(account, lower(mcpassId), points);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
-        return database.setTimeEnd(account, lower(mcpassId), timeEnd);
-    }
-
-    // --- Pass definitions and editor item pages ---
 
     /**
-     * Creates or updates a pass definition and its head texture. The pass id is
-     * lower-cased so it matches the ownership pass codes.
-     * @param passId The pass id.
-     * @param headTexture The Base64 head texture value, or blank for a plain head.
-     * @return A CompletableFuture that completes when the definition is saved.
+     * Sets the points of a pass to an exact value. A pass the account does not own is not changed.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @param points The new total.
+     * @return Completes when stored.
+     */
+    public CompletableFuture<Void> setPoints(Account account, String mcpassId, int points) {
+        return database.setPoints(account, PassCodes.lower(mcpassId), points);
+    }
+
+    /**
+     * Sets when a pass expires. A pass the account does not own is not changed.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @param timeEnd The expiry, or null for a pass that never expires.
+     * @return Completes when stored.
+     */
+    public CompletableFuture<Void> setTimeEnd(Account account, String mcpassId, Instant timeEnd) {
+        return database.setTimeEnd(account, PassCodes.lower(mcpassId), timeEnd);
+    }
+
+    /**
+     * Moves a pass to a level only when it is still at the expected one. Takes no money;
+     * to sell a level use {@link #buyNextLevel}.
+     * @param account The owning account, not null.
+     * @param mcpassId The pass id, in any case.
+     * @param expected The level the pass must be at.
+     * @param next The level to set.
+     * @return True when the level changed.
+     */
+    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
+        return database.compareAndSetLevel(account, PassCodes.lower(mcpassId), expected, next);
+    }
+
+    /**
+     * Tells what the next level of the active pass costs, without buying it.
+     * @param account The owning account, not null.
+     * @return {@link LevelPurchase.Status#FOR_SALE} with the price, or why no level can be bought.
+     */
+    public CompletableFuture<LevelPurchase> describeLevel(Account account) {
+        return levels.describe(account);
+    }
+
+    /**
+     * Buys the next level of the active pass with the MCEconomy currency of that pass. One purchase
+     * runs at a time for an account. The level is claimed first and set back when the payment fails.
+     * @param account The owning account, not null.
+     * @return The outcome, told by its status. The future itself does not fail.
+     */
+    public CompletableFuture<LevelPurchase> buyNextLevel(Account account) {
+        return levels.buyNextLevel(account);
+    }
+
+    /**
+     * Asks whether MCEconomy can take a level payment now. Answers at once and reads no storage.
+     * @return True when MCEconomy is running.
+     */
+    public boolean isEconomyAvailable() {
+        return levels.isEconomyAvailable();
+    }
+
+    /**
+     * Asks whether MCEconomy has a currency. Answers at once and reads no storage.
+     * @param currency The currency code, lower-case.
+     * @return False also when MCEconomy is not running.
+     */
+    public boolean hasCurrency(String currency) {
+        return levels.hasCurrency(currency);
+    }
+
+    /**
+     * Creates a pass definition or replaces its head texture.
+     * @param passId The pass id, in any case.
+     * @param headTexture The Base64 texture value, or blank for a plain head.
+     * @return Completes when stored.
      */
     public CompletableFuture<Void> savePassDefinition(String passId, String headTexture) {
-        return database.savePassDefinition(lower(passId), headTexture);
+        return database.savePassDefinition(PassCodes.lower(passId), headTexture);
     }
 
     /**
-     * Retrieves a single pass definition by id.
-     * @param passId The pass id.
-     * @return A CompletableFuture containing the definition if it exists.
+     * Reads one pass definition.
+     * @param passId The pass id, in any case.
+     * @return The definition, or empty.
      */
     public CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId) {
-        return database.getPassDefinition(lower(passId));
+        return database.getPassDefinition(PassCodes.lower(passId));
     }
 
     /**
-     * Retrieves every pass definition, used to populate the editor selection menu.
-     * @return A CompletableFuture containing all definitions.
+     * Reads every pass definition.
+     * @return The definitions, empty when there are none.
      */
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
         return database.getPassDefinitions();
     }
 
     /**
-     * Saves one page of editor item contents for a pass.
-     * @param passId The pass id.
-     * @param page The one-based page index.
-     * @param contentsBase64 The Base64-encoded item layout for the page.
-     * @return A CompletableFuture that completes when the page is saved.
-     */
-    public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
-        return database.savePassItems(lower(passId), page, contentsBase64);
-    }
-
-    /**
-     * Retrieves one page of a pass's editor item contents.
-     * @param passId The pass id.
-     * @param page The one-based page index.
-     * @return A CompletableFuture containing the Base64 contents if the page exists.
-     */
-    public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
-        return database.getPassItems(lower(passId), page);
-    }
-
-    /**
-     * Reports the highest saved page index for a pass, or {@code 0} when none.
-     * @param passId The pass id.
-     * @return A CompletableFuture with the highest saved page index.
-     */
-    public CompletableFuture<Integer> getPassItemPageCount(String passId) {
-        return database.getPassItemPageCount(lower(passId));
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public CompletableFuture<Boolean> compareAndSetLevel(Account account, String mcpassId, int expected, int next) {
-        return database.compareAndSetLevel(account, lower(mcpassId), expected, next);
-    }
-
-    /**
-     * Sets the currency, price per level, and level cap a pass sells levels for.
-     * A reserved currency (see {@link PassCurrencies#RESERVED}) is refused.
-     * @param passId The pass id.
+     * Sets what a pass sells levels for. It does not create the pass definition.
+     * @param passId The pass id, in any case.
      * @param currency The MCEconomy currency code, or blank to stop selling levels.
-     * @param levelCost The price of one level, at least 1 when a currency is set.
-     * @param maxLevel The level cap, at least 1 when a currency is set.
-     * @return A CompletableFuture that completes when saved, or exceptionally
-     *         with {@link IllegalArgumentException} when the values are refused.
+     * @param levelCost The price of one level, at least 1 with a currency.
+     * @param maxLevel The level cap, at least 1 with a currency.
+     * @return Completes when stored. Fails with {@link IllegalArgumentException} for a reserved or
+     *         malformed currency, or a cost or cap below 1.
      */
     public CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel) {
-        String code = PassCurrencies.normalize(currency);
-        if (code.isEmpty()) {
-            return database.savePassCurrency(lower(passId), "", 0L, 0);
-        }
-        if (!PassCurrencies.isAllowed(code)) {
-            return CompletableFuture.failedFuture(new IllegalArgumentException(PassCurrencies.isReserved(code)
-                ? "The currency " + code + " is reserved for the server economy"
-                : "A currency code is lower-case letters, digits, and underscores"));
-        }
-        if (levelCost < 1 || maxLevel < 1) {
-            return CompletableFuture.failedFuture(
-                new IllegalArgumentException("The level cost and the level cap must be at least 1"));
-        }
-        return database.savePassCurrency(lower(passId), code, levelCost, maxLevel);
+        return PassCurrencySaver.save(database, PassCodes.lower(passId), currency, levelCost, maxLevel);
     }
 
     /**
-     * Gracefully shuts down the pass provider and its database.
+     * Stores one page of the editor items of a pass.
+     * @param passId The pass id, in any case.
+     * @param page The page number, starting at 1.
+     * @param contentsBase64 The page in the format of the MCPass editor.
+     * @return Completes when stored.
      */
-    public void shutdown() {
-        database.shutdown();
+    public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
+        return database.savePassItems(PassCodes.lower(passId), page, contentsBase64);
     }
 
     /**
-     * Lower-cases a pass code, tolerating null values.
-     * @param value The value to lower-case.
-     * @return The lower-cased value, or null if the input was null.
+     * Reads one page of the editor items of a pass.
+     * @param passId The pass id, in any case.
+     * @param page The page number, starting at 1.
+     * @return The Base64 page, or empty when never saved.
      */
-    private static String lower(String value) {
-        return value != null ? value.toLowerCase(Locale.ROOT) : null;
+    public CompletableFuture<Optional<String>> getPassItems(String passId, int page) {
+        return database.getPassItems(PassCodes.lower(passId), page);
+    }
+
+    /**
+     * Reads the highest saved editor page of a pass.
+     * @param passId The pass id, in any case.
+     * @return The page number, or 0 when no page is saved.
+     */
+    public CompletableFuture<Integer> getPassItemPageCount(String passId) {
+        return database.getPassItemPageCount(PassCodes.lower(passId));
     }
 }

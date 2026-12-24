@@ -57,7 +57,6 @@ server.
 
 Pure Java contracts: interfaces and models only.
 
-- `api` — `PassProvider`, the service contract.
 - `api/model` — `MCPass`, the owned pass record, `MCPassDefinition`, the
   global pass definition (head texture and level price), and `PassCurrencies`,
   the currencies a pass may not use. The owner key, `Account`, comes from MCLibs.
@@ -67,8 +66,10 @@ Pure Java contracts: interfaces and models only.
 
 The cross platform data layer with selectable storage backends.
 
-- `common` — `MCPassProvider` (the `IMCPassDB` facade) and `MCPassManager` (the
-  `database.type` backend factory).
+- `common` — `MCPassProvider`, the whole API of MCPass, registered with Bukkit's
+  services manager; `MCPassManager`, the `database.type` backend factory; and the
+  small classes the provider calls (`PassCodes`, `PassActivation`,
+  `PassCurrencySaver`).
 - `common/model` — `SimpleMCPass` and `SimpleMCPassDefinition`, the immutable
   pass and definition values returned by every backend.
 - `common/central` — `MCPassCentralServer`, the `IMCPassDB` implementation that

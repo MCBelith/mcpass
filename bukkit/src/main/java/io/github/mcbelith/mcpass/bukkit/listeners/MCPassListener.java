@@ -29,7 +29,7 @@ public final class MCPassListener implements Listener {
     /**
      * Creates the listener.
      * @param plugin The MCPass plugin.
-     * @param passes The pass storage facade.
+     * @param passes The MCPass API.
      * @param replies Sends answers from any thread.
      */
     public MCPassListener(Plugin plugin, MCPassProvider passes, Replies replies) {

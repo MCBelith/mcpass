@@ -2,22 +2,29 @@ package io.github.mcbelith.mcpass.common;
 
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
+import io.github.mcbelith.mcpass.common.level.PassEconomy;
+import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /**
- * Tests the {@link MCPassProvider} facade over a real SQLite backend: pass code
+ * Tests the {@link MCPassProvider} API over a real SQLite backend: pass code
  * lowercasing and the create-then-activate flow.
  */
 class MCPassProviderTest {
@@ -33,19 +40,30 @@ class MCPassProviderTest {
     void setUp() {
         db = new SQLiteDB(tempDir.resolve("provider.db").toString());
         db.initializeSchema().join();
-        provider = new MCPassProvider(db);
+        provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class)));
         owner = Account.player(UUID.randomUUID());
     }
 
     @AfterEach
     void tearDown() {
-        provider.shutdown();
+        db.shutdown();
     }
 
     @Test
-    @DisplayName("hasDatabase reflects provider initialization")
-    void hasDatabase() {
-        assertTrue(MCPassProvider.hasDatabase());
+    @DisplayName("The provider refuses a missing collaborator")
+    void needsCollaborators() {
+        assertThrows(NullPointerException.class, () -> new MCPassProvider(db, null));
+    }
+
+    @Test
+    @DisplayName("The provider stays an API file: no work in it")
+    void apiFileOnly() throws IOException {
+        String source = Files.readString(
+            Path.of("src/main/java/io/github/mcbelith/mcpass/common/MCPassProvider.java"));
+        for (String forbidden : new String[] {"for (", "while (", ".stream()", "synchronized", "new Thread"}) {
+            assertFalse(source.contains(forbidden), forbidden);
+        }
+        assertFalse(Pattern.compile("static [^;(]*\\binstance\\b").matcher(source).find(), "static instance");
     }
 
     @Test

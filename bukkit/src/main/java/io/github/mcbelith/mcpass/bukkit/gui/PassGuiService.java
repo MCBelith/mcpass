@@ -32,7 +32,7 @@ public final class PassGuiService {
     /**
      * Creates the menus.
      * @param scheduler Reaches the thread that owns a player.
-     * @param passes The pass storage facade.
+     * @param passes The MCPass API.
      * @param heads Builds the pass heads.
      * @param replies Sends answers from any thread.
      * @param successPoints The points an ended pass needs to count as succeeded.

@@ -17,7 +17,7 @@ public final class PassDefinitionActions {
 
     /**
      * Creates the actions.
-     * @param passes The pass storage facade.
+     * @param passes The MCPass API.
      * @param heads The heads the menus show.
      * @param replies Sends answers from any thread.
      */

@@ -13,7 +13,7 @@ source-paths:
   - bukkit/src/main/java/io/github/mcbelith/mcpass/bukkit/economy/
   - tools/
   - common/src/main/java/io/github/mcbelith/mcpass/common/level/
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Host Bridges
@@ -39,7 +39,7 @@ MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
   Keep it that way, or MCPass stops loading without MCEconomy.
 * A missing, disabled or older MCEconomy reads as unavailable; the older one is
   logged once. A failed call fails only that payment.
-* Levels are bought in a per-pass currency through `PassLevelService`: one
+* Levels are bought in a per-pass currency through `MCPassProvider.buyNextLevel`, which calls `PassLevelService`: one
   purchase at a time per account, the level claimed first, given back when the
   payment fails. An `IllegalStateException` without a cause means a short wallet;
   any other failure is logged. `MCPassPlugin` closes the service before the

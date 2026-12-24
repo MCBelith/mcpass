@@ -51,9 +51,9 @@ repositories {
 
 dependencies {
     // MCPass — provided by the server at runtime, so compileOnly only.
-    compileOnly 'io.github.mcbelith:mcpass-api:0.11.0'     // interfaces & models
-    compileOnly 'io.github.mcbelith:mcpass-common:0.11.0'  // MCPassProvider + data layer
-    compileOnly 'io.github.mcengine:plugin-libs-api:0.1.0' // Account
+    compileOnly 'io.github.mcbelith:mcpass-api:0.12.0'     // models
+    compileOnly 'io.github.mcbelith:mcpass-common:0.12.0'  // MCPassProvider
+    compileOnly 'io.github.mcengine:plugin-libs-api:0.2.0' // Account
 
     // Your own server platform API (example)
     compileOnly 'org.spigotmc:spigot-api:1.20.1-R0.1-SNAPSHOT'
@@ -82,43 +82,40 @@ depend: [MCPass]   # use softdepend if MCPass is optional
 | any other, e.g. `clan` | Your own id | Your plugin gives passes to an owner of its own. |
 
 To act for a player the way MCPass does, build the same account it would, the
-player account:
-
-```java
-import io.github.mcbelith.mcpass.common.MCPassProvider;
-import io.github.mcengine.mclibs.api.account.Account;
-
-if (!MCPassProvider.hasDatabase()) {
-    return; // MCPass is not ready yet
-}
-
-Account account = Account.player(player.getUniqueId());
-
-MCPassProvider.instance.addPoints(account, "season1", 10);
-```
+player account: `Account.player(player.getUniqueId())`.
 
 ---
 
 ## 3. API Usage
 
-All pass data flows through
-`io.github.mcbelith.mcpass.common.MCPassProvider`, a singleton exposed as a
-public static field and initialized by MCPass when its database comes up.
+`io.github.mcbelith.mcpass.common.MCPassProvider` is the whole API of MCPass.
+MCPass registers it with Bukkit's services manager when it enables and
+unregisters it when it disables. Look it up when you need it:
 
-> **Threading.** Every database operation returns a `CompletableFuture<…>` and
-> completes on an asynchronous thread. Hop back to the server thread (Bukkit
-> scheduler, or the region/global scheduler on Folia) before touching
-> thread-confined Bukkit API such as inventories or entities.
+```java
+import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcengine.mclibs.api.account.Account;
+
+MCPassProvider provider = getServer().getServicesManager().load(MCPassProvider.class);
+if (provider == null) {
+    return; // MCPass is not enabled
+}
+provider.addPoints(Account.player(player.getUniqueId()), "season1", 10);
+```
+
+> **Threading.** Every function may be called on any thread and never blocks.
+> A future completes on a storage or MCEconomy thread. Hop back to the server
+> thread (on Folia, the entity or region scheduler) before touching a player or
+> a world.
 
 > **Failures.** An operation that did not work completes its future
 > exceptionally, reads included, so an empty answer always means that there is
-> nothing. Handle it with `exceptionally` or `handle`.
+> nothing. While storage is not reachable yet, calls fail this way.
+> `buyNextLevel` never fails its future; its status says what happened.
 
 ### 3.1 Read passes
 
 ```java
-MCPassProvider provider = MCPassProvider.instance;
-
 // Every pass the account owns.
 provider.getPasses(account).thenAccept(passes ->
     passes.forEach(p -> {
@@ -175,9 +172,10 @@ definition.sellsLevels();   // true
 boolean moved = provider.compareAndSetLevel(account, "season1", 3, 4).join();
 ```
 
-`compareAndSetLevel` changes nothing, so it charges nothing: `/mcpass unlock`
-claims the level with it and then takes the payment through MCEconomy, giving the
-level back if the payment fails.
+`compareAndSetLevel` takes no money. To sell a level, call `buyNextLevel`, which
+is what `/mcpass unlock` does: it claims the level, takes the payment through
+MCEconomy, and sets the level back if the payment fails. `describeLevel` tells
+the price without buying.
 
 
 
@@ -185,95 +183,30 @@ level back if the payment fails.
 
 ## 4. MCPassProvider method reference
 
-<details>
-<summary><code>createPass(Account account, String mcpassId)</code></summary>
+Pass ids are accepted in any case. The Javadoc of `MCPassProvider` is the full
+description of each function.
 
-- **Description**: Grants an account ownership of a pass (idempotent). Starts
-  inactive with zero points.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>getPass(Account account, String mcpassId)</code></summary>
-
-- **Description**: Retrieves a specific pass owned by an account.
-- **Return Type**: `CompletableFuture<Optional<MCPass>>`
-</details>
-
-<details>
-<summary><code>getPasses(Account account)</code></summary>
-
-- **Description**: Retrieves every pass owned by an account.
-- **Return Type**: `CompletableFuture<Collection<MCPass>>`
-</details>
-
-<details>
-<summary><code>getActivePass(Account account)</code></summary>
-
-- **Description**: Retrieves the account's single active pass, if any.
-- **Return Type**: `CompletableFuture<Optional<MCPass>>`
-</details>
-
-<details>
-<summary><code>hasPass(Account account, String mcpassId)</code></summary>
-
-- **Description**: Reports whether an account owns a pass.
-- **Return Type**: `CompletableFuture<Boolean>`
-</details>
-
-<details>
-<summary><code>setActivePass(Account account, String mcpassId)</code></summary>
-
-- **Description**: Creates the pass if needed, makes it active, and deactivates
-  every other pass the account owns.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>clearActivePass(Account account)</code></summary>
-
-- **Description**: Deactivates every pass owned by an account.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>addPoints(Account account, String mcpassId, int amount)</code></summary>
-
-- **Description**: Atomically adds points (negative to subtract); never drops
-  below zero.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>setPoints(Account account, String mcpassId, int points)</code></summary>
-
-- **Description**: Sets a pass's points to an exact value (clamped to ≥ 0).
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>setTimeEnd(Account account, String mcpassId, Instant timeEnd)</code></summary>
-
-- **Description**: Sets a pass's expiry, or clears it with `null`.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-<details>
-<summary><code>compareAndSetLevel(Account account, String mcpassId, int expected, int next)</code></summary>
-
-- **Description**: Sets the pass's level to `next` only while it is at
-  `expected`, so two racing purchases cannot both succeed.
-- **Return Type**: `CompletableFuture<Boolean>` — true when the level changed.
-</details>
-
-<details>
-<summary><code>savePassCurrency(String passId, String currency, long levelCost, int maxLevel)</code></summary>
-
-- **Description**: Sets the currency, price per level, and level cap a pass sells
-  levels for; a blank currency stops selling levels. Fails with
-  `IllegalArgumentException` for a reserved or malformed currency, or a price or
-  cap below 1.
-- **Return Type**: `CompletableFuture<Void>`
-</details>
-
-
+| Function | Result |
+|---|---|
+| `createPass(Account, String)` | `CompletableFuture<Void>` |
+| `getPass(Account, String)` | `CompletableFuture<Optional<MCPass>>` |
+| `getPasses(Account)` | `CompletableFuture<Collection<MCPass>>` |
+| `getActivePass(Account)` | `CompletableFuture<Optional<MCPass>>` |
+| `hasPass(Account, String)` | `CompletableFuture<Boolean>` |
+| `setActivePass(Account, String)` | `CompletableFuture<Void>` |
+| `clearActivePass(Account)` | `CompletableFuture<Void>` |
+| `addPoints(Account, String, int)` | `CompletableFuture<Void>` |
+| `setPoints(Account, String, int)` | `CompletableFuture<Void>` |
+| `setTimeEnd(Account, String, Instant)` | `CompletableFuture<Void>` |
+| `compareAndSetLevel(Account, String, int, int)` | `CompletableFuture<Boolean>` |
+| `describeLevel(Account)` | `CompletableFuture<LevelPurchase>` |
+| `buyNextLevel(Account)` | `CompletableFuture<LevelPurchase>` |
+| `isEconomyAvailable()` | `boolean` |
+| `hasCurrency(String)` | `boolean` |
+| `savePassDefinition(String, String)` | `CompletableFuture<Void>` |
+| `getPassDefinition(String)` | `CompletableFuture<Optional<MCPassDefinition>>` |
+| `getPassDefinitions()` | `CompletableFuture<Collection<MCPassDefinition>>` |
+| `savePassCurrency(String, String, long, int)` | `CompletableFuture<Void>` |
+| `savePassItems(String, int, String)` | `CompletableFuture<Void>` |
+| `getPassItems(String, int)` | `CompletableFuture<Optional<String>>` |
+| `getPassItemPageCount(String)` | `CompletableFuture<Integer>` |

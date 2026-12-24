@@ -15,7 +15,7 @@ source-paths:
   - tools/
   - bukkit/
   - platforms/
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Module Layout
@@ -28,8 +28,8 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 | Module | What it holds | Published |
 |---|---|---|
-| `api` | Contracts and models: `PassProvider`, `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
-| `common` | `MCPassProvider` (facade), `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
+| `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
+| `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
 | `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
 | `bukkit` | `MCPassPlugin`, the entry point on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. | Yes, `mcpass-bukkit` |
 | `platforms:engine` | `plugin.yml`, `config.yml` and their test. No Java of its own. Shades every module into the one jar. | No |
@@ -40,6 +40,7 @@ Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `
 
 ## Rules and Invariants
 
+- `common/.../MCPassProvider.java` is the only API file: each function makes one call, and work lives in the class it calls. Commands, menus, listeners, AI tools and other plugins go through it; it is registered with Bukkit's services manager and has no static instance. `MCPassProviderTest.apiFileOnly` guards it. `PassHeadResolver` and the editor use it too; only `StorageBootstrap`, `PassLevelService` and the provider touch `IMCPassDB`. ^one-api-file
 - `api`, `common` and `tools` are pure Java. Never import a Bukkit, platform, MCEconomy or MCAgents type there. Platform code lives only in `bukkit`. ^module-boundaries
 - MCLibs supplies the account key, the shared `accounts` table, the agent contract, the central client, head textures and the scheduler. It is a hard dependency, compiled against as `compileOnly` and never shaded or copied; see [[0006-shared-code-from-mclibs]].
 - MCAgents and MCEconomy are optional; see [[host-bridges]]. MCIdentity is not used at all.

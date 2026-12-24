@@ -26,6 +26,7 @@ import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformSchedulers;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
 import org.bukkit.event.Listener;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
@@ -64,17 +65,20 @@ public final class MCPassPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        MCPassProvider passes = storage.passes();
+        levels = new PassLevelService(storage.database(), new MCEconomyBridge(this));
+        MCPassProvider passes = new MCPassProvider(storage.database(), levels);
         PassHeadResolver heads = new PassHeadResolver();
         storage.start(() -> heads.reload(passes));
 
         enableFeatures(scheduler, passes, heads);
         registerAgentTools(passes);
+        getServer().getServicesManager().register(MCPassProvider.class, passes, this, ServicePriority.Normal);
         getLogger().info("MCPassPlugin has been enabled!");
     }
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this);
         if (pageSweep != null) {
             pageSweep.cancel();
         }
@@ -99,11 +103,10 @@ public final class MCPassPlugin extends JavaPlugin {
         PassDefinitionActions definitions = new PassDefinitionActions(passes, heads, replies);
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
-        levels = new PassLevelService(passes, new MCEconomyBridge(this));
 
         getCommand("mcpass").setExecutor(new MCPassCommand(this, scheduler, passes, replies, menu,
             new PassAdminCommands(this, scheduler, definitions, editor, selection),
-            new PassLevelCommands(passes, levels, replies)));
+            new PassLevelCommands(passes, replies)));
         getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
         for (Listener listener : List.of(new MCPassListener(this, passes, replies), new MCPassGuiListener(menu),
                 new PassEditorListener(selection, editor))) {

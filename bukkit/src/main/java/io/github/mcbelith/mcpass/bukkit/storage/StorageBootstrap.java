@@ -2,7 +2,6 @@ package io.github.mcbelith.mcpass.bukkit.storage;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.MCPassManager;
-import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
 import org.bukkit.configuration.ConfigurationSection;
@@ -29,7 +28,6 @@ public final class StorageBootstrap {
     private final PlatformScheduler scheduler;
     private final String type;
     private final IMCPassDB database;
-    private final MCPassProvider passes;
     private final AtomicBoolean attemptRunning = new AtomicBoolean();
     private volatile boolean ready;
     private volatile PlatformTask retry;
@@ -39,7 +37,6 @@ public final class StorageBootstrap {
         this.scheduler = scheduler;
         this.type = type;
         this.database = database;
-        this.passes = new MCPassProvider(database);
     }
 
     /**
@@ -56,11 +53,11 @@ public final class StorageBootstrap {
     }
 
     /**
-     * Gets the pass facade over this storage.
-     * @return The facade.
+     * Gets the storage the provider and the level sales work on.
+     * @return The backend.
      */
-    public MCPassProvider passes() {
-        return passes;
+    public IMCPassDB database() {
+        return database;
     }
 
     /**
@@ -76,7 +73,7 @@ public final class StorageBootstrap {
     /** Stops the retries and closes the storage. */
     public void close() {
         cancelRetry();
-        passes.shutdown();
+        database.shutdown();
     }
 
     private void attempt(Supplier<CompletableFuture<Void>> warmUp) {
