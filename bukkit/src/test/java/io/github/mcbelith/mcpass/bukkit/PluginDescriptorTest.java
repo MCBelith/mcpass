@@ -50,12 +50,6 @@ class PluginDescriptorTest {
         }
     }
 
-    @Test
-    @DisplayName("The plugin ships switched off")
-    void shipsDisabled() {
-        assertFalse(load("/config.yml").getBoolean("enable", true));
-    }
-
     private static YamlConfiguration load(String resource) {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(
             PluginDescriptorTest.class.getResourceAsStream(resource), StandardCharsets.UTF_8));

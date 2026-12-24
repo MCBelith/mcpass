@@ -112,7 +112,7 @@ A future fails when storage did not work, so an empty answer always means that t
 ## Without MCPass
 
 `give` answers `false`. Do not take payment from a player in that case.
-The provider is also missing while `enable` is not `true` in `plugins/MCPass/config.yml`. While MCPass
+While MCPass
 cannot reach its storage yet, the futures fail.
 
 ## Verification

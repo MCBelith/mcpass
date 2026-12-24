@@ -47,7 +47,7 @@ final class MCPassLifecycle {
 
     private static final long PAGE_SWEEP_PERIOD_MILLIS = 30_000L;
 
-    /** Null while the plugin is switched off in config.yml. */
+    /** Null until the plugin started. */
     private StorageBootstrap storage;
     private PlatformTask pageSweep;
     private PassLevelService levels;
@@ -62,11 +62,6 @@ final class MCPassLifecycle {
     /** Starts the plugin. */
     void start() {
         plugin.saveDefaultConfig();
-        if (!plugin.getConfig().getBoolean("enable", false)) {
-            plugin.getLogger().warning("Plugin is disabled in config.yml. No data files were generated. Disabling...");
-            plugin.getServer().getPluginManager().disablePlugin(plugin);
-            return;
-        }
 
         PlatformScheduler scheduler = PlatformSchedulers.create(plugin);
         try {

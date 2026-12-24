@@ -96,8 +96,6 @@ Alternatively, store them outside the project in
 The plugin has no runtime environment variables; a running server is configured
 entirely through `config.yml`:
 
-- **Enable flag** — `enable` (default `false`). The plugin generates no data
-  files and disables itself until this is set to `true`.
 - **Pass rules** — `pass.success_points` (default `100`): the points an ended
   pass must reach to be labelled *Succeeded* rather than *Expired*.
 - **GUI** — `GUI.in_memory_count_down` (default `5`): minutes an editor item page

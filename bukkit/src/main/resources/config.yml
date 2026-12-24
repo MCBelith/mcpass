@@ -1,5 +1,3 @@
-enable: false
-
 # --- Pass rules ---
 pass:
   # Points an ended pass must reach to be labelled "Succeeded" (otherwise it is

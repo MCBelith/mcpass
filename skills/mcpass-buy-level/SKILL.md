@@ -132,7 +132,7 @@ of the entity, for example `PlatformSchedulers.create(plugin).runForEntity(playe
 ## Without MCPass
 
 `price` says that levels are not sold and `buy` answers `false`.
-The provider is also missing while `enable` is not `true` in `plugins/MCPass/config.yml`. While MCPass
+While MCPass
 cannot reach its storage yet, the futures fail.
 
 ## Verification

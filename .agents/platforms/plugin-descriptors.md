@@ -27,7 +27,7 @@ The only `plugin.yml` and `config.yml` are in `bukkit/src/main/resources/`.
 
 ## config.yml
 
-Keys: `enable` (default `false`), `pass.success_points`, `GUI.in_memory_count_down`, `database.type` (`sqlite` default, `mysql`, `postgresql`, `mongodb`, `central`) with one block per backend, and `central_server.url`, `central_server.token`, `central_server.timeout_seconds`. The token is the `MCCENTRAL_SERVER_API_KEY` of `MCEngine/server-axum` 1.0.0 or newer.
+Keys: `pass.success_points`, `GUI.in_memory_count_down`, `database.type` (`sqlite` default, `mysql`, `postgresql`, `mongodb`, `central`) with one block per backend, and `central_server.url`, `central_server.token`, `central_server.timeout_seconds`. The token is the `MCCENTRAL_SERVER_API_KEY` of `MCEngine/server-axum` 1.0.0 or newer.
 
 ## Rules and Invariants
 
