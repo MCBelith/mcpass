@@ -188,9 +188,11 @@ class PassLevelServiceTest {
         @Override
         public CompletableFuture<Void> withdraw(Account account, String currency, long amount,
                                                 String referenceType, String referenceId) {
+            // Read before the test is told, which then changes it.
+            CompletableFuture<Void> given = answer;
             asked.complete(null);
-            if (answer != null) {
-                return answer;
+            if (given != null) {
+                return given;
             }
             long balance = balances.getOrDefault(currency, 0L);
             if (balance < amount) {
