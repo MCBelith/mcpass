@@ -10,6 +10,7 @@ updated: 2026-12-24
 
 ## 2026
 
+- 2026-12-24: [[2026-12-24-skills-that-stand-alone|Skills That Stand Alone]]
 - 2026-12-24: [[2026-12-24-one-api-file|One API File]]
 - 2026-12-23: [[2026-12-23-package-info|Package Descriptions]]
 - 2026-12-23: [[2026-12-23-open-core-license|Open Core License]]
