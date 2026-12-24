@@ -32,7 +32,7 @@ The jar is `platforms/engine/build/libs/MCPass-{version}.jar`. Use the bundled w
 
 ## Configuration
 
-`build.gradle` applies `io.github.mcengine.build-logic` 0.3.0 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded engine jar. `publishedModules` adds `tools`, which is not published by default. `packageRepositories` names the GitHub Packages the build reads; they need `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment.
+`build.gradle` applies `io.github.mcengine.build-logic` 0.4.1 from the Gradle Plugin Portal and sets `mcengineBuild.pluginName`. The plugin supplies group and version, the toolchain, UTF-8, the repositories, the server APIs, JUnit, the `plugin.yml` expansion, the jar names, publishing and the shaded engine jar. `publishedModules` adds `tools`, which is not published by default. `packageRepositories` names the GitHub Packages the build reads; they need `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment.
 
 A module's build file holds only the dependencies it adds. `platforms/engine` adds none and has no build file.
 
