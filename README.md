@@ -54,6 +54,9 @@ thread.
   passes or not, but never MCEconomy's base coins or credit. Players buy the next level of
   their active pass with `/pass unlock`. See [Pass levels](wiki/levels.md).
 - **`/pass`.** Every command also works as `/pass`, an alias of `/mcpass`.
+- **Version check.** `/mcpass version check` (node `mcpass.version`, operators) compares the
+  running version with the newest `v{version}` tag of this repository. The plugin does the same
+  once after every server start, and writes the result to the server log.
 - **AI tools.** With [MCAgents](https://github.com/MCPaimon/mcagents) installed
   (optional), players' AI agents can read their own passes through three
   read-only tools. See [AI tools](wiki/ai-tools.md).

@@ -137,5 +137,8 @@ public final class MCPassCommand implements CommandExecutor {
             sender.sendMessage("§8- §f/mcpass currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");
             sender.sendMessage("§8- §f/mcpass currency <passId> none §7— stop selling levels");
         }
+        if (sender.hasPermission(PassPermissions.VERSION)) {
+            sender.sendMessage("§8- §f/mcpass version check §7— check for a newer version");
+        }
     }
 }

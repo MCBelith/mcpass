@@ -15,6 +15,11 @@ public final class PassPermissions {
     /** Creating a pass. */
     public static final String CREATE = "mcpass.create";
 
+    /**
+     * Checking for a newer version with {@code /mcpass version check}.
+     */
+    public static final String VERSION = "mcpass.version";
+
     private PassPermissions() {
     }
 }
