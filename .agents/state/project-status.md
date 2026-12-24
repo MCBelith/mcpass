@@ -21,6 +21,7 @@ updated: 2026-12-24
 - Pass levels bought in a per-pass MCEconomy currency (`/mcpass level`, `/mcpass unlock`, `/mcpass currency`): complete, see [[host-bridges#MCEconomy]].
 - Read-only MCAgents tools with permission nodes: complete, see [[host-bridges#MCAgents]].
 - Universal jar for SpigotMC, PaperMC and Folia: complete, see [[module-layout]].
+- `/mcpass version check` and one check after every server start, through `PluginVersions` of MCLibs.
 
 ## Build and Test Health
 

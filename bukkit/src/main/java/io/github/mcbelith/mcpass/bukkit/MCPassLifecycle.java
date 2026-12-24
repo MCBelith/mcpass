@@ -4,6 +4,7 @@ import io.github.mcbelith.mcpass.bukkit.agents.BukkitPassToolPort;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
 import io.github.mcbelith.mcpass.bukkit.commands.PassAdminCommands;
 import io.github.mcbelith.mcpass.bukkit.commands.PassLevelCommands;
+import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge;
 import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
@@ -25,6 +26,7 @@ import io.github.mcengine.mclibs.bukkit.agent.AgentServices;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformSchedulers;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
+import io.github.mcengine.mclibs.bukkit.version.PluginVersions;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -118,6 +120,7 @@ final class MCPassLifecycle {
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection),
             new PassLevelCommands(passes, replies)));
         plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
+        PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
         for (Listener listener : List.of(new MCPassListener(plugin, passes, replies), new MCPassGuiListener(menu),
                 new PassEditorListener(selection, editor))) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);

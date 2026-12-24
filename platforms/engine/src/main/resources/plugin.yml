@@ -11,6 +11,7 @@ commands:
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
+website: https://github.com/MCBelith/mcpass
 description: A universal pass plugin for SpigotMC, PaperMC, and Folia
 
 permissions:
@@ -38,4 +39,7 @@ permissions:
     default: op
   mcpass.create:
     description: Allows creating a new pass id through the editor (mcpass editor <newPassId>)
+    default: op
+  mcpass.version:
+    description: Check for a newer version with /mcpass version check
     default: op
