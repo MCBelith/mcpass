@@ -17,7 +17,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 - Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.3.0 (`build.gradle`, `settings.gradle`).
 - Bukkit, Paper and Folia APIs for Minecraft 26.3; Shadow for the universal jar.
-- Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCPass central REST server.
+- Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCEngine central server.
 - MCLibs 0.1.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
@@ -49,6 +49,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 - MCLibs (`MCEngine/plugin-libs`), required: see [Decision 0006](.agents/decisions/0006-shared-code-from-mclibs.md).
 - MCAgents and MCEconomy, optional: see [Host Bridges](.agents/bukkit/host-bridges.md) and [Decision 0007](.agents/decisions/0007-compile-against-mceconomy.md).
 - MCMultiverse and MCRealm: shared `accounts` table and `softdepend`, see [Account Model](.agents/common/account-model.md).
+- The central server (`MCEngine/server-axum`, 1.0.0 or newer), under `/api/mcpass`: see [Decision 0009](.agents/decisions/0009-central-routes-under-api-mcpass.md).
 - `MCEngine/gradle-plugin` and `MCEngine/actions`: build logic and reusable workflows, see [Gradle Build](.agents/gradle/gradle-build.md) and [Release Workflows](.agents/ci/release-workflows.md).
 
 ## Documentation

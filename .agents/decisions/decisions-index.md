@@ -16,3 +16,4 @@ updated: 2026-12-24
 - 0006: [[0006-shared-code-from-mclibs|Shared code from MCLibs]] (accepted)
 - 0007: [[0007-compile-against-mceconomy|Compile against MCEconomy]] (accepted)
 - 0008: [[0008-one-api-file|One API file]] (accepted)
+- 0009: [[0009-central-routes-under-api-mcpass|Central routes under /api/mcpass]] (accepted)

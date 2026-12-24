@@ -17,7 +17,7 @@ GUI:
 # --- Data storage ---
 # Pass data storage backend.
 # type: sqlite (default, zero configuration local file), mysql, postgresql,
-# mongodb, or central (the MCPass central REST server configured below).
+# mongodb, or central (the MCEngine central server configured below).
 # Every pass row is keyed by an account (account_type + account_uuid): the
 # player account (player + the player UUID).
 database:
@@ -42,11 +42,12 @@ database:
     database: "mcpass"
 
 # Central server owning all pass data, used when database.type is "central".
-# Every game server on the network points at the same deployment.
+# Every game server on the network points at the same MCEngine/server-axum
+# deployment, version 1.0.0 or newer.
 central_server:
   # Base URL of the central server (no trailing slash)
   url: "https://server.com"
-  # Bearer token matching the central server SERVER_API_TOKEN value
+  # Bearer token matching the central server MCCENTRAL_SERVER_API_KEY value
   token: ""
   # HTTP request timeout in seconds
   timeout_seconds: 10

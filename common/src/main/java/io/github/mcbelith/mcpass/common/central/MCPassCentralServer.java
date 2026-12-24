@@ -22,12 +22,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Stores passes on the MCPass central REST server, which owns the data and the
- * schema for the whole network.
+ * Stores passes on the MCEngine central server, under {@code /api/mcpass}, which owns
+ * the data and the schema for the whole network.
  */
 public class MCPassCentralServer implements IMCPassDB {
 
-    private static final String DEFINITIONS = "/v1/definitions";
+    private static final String PREFIX = "/api/mcpass";
+    private static final String DEFINITIONS = PREFIX + "/definitions";
+    private static final int NOT_FOUND = 404;
     private static final int CONFLICT = 409;
 
     private final CentralHttpClient http;
@@ -39,7 +41,7 @@ public class MCPassCentralServer implements IMCPassDB {
     /**
      * Creates the backend.
      * @param baseUrl The server URL, such as {@code https://server.com}.
-     * @param token The bearer token matching the server's read-write credential.
+     * @param token The server's {@code MCCENTRAL_SERVER_API_KEY}.
      * @param timeoutSeconds The connect and request timeout in seconds.
      * @throws IllegalArgumentException When the URL is not an HTTP URL.
      */
@@ -142,8 +144,14 @@ public class MCPassCentralServer implements IMCPassDB {
 
     @Override
     public CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions() {
-        return http.read(DEFINITIONS, List.of(),
-            json -> CentralPassJson.list(json, CentralPassJson::definition));
+        return http.<Collection<MCPassDefinition>>read(DEFINITIONS, null,
+            json -> CentralPassJson.list(json, CentralPassJson::definition)).thenApply(definitions -> {
+                if (definitions == null) {
+                    // No definitions are an empty list, so 404 is a server without these routes.
+                    throw new CentralServerException("GET", DEFINITIONS, NOT_FOUND);
+                }
+                return definitions;
+            });
     }
 
     @Override
@@ -206,7 +214,7 @@ public class MCPassCentralServer implements IMCPassDB {
     }
 
     private static String passes(Account account) {
-        return "/v1/accounts/" + encode(account.type()) + "/" + account.uuid() + "/passes";
+        return PREFIX + "/accounts/" + encode(account.type()) + "/" + account.uuid() + "/passes";
     }
 
     private static String pass(Account account, String mcpassId) {

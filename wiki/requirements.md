@@ -27,7 +27,7 @@ the qualities it must uphold (non functional requirements). See
 | **MCAgents** | Optional (soft dependency), 7.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
 | **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
-| **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCPass central server** are required only when configured as the backend. |
+| **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCEngine central server** (`MCEngine/server-axum` 1.0.0 or newer) are required only when configured as the backend. |
 | **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client are downloaded at runtime via the plugin's `libraries` section, so no backend needs manual downloads. |
 
 This repository is a plugin extension for those servers — it is not a standalone
@@ -87,7 +87,7 @@ application.
   `account_type` and `account_uuid`, so ownership can describe a player or,
   through the API, any lower-case owner type such as a guild or clan.
 - **Selectable storage.** Pass data lives in SQLite (default), MySQL,
-  PostgreSQL, MongoDB, or the MCPass central server, all behind one `IMCPassDB`
+  PostgreSQL, MongoDB, or the MCEngine central server, all behind one `IMCPassDB`
   contract.
 
 ---
@@ -105,8 +105,6 @@ application.
 - **Security.** Administrative commands are permission gated, pass codes are
   interpolated only as bound statement parameters, and central server calls
   carry a bearer token over a pooled HTTP client that never follows redirects.
-- **Portability.** The SQLite schema matches the central server's, so a database
-  file can move between a game server and a central deployment.
 
 ---
 
@@ -114,7 +112,7 @@ application.
 
 - MCPass does not manage characters or professions; that is MCIdentity's job.
   MCPass does not read MCIdentity, and pass data always belongs to the player.
-- MCPass does not host the shared database itself; the MCPass central server owns
+- MCPass does not host the shared database itself; the MCEngine central server owns
   that when the `central` backend is used.
 - Reward delivery for completing a pass is left to server operators/other
   plugins; MCPass tracks points, activation, and expiry.

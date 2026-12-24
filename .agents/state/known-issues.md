@@ -3,7 +3,7 @@ name: Known Issues
 description: Known bugs, limitations, and technical debt currently present in the MCPass repository.
 tags:
   - agents/state
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Known Issues
@@ -28,6 +28,13 @@ updated: 2026-12-22
 - **Symptom:** one purchase runs at a time per account on one server only. An account buying on two servers at the same moment can keep a level when the first of the two payments fails, and the server logs that the level could not be set back.
 - **Workaround:** none; a player is normally on one server at a time.
 - **Evidence:** [[2026-12-22-optimize-plugin]] (task 4).
+
+## A Pass Called active Cannot Be Read From the Central Server ^central-active-id
+
+- **Where:** `common/src/main/java/io/github/mcbelith/mcpass/common/central/MCPassCentralServer.java`
+- **Symptom:** `passes/active` is the route of the active pass, so a pass whose id is `active` cannot be reached with `database.type: central`.
+- **Workaround:** give the pass another id.
+- **Evidence:** [[0009-central-routes-under-api-mcpass]].
 
 ## MySQL Item Pages Are Limited to 64 KB ^mysql-page-size
 
