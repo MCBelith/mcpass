@@ -35,8 +35,8 @@ common     cross platform data layer (storage backends, provider, manager)
 tools      MCAgents AI tools (depends on api only)
   ▲
 bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
-  ▲          └── the only module that talks to MCEconomy
-platforms  engine: plugin.yml, config.yml and the universal jar
+             ├── the only module that talks to MCEconomy
+             └── holds plugin.yml and config.yml, and builds the universal jar
 ```
 
 Code that MCEngine family plugins share comes from the
@@ -94,11 +94,8 @@ read through. See [AI tools](ai-tools.md).
 ### `bukkit` — [`bukkit/`](../bukkit/)
 
 Everything that touches the server API, including the plugin class (see
-[Bukkit platform layer](#6-bukkit-platform-layer)).
-
-### `platforms:engine` — [`platforms/engine/`](../platforms/engine/)
-
-The resources and the universal jar (see [The universal jar](#7-the-universal-jar)).
+[Bukkit platform layer](#6-bukkit-platform-layer)), its resources, and the universal
+jar (see [The universal jar](#7-the-universal-jar)).
 
 ---
 
@@ -263,8 +260,8 @@ The `bukkit` module holds everything that touches the server API:
 
 ## 7. The universal jar
 
-[`platforms/engine/`](../platforms/engine/) holds `plugin.yml` and `config.yml`, and
-bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
+[`bukkit/src/main/resources/`](../bukkit/src/main/resources/) holds `plugin.yml` and
+`config.yml`, and `bukkit` bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
 SpigotMC, PaperMC, and Folia; MCLibs picks the scheduler that fits the server.
 
 ---

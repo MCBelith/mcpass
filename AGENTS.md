@@ -3,7 +3,7 @@ name: Agent Entry File
 description: Entry point for AI agents working in the MCPass repository. Summarizes the repository and links to detailed docs, skills, current state, and history.
 tags:
   - agents/entry
-updated: 2026-12-22
+updated: 2026-12-24
 ---
 
 # Agent Entry File
@@ -15,8 +15,8 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## Tech Stack
 
-- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.4.1 (`build.gradle`, `settings.gradle`).
-- Spigot API 26.4 and Folia API 26.3, the newest Folia has; Shadow for the universal jar.
+- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.5.0 (`build.gradle`, `settings.gradle`).
+- Spigot API 26.4; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCEngine central server.
 - MCLibs 0.5.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
@@ -28,8 +28,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `api/` | Pure Java contracts and models. Published. |
 | `common/` | `MCPassProvider` (the one API file), levels, storage backends. Published. |
 | `tools/` | Pure Java MCAgents AI tools. Published. |
-| `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. |
-| `platforms/engine/` | `plugin.yml`, `config.yml` and the only distributed jar. No Java. |
+| `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. Holds `plugin.yml` and `config.yml`, and builds the server jar. |
 | `.github/workflows/` | Publish and Release workflows. |
 | `wiki/` | Human docs and changelogs (`wiki/logs/`). |
 | `.devcontainer/` | Java 25 dev container. |

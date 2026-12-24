@@ -1,4 +1,4 @@
-package io.github.mcbelith.mcpass.engine;
+package io.github.mcbelith.mcpass.bukkit;
 
 import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import org.bukkit.configuration.file.YamlConfiguration;

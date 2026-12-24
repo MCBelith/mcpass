@@ -14,7 +14,6 @@ source-paths:
   - common/
   - tools/
   - bukkit/
-  - platforms/
 updated: 2026-12-24
 ---
 
@@ -31,8 +30,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
 | `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
 | `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
-| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. | Yes, `mcpass-bukkit` |
-| `platforms:engine` | `plugin.yml`, `config.yml` and their test. No Java of its own. Shades every module into the one jar. | No |
+| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. Holds `plugin.yml` and `config.yml`, and builds the server jar. | Yes, `mcpass-bukkit` |
 
 In `gui/`, `PassGuiService` is the player's menu, `PassSelectionMenu` and `PassItemEditor` are the editor, `PassDefinitionActions` creates passes and sets heads, and `MenuLayout` is the layout all of them share. In `commands/`, `MCPassCommand` routes, `PassAdminCommands` and `PassLevelCommands` hold the larger subcommands, and `PassPermissions` the nodes.
 
@@ -47,7 +45,7 @@ Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `
 - All pass data is keyed by `(account_type, account_uuid)`; see [[account-model]].
 - Player work goes through the MCLibs `PlatformScheduler` that `MCPassLifecycle` creates and passes on. Never call the Bukkit scheduler directly (Folia). Messages sent from a storage callback go through `Replies`.
 - A storage call that did not work fails its future; it never answers "empty" or "saved". Every caller reports the failure, in `bukkit` with `Replies.reportFailure`. A backend's `shutdown` waits up to ten seconds, or the central timeout, for the work already asked for.
-- Only `platforms:engine` produces a distributed jar.
+- Only `bukkit` produces a distributed jar.
 
 ## Related
 
