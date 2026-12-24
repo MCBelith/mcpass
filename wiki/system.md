@@ -134,10 +134,11 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
   requests over the MCLibs central client, carrying the bearer token from
   `central_server.token`. Pass calls go to
-  `/v1/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
-  item pages to `/v1/definitions/...`. A level purchase claims its level with
+  `/api/mcpass/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
+  item pages to `/api/mcpass/definitions/...`. A level purchase claims its level with
   `POST .../passes/{mcpass_id}/level` (`{expected, level}`; 2xx moved, 409 lost
-  the race) and a pass currency is set with `PUT /v1/definitions/{id}/currency`.
+  the race) and a pass currency is set with `PUT
+  /api/mcpass/definitions/{id}/currency`. The server is `MCEngine/server-axum` 1.0.0 or newer.
 
 Every SQL backend creates the shared `accounts` table first and inserts the
 account's row, unless it exists, before a pass is created. The central backend

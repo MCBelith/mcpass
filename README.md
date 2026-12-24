@@ -26,7 +26,7 @@ they wear in [MCIdentity](https://github.com/MCOriax/mcidentity); MCPass does no
 read MCIdentity at all.
 
 Pass data can live in **SQLite** (the default, zero-configuration), **MySQL**,
-**PostgreSQL**, or **MongoDB**, or be owned by the MCPass central server and
+**PostgreSQL**, or **MongoDB**, or be owned by the MCEngine central server and
 accessed through asynchronous REST calls. No backend ever blocks the game
 thread.
 
@@ -83,8 +83,9 @@ in `config.yml`:
 - **MySQL** / MariaDB — for networks with an existing MySQL-compatible server.
 - **PostgreSQL** — for networks that prefer PostgreSQL.
 - **MongoDB** — document-oriented storage.
-- **Central server** — the MCPass central REST server, sharing one
-  authenticated API across a whole network.
+- **Central server** — the MCEngine central server
+  ([`MCEngine/server-axum`](https://github.com/MCEngine/server-axum) 1.0.0 or
+  newer), sharing one authenticated API across a whole network.
 
 Every backend implements the same `IMCPassDB` contract. Alongside pass ownership (`mcpass_accounts`), the
 backends store pass definitions and their head textures (`mcpass_id`) and the
@@ -99,7 +100,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 - Optional: **MCAgents** 7.0.0 or newer, for the AI tools.
 - Optional: **MCEconomy** 3.0.0 or newer, for buying pass levels.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
-  MongoDB, or a reachable MCPass central server deployment are needed only when
+  MongoDB, or a reachable MCEngine central server are needed only when
   configured as the backend.
 
 This repository is a plugin extension for those servers — it is not a

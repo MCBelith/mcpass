@@ -112,14 +112,18 @@ entirely through `config.yml`:
 - **Storage backend** — `database.type` and its per backend connection section
   (`sqlite`, `mysql`, `postgresql`, `mongodb`), or `central`.
 - **Central server** — when `database.type: central`, the `central_server`
-  section holds the deployment URL, bearer token, and timeout:
+  section holds the deployment URL, bearer token, and timeout. The server is
+  [`MCEngine/server-axum`](https://github.com/MCEngine/server-axum) 1.0.0 or
+  newer; an older one does not know MCPass, so MCPass logs that `GET
+  /api/mcpass/definitions` failed with status 404 and tries again every ten
+  seconds. The token is the server's `MCCENTRAL_SERVER_API_KEY`:
 
   ```yaml
   database:
     type: central
   central_server:
     url: "https://server.com"
-    token: "your_server_api_token"
+    token: "the server's MCCENTRAL_SERVER_API_KEY"
     timeout_seconds: 10
   ```
 

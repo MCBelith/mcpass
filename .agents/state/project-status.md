@@ -9,14 +9,14 @@ updated: 2026-12-24
 # Project Status
 
 > [!abstract] Snapshot
-> MCPass is at `project-version=0.12.0`. Shared code comes from the MCLibs plugin. Passes, levels bought with MCEconomy currency, read-only MCAgents tools and the shared `accounts` foreign key are implemented. `MCPassProvider` is the whole API and is registered with Bukkit's services manager; that change is on `refactor/provider-api`, not merged.
+> MCPass is at `project-version=0.12.0`. Shared code comes from the MCLibs plugin. Passes, levels bought with MCEconomy currency, read-only MCAgents tools and the shared `accounts` foreign key are implemented. `MCPassProvider` is the whole API and is registered with Bukkit's services manager.
 
 ## Implemented Capabilities
 
-- Skills for developers of other plugins in `skills/`, and repository skills that stand alone: complete, on `docs/agent-skill`.
+- Skills for developers of other plugins in `skills/`, and repository skills that stand alone: complete.
 - One API file, `MCPassProvider`: complete, see [[0008-one-api-file]].
 - Passes owned by the player account, many per account with one active: complete, see [[account-model]].
-- Storage backends `sqlite`, `mysql`, `postgresql`, `mongodb`, `central`: complete, see [[plugin-descriptors#config.yml]].
+- Storage backends `sqlite`, `mysql`, `postgresql`, `mongodb`, `central`: complete, see [[plugin-descriptors#config.yml]]. `central` needs `MCEngine/server-axum` 1.0.0 or newer, see [[0009-central-routes-under-api-mcpass]].
 - Shared `accounts` table with a foreign key from `mcpass_accounts`: complete, see [[0005-reference-shared-accounts-table]].
 - Pass levels bought in a per-pass MCEconomy currency (`/mcpass level`, `/mcpass unlock`, `/mcpass currency`): complete, see [[host-bridges#MCEconomy]].
 - Read-only MCAgents tools with permission nodes: complete, see [[host-bridges#MCAgents]].
@@ -37,4 +37,4 @@ updated: 2026-12-24
 
 ## Last Change
 
-- [[2026-12-24-skills-that-stand-alone|Skills That Stand Alone]]
+- [[2026-12-24-central-server|Central Server]]
