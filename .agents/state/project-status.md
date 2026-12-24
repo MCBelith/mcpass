@@ -9,7 +9,7 @@ updated: 2026-12-24
 # Project Status
 
 > [!abstract] Snapshot
-> MCPass is at `project-version=0.14.0`. Shared code comes from the MCLibs plugin. Passes, levels bought with MCEconomy currency, read-only MCAgents tools and the shared `accounts` foreign key are implemented. `MCPassProvider` is the whole API and is registered with Bukkit's services manager.
+> MCPass is at `project-version=0.14.1`. Shared code comes from the MCLibs plugin. Passes, levels bought with MCEconomy currency, read-only MCAgents tools and the shared `accounts` foreign key are implemented. `MCPassProvider` is the whole API and is registered with Bukkit's services manager.
 
 ## Implemented Capabilities
 
@@ -31,7 +31,7 @@ updated: 2026-12-24
 
 ## Versions and Environment
 
-- `project-version=0.14.0` in `gradle.properties`.
+- `project-version=0.14.1` in `gradle.properties`.
 - Convention plugin `io.github.mcengine.build-logic` 0.5.0 in `build.gradle`; the Java 25 toolchain, JUnit and the server API (`spigot-api` 26.4) come from it.
 - MCLibs `plugin-libs-*` 0.5.0 and `mceconomy-common` 3.0.0, both `compileOnly`.
 - Database drivers come from MCLibs at run time, and Gson from the server; tests use `sqlite-jdbc 3.55.0.0`, Mockito `5.25.0`.
