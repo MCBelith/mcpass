@@ -13,6 +13,7 @@ updated: 2026-12-24
 
 ## Implemented Capabilities
 
+- Skills for developers of other plugins in `skills/`, and repository skills that stand alone: complete, on `docs/agent-skill`.
 - One API file, `MCPassProvider`: complete, see [[0008-one-api-file]].
 - Passes owned by the player account, many per account with one active: complete, see [[account-model]].
 - Storage backends `sqlite`, `mysql`, `postgresql`, `mongodb`, `central`: complete, see [[plugin-descriptors#config.yml]].
@@ -36,4 +37,4 @@ updated: 2026-12-24
 
 ## Last Change
 
-- [[2026-12-24-one-api-file|One API File]]
+- [[2026-12-24-skills-that-stand-alone|Skills That Stand Alone]]

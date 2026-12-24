@@ -33,6 +33,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `.github/workflows/` | Publish and Release workflows. |
 | `wiki/` | Human docs and changelogs (`wiki/logs/`). |
 | `.devcontainer/` | Java 25 dev container. |
+| `skills/` | Skills for developers of other plugins, published on the website. |
 
 ## Key Boundaries
 
@@ -62,12 +63,28 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## Skills
 
+### For Changing This Repository
+
+- [Add a Provider Function](.agents/skills/add-provider-function/SKILL.md): a new function of `MCPassProvider`.
 - [Build and Test](.agents/skills/build-and-test/SKILL.md): verify any change.
 - [Add a Pass Subcommand](.agents/skills/add-subcommand/SKILL.md): `/mcpass` gains a subcommand.
 - [Add a Database Backend](.agents/skills/add-database-backend/SKILL.md): a new `database.type`.
 - [Add an AI Tool](.agents/skills/add-ai-tool/SKILL.md): a new MCAgents tool.
 - [Cut a Release](.agents/skills/cut-a-release/SKILL.md): an approved version ships.
 - [Maintain Agent Docs](.agents/skills/maintain-agent-docs/SKILL.md): keep `.agents/` current.
+
+### For Plugins That Use MCPass
+
+- [Read Passes](skills/mcpass-read-passes/SKILL.md): passes of a player.
+- [Give a Pass](skills/mcpass-give-pass/SKILL.md): grant ownership.
+- [Activate a Pass](skills/mcpass-activate-pass/SKILL.md): switch or clear the active pass.
+- [Change Points](skills/mcpass-change-points/SKILL.md): add, take or set points.
+- [Set Expiry](skills/mcpass-set-expiry/SKILL.md): when a pass ends.
+- [Buy a Level](skills/mcpass-buy-level/SKILL.md): price and sell the next level.
+- [Set a Level](skills/mcpass-set-level/SKILL.md): change a level for free.
+- [Define a Pass](skills/mcpass-define-pass/SKILL.md): create and list definitions.
+- [Set a Level Price](skills/mcpass-set-level-price/SKILL.md): currency, cost and cap.
+- [Edit Pass Items](skills/mcpass-edit-pass-items/SKILL.md): read and write item pages.
 
 ## State and History
 

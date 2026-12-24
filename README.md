@@ -69,6 +69,11 @@ Detailed documentation lives on the project website: **<https://mcbelith.github.
 - [AI Tools](wiki/ai-tools.md) — the read-only MCAgents tools.
 - [Pass Levels](wiki/levels.md) — selling pass levels for an MCEconomy currency.
 
+## Skills
+
+[`skills/`](skills/) holds one `SKILL.md` for each job a plugin of yours may have with MCPass, such as reading passes
+or selling a level. Each file is complete on its own and can be given to an AI agent.
+
 ## 💾 Data Storage
 
 The plugin supports multiple storage backends, selected with `database.type`

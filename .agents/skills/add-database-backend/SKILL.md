@@ -4,7 +4,7 @@ description: Add an IMCPassDB storage backend with its database.type value, driv
 metadata:
   tags: agents/skill area/common/db
   related: "account-model plugin-descriptors"
-  updated: "2026-12-22"
+  updated: "2026-12-24"
 ---
 
 # Add a Database Backend
@@ -13,7 +13,10 @@ Outcome: a new `database.type` value backed by an `IMCPassDB` implementation, wi
 
 ## When to Use
 
-- A new storage backend must implement `api/db/IMCPassDB`. The tables, keys and shared `accounts` rules it must keep are in [[account-model]].
+- A new storage backend must implement `api/db/IMCPassDB`. The rules it must keep:
+
+- Passes are keyed by `(account_type, account_uuid, mcpass_id)`. Pass definitions are keyed by pass id, item pages by `(pass_id, index)`.
+- SQL tables are `mcpass_accounts`, `mcpass_id` and `mcpass_items`, plus the shared `accounts` table that MCLibs `SharedAccounts` creates and fills. Never write its statement here. `mcpass_accounts` has a foreign key onto `accounts`, so insert the account row before a pass is first written.
 
 ## Steps
 
@@ -21,13 +24,13 @@ Outcome: a new `database.type` value backed by an `IMCPassDB` implementation, wi
 2. **Register the type.** Add a case, with any aliases, to `MCPassManager.createDatabase`, reading each setting through `stringOption` or `intOption` with a default.
 3. **Map the config section.** If an alias does not match its section name, add it to the `switch` in `StorageBootstrap.options`, and add the type to the "supported" list `MCPassPlugin` logs.
 4. **Declare the driver.** A driver the server does not ship goes in `common/build.gradle` as `compileOnly` when `common` compiles against it, and under `libraries:` in `plugin.yml`. Never shade it.
-5. **Add the config block.** Add the `database.{type}` section to `config.yml` ([[plugin-descriptors]]).
+5. **Add the config block.** Add the `database.{type}` section to `platforms/engine/src/main/resources/config.yml`.
 6. **Test.** Extend `MCPassManagerCreateDatabaseTest` with the type and its aliases, add the backend to `StorageFailureTest`, and add round-trip coverage beside the `SQLite*Test` classes in `common/src/test/java`.
-7. **Docs.** Update the storage backend section of `wiki/environment.md`, "Storage layer" in `wiki/system.md`, and the `database.type` list in [[plugin-descriptors#config.yml]].
+7. **Docs.** Update the storage backend section of `wiki/environment.md`, "Storage layer" in `wiki/system.md`, and `.agents/platforms/plugin-descriptors.md`.
 
 ## Verification
 
-- Run the build from [Build and Test](../build-and-test/SKILL.md); `MCPassManagerCreateDatabaseTest` must pass.
+- Run `./gradlew build` (it needs `GITHUB_ACTOR` and `GITHUB_TOKEN` with `read:packages` in the environment); `MCPassManagerCreateDatabaseTest` must pass.
 
 ## Related
 

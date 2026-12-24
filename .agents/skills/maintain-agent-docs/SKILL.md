@@ -4,7 +4,7 @@ description: How the MCPass agent docs are organized and how to keep them curren
 metadata:
   tags: agents/skill area/agent-docs
   related: "project-status history-index"
-  updated: "2026-12-22"
+  updated: "2026-12-24"
 ---
 
 # Maintain Agent Docs
@@ -39,6 +39,12 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 - History entries are `{YYYY-MM-DD}-{slug}.md`; decisions are `{NNNN}-{slug}.md`, numbered sequentially and never reused.
 - Inside `.agents/`, link with wikilinks by file name only: `[[account-model]]`, `[[account-model#Tables]]`, `[[account-model\|Account Model]]` inside tables. Quote wikilinks in YAML.
 - `AGENTS.md` uses relative Markdown links such as `.agents/common/account-model.md`, never wikilinks.
+
+## Skills
+
+- `.agents/skills/` is for changing this repository. `skills/{plugin}-{verb}-{noun}/SKILL.md` at the root is for developers of other plugins and is published on the website, so only the public contract goes in.
+- Every skill does one job and stands alone: an agent needs no other file to follow it. Links are only optional "Related".
+- When a function of `MCPassProvider` changes, the `skills/` file that shows it changes in the same commit.
 
 ## Frontmatter
 
