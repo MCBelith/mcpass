@@ -23,7 +23,7 @@ the qualities it must uphold (non functional requirements). See
 |---|---|
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` or `26.4` API line. |
 | **Java** | **Java 25** or newer on the server. |
-| **MCLibs** | Required, 0.5.0 or newer. [MCLibs](https://github.com/MCEngine/plugin-libs) holds the code MCEngine family plugins share; MCPass does not load without it. |
+| **MCLibs** | Required, 0.7.0 or newer. [MCLibs](https://github.com/MCEngine/plugin-libs) holds the code MCEngine family plugins share; MCPass does not load without it. |
 | **MCAgents** | Optional (soft dependency), 7.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
 | **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
