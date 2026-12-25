@@ -115,7 +115,8 @@ public final class PassLevels {
 
 - `io.github.mcbelith.mcpass.common.level.LevelPurchase(Status status, String passId, int level, int maxLevel,
   String currency, long cost)`. `level` is the level afterwards. `passId` is null when no pass is named.
-- `LevelPurchase.Status`: `BOUGHT`, `FOR_SALE`, `NO_ACTIVE_PASS`, `NOT_FOR_SALE`, `RESERVED_CURRENCY` (the pass
+- `LevelPurchase.Status`: `BOUGHT`, `FOR_SALE`, `NO_ACTIVE_PASS`, `ENDED` (the pass
+  has ended), `NOT_FOR_SALE`, `RESERVED_CURRENCY` (the pass
   names `coin`, `copper`, `silver`, `gold` or `credit`), `MAX_LEVEL`, `ECONOMY_UNAVAILABLE`, `UNKNOWN_CURRENCY`,
   `PAYMENT_FAILED` (not enough money), `CONFLICT` (another purchase ran first, nothing charged), `FAILED`.
 

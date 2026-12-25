@@ -3,7 +3,7 @@ name: Project Status
 description: Current state of the MCPass repository, including implemented capabilities, build and test health, and versions, as last verified.
 tags:
   - agents/state
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Project Status
@@ -27,7 +27,7 @@ updated: 2026-12-24
 
 | Check | Command | Last Result | Verified |
 |---|---|---|---|
-| Build and unit tests | `./gradlew build` | passes | 2026-12-24 |
+| Build and unit tests | `./gradlew build` | passes | 2026-12-25 |
 
 ## Versions and Environment
 
@@ -38,4 +38,4 @@ updated: 2026-12-24
 
 ## Last Change
 
-- [[2026-12-24-run-by-default|Run by Default]]
+- [[2026-12-25-security-audit|Security Audit]]

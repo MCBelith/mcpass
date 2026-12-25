@@ -36,7 +36,9 @@ thread.
   Head whose persistent data container carries the `mcpass_id` it activates and an
   `account_type`. Right-clicking it activates that pass for your account;
   activation reads only the container, never the item's name or lore, and there is
-  no activate command. Grab your own activation item with `/mcpass get <passId>`.
+  no activate command. `/mcpass get <passId>` gives you the head of a pass you own, one at a
+  time, and it works only for you. The node `mcpass.get.any` (operators) gets the head of any
+  pass. A pass that has ended cannot be activated and sells no levels.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
 - **Account-bound.** Every pass row is keyed by `(account_type, account_uuid)`:
@@ -84,7 +86,8 @@ in `config.yml`:
 
 - **SQLite** (default) — a zero-configuration local file; works out of the box.
 - **MySQL** / MariaDB — for networks with an existing MySQL-compatible server.
-- **PostgreSQL** — for networks that prefer PostgreSQL.
+- **PostgreSQL** — for networks that prefer PostgreSQL. Like MySQL, the connection is encrypted
+  when the server can; `ssl: true` also checks its certificate.
 - **MongoDB** — document-oriented storage.
 - **Central server** — the MCEngine central server
   ([`MCEngine/server-axum`](https://github.com/MCEngine/server-axum) 1.0.0 or

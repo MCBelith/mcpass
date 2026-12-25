@@ -101,7 +101,9 @@ public final class PassSwitcher {
 
    - `CompletableFuture<Void> setActivePass(Account account, String mcpassId)`: gives the pass first when the
      account does not own it, so check ownership yourself if only owners may switch. Every other pass of the
-     account is deactivated.
+     account is deactivated. For a pass that has ended the future fails with
+     `io.github.mcbelith.mcpass.common.PassEndedException`, and the active pass stays. Versions up to 0.15.0
+     activate an ended pass.
    - `CompletableFuture<Void> clearActivePass(Account account)`: passes stay owned.
 
 - A pass belongs to an `io.github.mcengine.mclibs.api.account.Account`, a record of `String type` and `UUID uuid`.

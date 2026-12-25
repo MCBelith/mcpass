@@ -135,5 +135,5 @@ cannot reach its storage yet, the futures fail.
 
 ## Verification
 
-1. Run `/mcpass get season1` and right-click the head. The pass is now active.
+1. As an operator, run `/mcpass get season1` and right-click the head. The pass is now active.
 2. `owns` gives `true` for `season1` and `false` for an unknown id.

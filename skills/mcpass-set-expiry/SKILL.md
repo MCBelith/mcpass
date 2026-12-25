@@ -97,7 +97,8 @@ public final class PassExpiry {
 
    - `null` removes the expiry.
    - It changes nothing when the account does not own the pass, and the future still succeeds.
-   - An expired pass is not deleted, and `getActivePass` can still return it. Compare `getTimeEnd()` with
+   - An expired pass cannot be activated and sells no levels, but it is not deleted, and `getActivePass` can
+     still return it when it was active before. Compare `getTimeEnd()` with
      `Instant.now()` when you read it.
 
 - A pass belongs to an `io.github.mcengine.mclibs.api.account.Account`, a record of `String type` and `UUID uuid`.
