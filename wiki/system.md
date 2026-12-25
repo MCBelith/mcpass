@@ -40,7 +40,7 @@ bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
 ```
 
 Code that MCEngine family plugins share comes from the
-[MCLibs](https://github.com/MCEngine/plugin-libs) plugin, which runs on the server
+[MCLibs](https://github.com/MCEngine/mclibs) plugin, which runs on the server
 beside MCPass: the account key, the shared `accounts` table, the AI tool contract,
 the central server client, head textures, and scheduling on Spigot, Paper, and
 Folia.

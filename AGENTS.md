@@ -15,10 +15,10 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## Tech Stack
 
-- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.5.0 (`build.gradle`, `settings.gradle`).
+- Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.5.1 (`build.gradle`, `settings.gradle`).
 - Spigot API 26.4; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCEngine central server.
-- MCLibs 0.7.0 (`plugin-libs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
+- MCLibs 0.8.0 (`mclibs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
 ## Repository Map
@@ -46,7 +46,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 ## External Integrations
 
-- MCLibs (`MCEngine/plugin-libs`), required: see [Decision 0006](.agents/decisions/0006-shared-code-from-mclibs.md).
+- MCLibs (`MCEngine/mclibs`), required: see [Decision 0006](.agents/decisions/0006-shared-code-from-mclibs.md).
 - MCAgents and MCEconomy, optional: see [Host Bridges](.agents/bukkit/host-bridges.md) and [Decision 0007](.agents/decisions/0007-compile-against-mceconomy.md).
 - MCMultiverse and MCRealm: shared `accounts` table and `softdepend`, see [Account Model](.agents/common/account-model.md).
 - The central server (`MCEngine/server-axum`, 1.0.0 or newer), under `/api/mcpass`: see [Decision 0009](.agents/decisions/0009-central-routes-under-api-mcpass.md).

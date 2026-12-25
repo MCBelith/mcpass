@@ -9,7 +9,7 @@ environment variables. Environment variables come into play only when
 
 > [!NOTE]
 > **Building MCPass reads the MCLibs and MCEconomy packages.** They come from the
-> GitHub Packages registries of `MCEngine/plugin-libs` and `MCClauneck/mceconomy`.
+> GitHub Packages registries of `MCEngine/mclibs` and `MCClauneck/mceconomy`.
 > GitHub Packages asks for a login even for a public package, so export
 > `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) before
 > `./gradlew build`; in GitHub Actions the workflow token is used. The build logic,

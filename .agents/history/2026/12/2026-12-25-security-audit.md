@@ -16,6 +16,7 @@ date: 2026-12-25
 - The end of a pass is the same moment for servers in different time zones: `TIMESTAMPTZ` on PostgreSQL, UTC connections on MySQL.
 - MySQL and PostgreSQL connections encrypt when the server can, and the new key `ssl` also checks the certificate.
 - `InventorySerialization` is gone. `StoredItems` of MCLibs reads stored items with a filter. Pages stored before cannot be read.
-- MCLibs is raised to 0.7.0: an issued central key signs each request, and the central URL must be https. A refused URL or key stops the plugin with one clear line.
+- MCLibs is raised to 0.8.0: an issued central key signs each request, and the central URL must be https. A refused URL or key stops the plugin with one clear line.
 - Left out: a payment whose answer is lost, see [[known-issues#^lost-payment-answer]].
 - Checked: `./gradlew build` passes. No live server, MySQL, PostgreSQL, MongoDB or central server was used.
+- The MCLibs libraries are named `mclibs-*` from 0.8.0 on, because the owner renames the repository to `mclibs`.
