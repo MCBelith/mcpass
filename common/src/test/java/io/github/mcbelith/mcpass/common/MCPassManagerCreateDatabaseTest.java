@@ -42,4 +42,11 @@ class MCPassManagerCreateDatabaseTest {
     void unknownType() {
         assertThrows(IllegalArgumentException.class, () -> MCPassManager.createDatabase("redis", Map.of()));
     }
+
+    @Test
+    @DisplayName("A central server is not reached over plain http")
+    void plainHttp() {
+        assertThrows(IllegalArgumentException.class, () ->
+            MCPassManager.createDatabase("central", Map.of("url", "http://example.com", "token", "t")));
+    }
 }

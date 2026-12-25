@@ -110,6 +110,10 @@ class SQLiteDBRoundTripTest {
         db.setPoints(owner, "season1", 123).join();
         assertEquals(123, db.getPass(owner, "season1").join().orElseThrow().getPoints());
 
+        // Capped: a total past the largest int would read as another number.
+        db.addPoints(owner, "season1", Integer.MAX_VALUE).join();
+        assertEquals(Integer.MAX_VALUE, db.getPass(owner, "season1").join().orElseThrow().getPoints());
+
         db.setPoints(owner, "season1", -5).join();
         assertEquals(0, db.getPass(owner, "season1").join().orElseThrow().getPoints());
     }

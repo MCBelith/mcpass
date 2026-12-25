@@ -130,10 +130,9 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
-        return run(() -> {
-            passes.updateMany(owner(account), touch(Updates.set(ACTIVE, false)));
-            passes.updateOne(pass(account, mcpassId), touch(Updates.set(ACTIVE, true)));
-        });
+        // One update, so that two calls at once cannot leave two active passes.
+        return run(() -> passes.updateMany(owner(account), compute(ACTIVE,
+            new Document("$eq", List.of("$" + PASS, new Document("$literal", mcpassId))))));
     }
 
     @Override
@@ -143,12 +142,10 @@ public class MongoDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
-        return run(() -> {
-            Bson pass = pass(account, mcpassId);
-            passes.updateOne(pass, touch(Updates.inc(POINTS, amount)));
-            // Clamp any total that dropped below zero back up to zero.
-            passes.updateOne(Filters.and(pass, Filters.lt(POINTS, 0)), Updates.set(POINTS, 0));
-        });
+        // A long amount makes the database add in 64 bits, so the sum cannot overflow before it is capped.
+        Document sum = new Document("$add", List.of("$" + POINTS, (long) amount));
+        Document capped = new Document("$max", List.of(0, new Document("$min", List.of(Integer.MAX_VALUE, sum))));
+        return run(() -> passes.updateOne(pass(account, mcpassId), compute(POINTS, new Document("$toInt", capped))));
     }
 
     @Override
@@ -252,6 +249,11 @@ public class MongoDB implements IMCPassDB {
 
     private static Bson touch(Bson change) {
         return Updates.combine(change, Updates.currentDate(UPDATED_AT));
+    }
+
+    /** Sets a field to what an expression over the document gives, in one step. */
+    private static List<Bson> compute(String field, Document expression) {
+        return List.of(new Document("$set", new Document(field, expression).append(UPDATED_AT, "$$NOW")));
     }
 
     private static Bson upsert(Bson change) {

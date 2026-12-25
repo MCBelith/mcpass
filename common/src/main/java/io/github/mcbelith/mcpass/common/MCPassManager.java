@@ -24,7 +24,8 @@ public final class MCPassManager {
      *             mongodb, or central).
      * @param options The connection settings for the selected backend.
      * @return The constructed backend.
-     * @throws IllegalArgumentException If the type is unknown.
+     * @throws IllegalArgumentException If the type is unknown, or the central
+     *             server address or key is refused.
      */
     public static IMCPassDB createDatabase(String type, Map<String, Object> options) {
         String normalized = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
@@ -36,13 +37,15 @@ public final class MCPassManager {
                 intOption(options, "port", 3306),
                 stringOption(options, "database", "mcpass"),
                 stringOption(options, "username", "root"),
-                stringOption(options, "password", ""));
+                stringOption(options, "password", ""),
+                Boolean.parseBoolean(stringOption(options, "ssl", "false")));
             case "postgresql", "postgres" -> new PostgreSQLDB(
                 stringOption(options, "host", "localhost"),
                 intOption(options, "port", 5432),
                 stringOption(options, "database", "mcpass"),
                 stringOption(options, "username", "postgres"),
-                stringOption(options, "password", ""));
+                stringOption(options, "password", ""),
+                Boolean.parseBoolean(stringOption(options, "ssl", "false")));
             case "mongodb", "mongo" -> new MongoDB(
                 stringOption(options, "uri", "mongodb://localhost:27017"),
                 stringOption(options, "database", "mcpass"));
@@ -50,7 +53,8 @@ public final class MCPassManager {
                 stringOption(options, "url", "https://server.com"),
                 stringOption(options, "token", ""),
                 intOption(options, "timeout_seconds", 10));
-            default -> throw new IllegalArgumentException("Unknown database.type: " + type);
+            default -> throw new IllegalArgumentException("Unknown database.type: " + type
+                + " (supported: sqlite, mysql, postgresql, mongodb, central)");
         };
     }
 

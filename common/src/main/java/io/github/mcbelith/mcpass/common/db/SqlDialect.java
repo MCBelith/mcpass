@@ -9,17 +9,21 @@ import java.util.List;
  */
 enum SqlDialect {
     /** SQLite. */
-    SQLITE(SharedAccounts.SQLITE, "INTEGER PRIMARY KEY AUTOINCREMENT", "\"index\"", "max", ""),
+    SQLITE(SharedAccounts.SQLITE, "INTEGER PRIMARY KEY AUTOINCREMENT", "\"index\"", "max", "min",
+        "TIMESTAMP", ""),
     /** MySQL and MariaDB. */
-    MYSQL(SharedAccounts.MYSQL, "BIGINT AUTO_INCREMENT PRIMARY KEY", "`index`", "GREATEST",
-        " ON UPDATE CURRENT_TIMESTAMP"),
+    MYSQL(SharedAccounts.MYSQL, "BIGINT AUTO_INCREMENT PRIMARY KEY", "`index`", "GREATEST", "LEAST",
+        "TIMESTAMP", " ON UPDATE CURRENT_TIMESTAMP"),
     /** PostgreSQL. */
-    POSTGRESQL(SharedAccounts.POSTGRESQL, "BIGSERIAL PRIMARY KEY", "\"index\"", "GREATEST", "");
+    POSTGRESQL(SharedAccounts.POSTGRESQL, "BIGSERIAL PRIMARY KEY", "\"index\"", "GREATEST", "LEAST",
+        "TIMESTAMPTZ", "");
 
     private final SharedAccounts accounts;
     private final String idColumn;
     private final String indexColumn;
     private final String greatest;
+    private final String least;
+    private final String instantType;
     private final String updatedAtSuffix;
 
     /**
@@ -27,13 +31,18 @@ enum SqlDialect {
      * @param idColumn The definition of a generated numeric primary key.
      * @param indexColumn The quoted name of the {@code index} column, a reserved word.
      * @param greatest The function returning the greater of two numbers.
+     * @param least The function returning the lesser of two numbers.
+     * @param instantType The type of a column that holds a moment, the same one in every time zone.
      * @param updatedAtSuffix What {@code updated_at} columns end with.
      */
-    SqlDialect(SharedAccounts accounts, String idColumn, String indexColumn, String greatest, String updatedAtSuffix) {
+    SqlDialect(SharedAccounts accounts, String idColumn, String indexColumn, String greatest, String least,
+               String instantType, String updatedAtSuffix) {
         this.accounts = accounts;
         this.idColumn = idColumn;
         this.indexColumn = indexColumn;
         this.greatest = greatest;
+        this.least = least;
+        this.instantType = instantType;
         this.updatedAtSuffix = updatedAtSuffix;
     }
 
@@ -60,7 +69,7 @@ enum SqlDialect {
                 + "is_active BOOLEAN NOT NULL DEFAULT FALSE, "
                 + "points INT NOT NULL DEFAULT 0, "
                 + "level INT NOT NULL DEFAULT 0, "
-                + "time_end TIMESTAMP NULL DEFAULT NULL, "
+                + "time_end " + instantType + " NULL DEFAULT NULL, "
                 + timestamps + ", "
                 + SharedAccounts.FOREIGN_KEY + " ON DELETE CASCADE, "
                 + "CONSTRAINT uq_mcpass_accounts_account UNIQUE (account_type, account_uuid, mcpass_id))",
@@ -87,9 +96,9 @@ enum SqlDialect {
             : "INSERT" + insert + " ON CONFLICT (account_type, account_uuid, mcpass_id) DO NOTHING";
     }
 
-    /** {@return the {@code SET} expression that adds a bound amount to the points, never going below zero} */
+    /** {@return the {@code SET} expression that adds a bound amount to the points, from 0 up to the largest {@code int}} */
     String addPoints() {
-        return "points = " + greatest + "(0, points + ?)";
+        return "points = " + greatest + "(0, " + least + "(" + Integer.MAX_VALUE + ", points + ?))";
     }
 
     /** {@return the upsert of a definition's head texture, with (id, texture) parameters} */

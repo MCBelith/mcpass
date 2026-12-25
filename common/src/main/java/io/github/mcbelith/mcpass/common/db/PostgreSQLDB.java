@@ -1,5 +1,7 @@
 package io.github.mcbelith.mcpass.common.db;
 
+import io.github.mcengine.mclibs.common.MCLibsProvider;
+
 import java.sql.DriverManager;
 
 /**
@@ -14,9 +16,11 @@ public class PostgreSQLDB extends AbstractSqlDB {
      * @param database The database name.
      * @param username The database user.
      * @param password The database password.
+     * @param verifyTls Whether to refuse a server without a valid certificate for the host.
      */
-    public PostgreSQLDB(String host, int port, String database, String username, String password) {
+    public PostgreSQLDB(String host, int port, String database, String username, String password,
+                        boolean verifyTls) {
         super(SqlDialect.POSTGRESQL, "org.postgresql.Driver", () -> DriverManager.getConnection(
-            "jdbc:postgresql://" + host + ":" + port + "/" + database, username, password), 4);
+            MCLibsProvider.postgresqlUrl(host, port, database, verifyTls), username, password), 4);
     }
 }

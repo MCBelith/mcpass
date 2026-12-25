@@ -41,9 +41,10 @@ public class MCPassCentralServer implements IMCPassDB {
     /**
      * Creates the backend.
      * @param baseUrl The server URL, such as {@code https://server.com}.
-     * @param token The server's {@code MCCENTRAL_SERVER_API_KEY}.
+     * @param token An issued key of the server, which signs every request, or its master key.
      * @param timeoutSeconds The connect and request timeout in seconds.
-     * @throws IllegalArgumentException When the URL is not an HTTP URL.
+     * @throws IllegalArgumentException When the URL is neither https nor http to this machine,
+     *                                  or the key is damaged.
      */
     public MCPassCentralServer(String baseUrl, String token, int timeoutSeconds) {
         this.http = new CentralHttpClient(baseUrl, token, Duration.ofSeconds(timeoutSeconds));
