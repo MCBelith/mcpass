@@ -100,7 +100,8 @@ public final class MCPassProvider {
      * The account is given the pass first when it does not own it.
      * @param account The owning account, not null.
      * @param mcpassId The pass id, in any case.
-     * @return Completes when switched.
+     * @return Completes when switched. Fails with a {@link PassEndedException} when the pass has
+     *         ended; the active pass then stays as it was.
      */
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
         return PassActivation.activate(database, account, PassCodes.lower(mcpassId));

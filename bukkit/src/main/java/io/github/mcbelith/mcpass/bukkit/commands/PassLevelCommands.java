@@ -119,6 +119,7 @@ public final class PassLevelCommands {
     private static String explain(LevelPurchase state) {
         return switch (state.status()) {
             case NO_ACTIVE_PASS -> "You have no active pass. Activate one with its pass head.";
+            case ENDED -> "Pass " + state.passId() + " has ended.";
             case NOT_FOR_SALE -> "Pass " + state.passId() + " does not sell levels.";
             case RESERVED_CURRENCY -> "Pass " + state.passId() + " is set to a reserved currency; ask an admin to "
                 + "give it a currency of its own.";

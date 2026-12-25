@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.common.level;
 
 import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import org.junit.jupiter.api.AfterEach;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,9 +21,15 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
 /**
  * Buying pass levels against a real SQLite backend and an in-memory economy.
@@ -139,6 +147,42 @@ class PassLevelServiceTest {
 
         assertEquals(LevelPurchase.Status.FAILED, service.buyNextLevel(account).join().status());
         assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
+    }
+
+    @Test
+    @DisplayName("An ended pass sells no levels")
+    void endedPass() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 100L);
+        provider.setTimeEnd(account, "season1", Instant.now().minusSeconds(1)).join();
+
+        assertEquals(LevelPurchase.Status.ENDED, service.describe(account).join().status());
+        assertEquals(LevelPurchase.Status.ENDED, service.buyNextLevel(account).join().status());
+        assertTrue(economy.payments.isEmpty());
+    }
+
+    @Test
+    @DisplayName("A level the storage set without answering is taken back, also when it stays silent for a while")
+    void lostAnswer() {
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 100L);
+        AtomicInteger calls = new AtomicInteger();
+        IMCPassDB silent = mock(IMCPassDB.class, delegatesTo(db));
+        doAnswer(call -> switch (calls.incrementAndGet()) {
+            case 1 -> db.compareAndSetLevel(account, "season1", 0, 1).thenCompose(done -> timeout());
+            case 2 -> timeout();
+            default -> db.compareAndSetLevel(account, "season1", 1, 0);
+        }).when(silent).compareAndSetLevel(any(), any(), anyInt(), anyInt());
+
+        assertEquals(LevelPurchase.Status.FAILED,
+            new PassLevelService(silent, economy, 1L).buyNextLevel(account).join().status());
+        assertEquals(3, calls.get());
+        assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
+        assertTrue(economy.payments.isEmpty());
+    }
+
+    private static CompletableFuture<Boolean> timeout() {
+        return CompletableFuture.failedFuture(new IOException("timed out"));
     }
 
     @Test
