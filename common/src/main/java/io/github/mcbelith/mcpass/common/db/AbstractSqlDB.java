@@ -36,8 +36,11 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     private static final String OWNER = "WHERE account_type = ? AND account_uuid = ?";
     private static final String OWNED_PASS = OWNER + " AND mcpass_id = ?";
     private static final String TOUCH = ", updated_at = CURRENT_TIMESTAMP ";
-    private static final String SET_ACTIVE = "UPDATE mcpass_accounts SET is_active = ?" + TOUCH;
-    private static final String CLEAR_ACTIVE = SET_ACTIVE + OWNER + " AND is_active = ?";
+    private static final String CLEAR_ACTIVE =
+        "UPDATE mcpass_accounts SET is_active = ?" + TOUCH + OWNER + " AND is_active = ?";
+
+    /** One statement, so that two calls at once cannot leave two active passes. */
+    private static final String SET_ACTIVE = "UPDATE mcpass_accounts SET is_active = (mcpass_id = ?)" + TOUCH + OWNER;
 
     private final SqlDialect dialect;
     private final SqlRunner sql;
@@ -106,24 +109,24 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     @Override
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
-        return sql.transaction("Failed to set the active pass", connection -> {
-            SqlRunner.update(connection, CLEAR_ACTIVE, ps -> bindClearActive(ps, account));
-            SqlRunner.update(connection, SET_ACTIVE + OWNED_PASS, ps -> {
-                ps.setBoolean(1, true);
-                bindPass(ps, 2, account, mcpassId);
-            });
-            return null;
+        return update("Failed to set the active pass", SET_ACTIVE, ps -> {
+            ps.setString(1, mcpassId);
+            bindOwner(ps, 2, account);
         });
     }
 
     @Override
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return update("Failed to clear the active pass", CLEAR_ACTIVE, ps -> bindClearActive(ps, account));
+        return update("Failed to clear the active pass", CLEAR_ACTIVE, ps -> {
+            ps.setBoolean(1, false);
+            ps.setBoolean(bindOwner(ps, 2, account), true);
+        });
     }
 
     @Override
     public CompletableFuture<Void> addPoints(Account account, String mcpassId, int amount) {
-        return updatePass("Failed to add the points", dialect.addPoints(), account, mcpassId, ps -> ps.setInt(1, amount));
+        // A long amount makes the database add in 64 bits, so the sum cannot overflow before it is capped.
+        return updatePass("Failed to add the points", dialect.addPoints(), account, mcpassId, ps -> ps.setLong(1, amount));
     }
 
     @Override
@@ -228,11 +231,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     private CompletableFuture<Void> update(String failure, String statement, SqlRunner.Binder binder) {
         return sql.update(failure, statement, binder).thenAccept(rows -> { });
-    }
-
-    private void bindClearActive(PreparedStatement ps, Account account) throws SQLException {
-        ps.setBoolean(1, false);
-        ps.setBoolean(bindOwner(ps, 2, account), true);
     }
 
     /**

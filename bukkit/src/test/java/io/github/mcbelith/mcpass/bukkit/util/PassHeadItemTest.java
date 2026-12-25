@@ -39,7 +39,7 @@ class PassHeadItemTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getServer).thenReturn(mock(Server.class, RETURNS_DEEP_STUBS));
             bukkit.when(Bukkit::getItemFactory).thenReturn(mock(ItemFactory.class));
-            PassHeadItem.give(mock(Plugin.class), player, "vip");
+            PassHeadItem.give(mock(Plugin.class), player, "vip", null);
         }
         verify(world).dropItemNaturally(feet, leftOver);
     }

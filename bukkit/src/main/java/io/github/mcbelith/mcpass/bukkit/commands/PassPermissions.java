@@ -9,6 +9,9 @@ public final class PassPermissions {
     /** Administrative subcommands: give, texture and currency. */
     public static final String ADMIN = "mcpass.admin";
 
+    /** Getting the head of a pass the player does not own, with {@code /mcpass get}. */
+    public static final String GET_ANY = "mcpass.get.any";
+
     /** The in-game pass editor. */
     public static final String EDITOR = "mcpass.editor";
 

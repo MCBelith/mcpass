@@ -37,7 +37,7 @@ repositories {
         }
     }
     maven {
-        url = 'https://maven.pkg.github.com/MCEngine/plugin-libs'
+        url = 'https://maven.pkg.github.com/MCEngine/mclibs'
         credentials {
             username = System.getenv('GITHUB_ACTOR')
             password = System.getenv('GITHUB_TOKEN')
@@ -47,8 +47,7 @@ repositories {
 
 dependencies {
     compileOnly 'io.github.mcbelith:mcpass-common:0.15.0'
-    compileOnly 'io.github.mcbelith:mcpass-bukkit:0.15.0'
-    compileOnly 'io.github.mcengine:plugin-libs-api:0.5.0'
+    compileOnly 'io.github.mcengine:mclibs-bukkit:0.8.0' // StoredItems
 }
 ```
 
@@ -61,8 +60,8 @@ dependencies {
 ```java
 package com.example.yourplugin;
 
-import io.github.mcbelith.mcpass.bukkit.util.InventorySerialization;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcengine.mclibs.bukkit.item.StoredItems;
 
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
@@ -72,6 +71,8 @@ import java.util.concurrent.CompletableFuture;
 /** Reads and writes pass item pages. */
 public final class PassItems {
 
+    private static final int SLOTS = 45;
+
     /** @return a future with the items of a page, empty when the page was never saved */
     public CompletableFuture<ItemStack[]> read(String passId, int page) {
         MCPassProvider mcpass = mcpass();
@@ -79,7 +80,7 @@ public final class PassItems {
             return CompletableFuture.completedFuture(new ItemStack[0]);
         }
         return mcpass.getPassItems(passId, page)
-                .thenApply(stored -> InventorySerialization.fromBase64(stored.orElse("")));
+                .thenApply(stored -> StoredItems.decode(stored.orElse(null), SLOTS));
     }
 
     /** Appends a new page of at most 45 items after the last saved one. */
@@ -88,7 +89,7 @@ public final class PassItems {
         if (mcpass == null) {
             return CompletableFuture.completedFuture(0);
         }
-        String contents = InventorySerialization.toBase64(items);
+        String contents = StoredItems.encode(items);
         return mcpass.getPassItemPageCount(passId).thenCompose(count ->
                 mcpass.savePassItems(passId, count + 1, contents).thenApply(done -> count + 1));
     }
@@ -107,9 +108,10 @@ public final class PassItems {
    - `CompletableFuture<Integer> getPassItemPageCount(String passId)`: the highest saved page, 0 for none.
    - `CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64)`: replaces the page.
      On MySQL a page larger than 64 KB is refused.
-   - `io.github.mcbelith.mcpass.bukkit.util.InventorySerialization`: `static String toBase64(ItemStack[] items)`
-     and `static ItemStack[] fromBase64(String data)`. Null is an empty slot and blank text is no items. Both
-     throw `IllegalStateException` when the items cannot be written or read; a future then fails.
+   - `io.github.mcengine.mclibs.bukkit.item.StoredItems`: `static String encode(ItemStack[] items)` and
+     `static ItemStack[] decode(String contents, int maxSlots)`. Null is an empty slot, and null or empty text is
+     no items. Both throw `IllegalStateException` when the items cannot be written or read; a future then fails.
+     MCPass newer than 0.15.0 is needed: older versions store pages in another format.
 
    An operator who has a page open in the editor, or opened it a few minutes ago, may still see the old contents
    and overwrite your change when saving. `append` is not safe against two callers at once.
@@ -119,7 +121,7 @@ public final class PassItems {
 Every function may be called on any thread, a game thread included, and none blocks. A future completes on
 a storage thread: do not touch a player, a world or an inventory there. Go back first, on Folia through the
 scheduler of the entity. With MCLibs that is `PlatformSchedulers.create(plugin).runForEntity(player, task)` from
-`io.github.mcengine.mclibs.bukkit.scheduler` (dependency `io.github.mcengine:plugin-libs-bukkit:0.5.0`), which
+`io.github.mcengine.mclibs.bukkit.scheduler` (dependency `io.github.mcengine:mclibs-bukkit:0.8.0`), which
 works on every server. Never call `join()` or `get()` on a game thread.
 
 A future fails when storage did not work, so an empty answer always means that there is nothing. Handle it with

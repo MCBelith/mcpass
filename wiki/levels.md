@@ -74,7 +74,7 @@ the API.
 
 ## 5. How a purchase works
 
-1. MCPass reads the active pass and its definition, and checks the currency, the price, the
+1. MCPass reads the active pass and its definition, and checks that the pass has not ended, the currency, the price, the
    cap, and that MCEconomy knows the currency.
 2. It **claims** the next level with a compare-and-set: the level moves only if it is still
    what was read. Only one purchase runs at a time for an account, so a second click while
@@ -83,3 +83,5 @@ the API.
    type `mcpass_level` and reference id `{passId}:{level}`.
 4. If the payment fails, the level is set back. The player reads what the level costs when
    the wallet is short; any other cause is in the server log.
+5. When the pass storage does not answer, nobody knows whether the level moved. MCPass takes
+   no money, sets the level back, and tries that three times.

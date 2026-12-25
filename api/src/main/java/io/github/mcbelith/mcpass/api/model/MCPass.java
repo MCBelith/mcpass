@@ -53,6 +53,14 @@ public interface MCPass {
     Instant getTimeEnd();
 
     /**
+     * Asks whether the end of this pass has passed.
+     * @return True once it has; an ended pass is not activated and sells no levels.
+     */
+    default boolean hasEnded() {
+        return getTimeEnd() != null && !getTimeEnd().isAfter(Instant.now());
+    }
+
+    /**
      * Gets the level this pass has reached; levels are bought with the pass's
      * currency (see {@link MCPassDefinition#getCurrency()}).
      * @return The level, {@code 0} until the first level is bought.

@@ -19,7 +19,7 @@ related:
 ## Decision
 
 - Every path keeps its shape and starts with `/api/mcpass`. There is no fallback to `/v1`.
-- The token is the server's `MCCENTRAL_SERVER_API_KEY`.
+- The token is an issued key of the server with the scope `mcpass`, or its `MCCENTRAL_SERVER_API_KEY`.
 - `getPassDefinitions` fails on 404. An empty server answers an empty list, so 404 means the server does not know MCPass. `StorageBootstrap` reads the definitions at start, so the owner sees the failure in the log every ten seconds.
 
 ## Consequences

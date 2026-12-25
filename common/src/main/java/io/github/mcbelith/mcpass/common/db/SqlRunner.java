@@ -55,31 +55,6 @@ final class SqlRunner {
     }
 
     /**
-     * Runs work in a transaction, rolling it back when it fails.
-     * @param failure The message of the exception the future fails with.
-     * @param work The work.
-     * @param <T> The result type.
-     * @return A future holding the result.
-     */
-    <T> CompletableFuture<T> transaction(String failure, SqlWork<T> work) {
-        return run(failure, connection -> {
-            connection.setAutoCommit(false);
-            try {
-                T result = work.run(connection);
-                connection.commit();
-                return result;
-            } catch (SQLException | RuntimeException e) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    e.addSuppressed(rollbackFailure);
-                }
-                throw e;
-            }
-        });
-    }
-
-    /**
      * Runs one insert or update.
      * @param failure The message of the exception the future fails with.
      * @param sql The statement.

@@ -3,6 +3,7 @@ package io.github.mcbelith.mcpass.bukkit.listeners;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.PassEndedException;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.api.account.AccountTypes;
 import org.bukkit.entity.Player;
@@ -16,6 +17,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Activates a pass for the player who right-clicks its head.
@@ -61,9 +63,20 @@ public final class MCPassListener implements Listener {
             player.sendMessage("§cThis pass item is bound to an unsupported account type.");
             return;
         }
+        if (!PassHeadItem.worksFor(plugin, event.getItem(), player.getUniqueId())) {
+            player.sendMessage("§cThis pass head belongs to another player.");
+            return;
+        }
         replies.reportFailure(player, "§cCould not activate that pass. Please try again.",
             passes.setActivePass(Account.player(player.getUniqueId()), passId.get())
                 .thenRun(() -> replies.send(player,
-                    "§aActivated pass §f" + passId.get().toLowerCase(Locale.ROOT) + "§a for you.")));
+                    "§aActivated pass §f" + passId.get().toLowerCase(Locale.ROOT) + "§a for you."))
+                .exceptionallyCompose(error -> {
+                    if (error.getCause() instanceof PassEndedException) {
+                        replies.send(player, "§cThat pass has ended. Your active pass stays as it is.");
+                        return CompletableFuture.completedFuture(null);
+                    }
+                    return CompletableFuture.failedFuture(error);
+                }));
     }
 }

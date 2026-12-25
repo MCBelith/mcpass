@@ -25,6 +25,7 @@ rather than `config.yml`.
 |---|---|---|
 | `mcpass.editor` | op | Opening the pass editor (`/mcpass editor`) and editing existing passes. |
 | `mcpass.create` | op | Creating a new pass id through the editor (`/mcpass editor <newPassId>`). |
+| `mcpass.get.any` | op | Getting the head of a pass you do not own with `/mcpass get`. That head works for everybody. |
 | `mcpass.admin` | op | Admin commands, including `/mcpass texture` and `/mcpass currency` (see [Pass levels](levels.md)). |
 
 All default to **op**, so an operator has them without extra setup. Splitting
@@ -82,8 +83,8 @@ On **Save**, the canvas (slots 0–44) is serialized slot-for-slot to a Base64
 string and written to the page's `contents` column, so every item keeps its
 exact position and custom layouts are preserved. Filler placeholders are stripped
 before saving — a pane you genuinely place (with its normal tooltip) is kept,
-while the tooltip-less filler is not. Serialization uses Bukkit's
-platform-agnostic object stream, so the same payload round-trips on SpigotMC,
+while the tooltip-less filler is not. Serialization uses `StoredItems`
+of MCLibs, which compresses Bukkit's object stream, so the same payload round-trips on SpigotMC,
 PaperMC, and Folia. A page that cannot be read is not opened, and one that
 cannot be saved is reported, so a stored page is never replaced by an empty one.
 On MySQL a page can hold up to 64 KB; spread larger items over more pages.
@@ -113,7 +114,8 @@ Each activation head carries the same `account_type` in its persistent data
 container (alongside the `mcpass_id` it activates). Right-clicking a head reads
 only that container — never the item's name or lore, which players can change —
 and activates the pass for the clicking player's account when the type is
-`player`; a head without the tag counts as `player`.
+`player`; a head without the tag counts as `player`. A head from `/mcpass get` also
+carries `bound_to`, the UUID of the one player it works for.
 
 ---
 

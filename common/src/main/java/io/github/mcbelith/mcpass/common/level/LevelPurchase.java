@@ -22,6 +22,8 @@ public record LevelPurchase(Status status, String passId, int level, int maxLeve
         FOR_SALE,
         /** The account has no active pass. */
         NO_ACTIVE_PASS,
+        /** The active pass has ended. */
+        ENDED,
         /** The active pass sells no levels (no currency, price, or cap). */
         NOT_FOR_SALE,
         /** The pass names a reserved currency (a base coin or credit). */

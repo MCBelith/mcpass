@@ -40,7 +40,7 @@ bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
 ```
 
 Code that MCEngine family plugins share comes from the
-[MCLibs](https://github.com/MCEngine/plugin-libs) plugin, which runs on the server
+[MCLibs](https://github.com/MCEngine/mclibs) plugin, which runs on the server
 beside MCPass: the account key, the shared `accounts` table, the AI tool contract,
 the central server client, head textures, and scheduling on Spigot, Paper, and
 Folia.
@@ -129,8 +129,8 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
   `{type}_{uuid}`, with `account_type`, `account_uuid`, and ISO-8601 `created_at` and
   `updated_at`), the same shape the other account-keyed plugins write.
 - `MCPassCentralServer` implements the same contract by sending asynchronous JSON
-  requests over the MCLibs central client, carrying the bearer token from
-  `central_server.token`. Pass calls go to
+  requests over the MCLibs central client, which signs each request with the issued key in
+  `central_server.token`, or sends the master key as a bearer token. Pass calls go to
   `/api/mcpass/accounts/{account_type}/{account_uuid}/passes[/...]`; definitions and
   item pages to `/api/mcpass/definitions/...`. A level purchase claims its level with
   `POST .../passes/{mcpass_id}/level` (`{expected, level}`; 2xx moved, 409 lost
@@ -140,8 +140,8 @@ Storage is selected with `database.type` in `config.yml` and hidden behind the
 Every SQL backend creates the shared `accounts` table first and inserts the
 account's row, unless it exists, before a pass is created. The central backend
 leaves its schema to the server. The single-active-pass rule is
-enforced in `setActivePass`, which deactivates every other pass in one
-transaction before activating the target.
+enforced in `setActivePass`: one statement sets every pass of the account, so two calls at
+once cannot leave two active passes.
 
 ---
 
@@ -177,9 +177,9 @@ same `account_type` + `account_uuid` key MCEconomy uses. MCPass writes
 | `account_uuid` | The shared type: TEXT on SQLite, VARCHAR(36) on MySQL, UUID on PostgreSQL | The account UUID: the player UUID for a player. |
 | `mcpass_id` | VARCHAR(255) NOT NULL | The pass definition code. |
 | `is_active` | BOOLEAN NOT NULL DEFAULT FALSE | Whether this is the active pass. |
-| `points` | INT NOT NULL DEFAULT 0 | Progress points (never below zero). |
+| `points` | INT NOT NULL DEFAULT 0 | Progress points, from 0 to 2147483647. |
 | `level` | INT NOT NULL DEFAULT 0 | The level bought with the pass currency (0.8.0). |
-| `time_end` | TIMESTAMP NULL DEFAULT NULL | Expiry, or null for none. |
+| `time_end` | TIMESTAMP (TIMESTAMPTZ on PostgreSQL) NULL DEFAULT NULL | Expiry, or null for none. The same moment for servers in every time zone. |
 | `created_at` | TIMESTAMP DEFAULT CURRENT_TIMESTAMP | Creation time. |
 | `updated_at` | TIMESTAMP (ON UPDATE CURRENT_TIMESTAMP) | Last update time. |
 
@@ -211,7 +211,7 @@ profile-property value that replaced the old `texture:` config section).
 ### `mcpass_items` — editor item pages
 
 The item layouts laid out in the in-game editor, one row per page so a pass can
-hold several pages of items. `contents` is the Base64 serialization of the
+hold several pages of items. `contents` is what `StoredItems` of MCLibs writes for the
 page's 45-slot canvas, preserving each item's exact slot.
 
 | Column | Type | Purpose |
@@ -241,7 +241,7 @@ The `bukkit` module holds everything that touches the server API:
   routes, `PassAdminCommands` and `PassLevelCommands` hold the larger
   subcommands, and `PassPermissions` the permission nodes.
 - `bukkit/listeners` — pass activation on a Player Head right-click (reading the
-  head's `mcpass_id` and `account_type` from its PDC), and the clicks, drags, and
+  head's `mcpass_id`, `account_type` and `bound_to` from its PDC), and the clicks, drags, and
   closing of the menus.
 - `bukkit/gui` — the two player menus (`PassGuiService`): Available, with the
   active pass at slot 49 and an Unavailable button at slot 53, and Unavailable;
@@ -249,7 +249,7 @@ The `bukkit` module holds everything that touches the server API:
   items, and `PassDefinitionActions` creates passes and sets their heads. Every
   menu shares `MenuLayout`, five rows of content above a control bar with the page
   arrows at slots 48 and 50. `PassHeadResolver` keeps the head textures in memory.
-- `bukkit/util` — the pass head item, the Base64 item codec, and `Replies`, which
+- `bukkit/util` — the pass head item, and `Replies`, which
   sends messages from any thread.
 - `bukkit/agents` — `BukkitPassToolPort`, which gives the AI tools read access to
   online players and passes.

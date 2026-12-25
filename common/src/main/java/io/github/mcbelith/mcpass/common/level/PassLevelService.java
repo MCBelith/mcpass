@@ -13,6 +13,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -22,9 +24,9 @@ import java.util.logging.Logger;
  * <p>One purchase runs at a time for an account. The level is claimed first
  * with a compare-and-set, so a purchase racing it on another server finds the
  * level already moved and is charged nothing. Then the payment is taken; when it
- * fails, the level is set back. A pass whose currency
- * is one of {@link PassCurrencies#RESERVED} is never sold, even if a backend
- * holds one from before the rule.</p>
+ * fails, the level is set back. A pass whose currency is one
+ * of {@link PassCurrencies#RESERVED} is never sold, even if a backend holds one
+ * from before the rule.</p>
  */
 public final class PassLevelService {
 
@@ -39,6 +41,8 @@ public final class PassLevelService {
     private static final Logger LOGGER = Logger.getLogger(PassLevelService.class.getName());
 
     private static final long CLOSE_SECONDS = 10;
+    private static final int RESTORE_TRIES = 3;
+    private static final long RETRY_MILLIS = 2_000L;
 
     /**
      * The pass storage.
@@ -46,6 +50,7 @@ public final class PassLevelService {
     private final IMCPassDB passes;
 
     private final PassEconomy economy;
+    private final long retryMillis;
 
     /** The purchase running for each account. */
     private final Map<Account, CompletableFuture<LevelPurchase>> running = new ConcurrentHashMap<>();
@@ -57,6 +62,17 @@ public final class PassLevelService {
      * @param economy The economy that takes payments.
      */
     public PassLevelService(IMCPassDB passes, PassEconomy economy) {
+        this(passes, economy, RETRY_MILLIS);
+    }
+
+    /**
+     * Creates the service with another pause between the tries to set a level back.
+     * @param passes The pass storage.
+     * @param economy The economy that takes payments.
+     * @param retryMillis The pause in milliseconds.
+     */
+    PassLevelService(IMCPassDB passes, PassEconomy economy, long retryMillis) {
+        this.retryMillis = retryMillis;
         this.passes = Objects.requireNonNull(passes, "passes");
         this.economy = Objects.requireNonNull(economy, "economy");
     }
@@ -151,7 +167,9 @@ public final class PassLevelService {
         int maxLevel = definition.getMaxLevel();
         long cost = definition.getLevelCost();
         LevelPurchase.Status status = LevelPurchase.Status.FOR_SALE;
-        if (PassCurrencies.isReserved(currency)) {
+        if (pass.hasEnded()) {
+            status = LevelPurchase.Status.ENDED;
+        } else if (PassCurrencies.isReserved(currency)) {
             status = LevelPurchase.Status.RESERVED_CURRENCY;
         } else if (!definition.sellsLevels()) {
             status = LevelPurchase.Status.NOT_FOR_SALE;
@@ -174,7 +192,7 @@ public final class PassLevelService {
     private CompletableFuture<LevelPurchase> buy(Account account, LevelPurchase state) {
         int from = state.level();
         int to = from + 1;
-        return passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), from, to).thenCompose(claimed -> {
+        return claim(account, state, from, to).thenCompose(claimed -> {
             if (!Boolean.TRUE.equals(claimed)) {
                 return CompletableFuture.completedFuture(with(state, LevelPurchase.Status.CONFLICT, from));
             }
@@ -189,6 +207,50 @@ public final class PassLevelService {
                 .thenApply(paid -> with(state, LevelPurchase.Status.BOUGHT, to))
                 .exceptionallyCompose(failure -> giveBack(account, state, from, to, failure));
         });
+    }
+
+    /**
+     * Sets the pass to the next level. When the storage does not answer, the
+     * change can still have been made, so it is taken back before the failure is
+     * passed on: nobody paid for it.
+     * @param account The account.
+     * @param state The purchase state.
+     * @param from The level before the claim.
+     * @param to The claimed level.
+     * @return True when the pass was still at the level before the claim.
+     */
+    private CompletableFuture<Boolean> claim(Account account, LevelPurchase state, int from, int to) {
+        return passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), from, to)
+            .exceptionallyCompose(failure -> later(() -> restore(account, state, from, to, RESTORE_TRIES))
+                .handle((restored, error) -> {
+                    if (error != null) {
+                        logUnrestored(account, state, from, error);
+                    }
+                    throw new CompletionException(failure);
+                }));
+    }
+
+    /**
+     * Sets a claimed level back, and tries again when the storage does not answer.
+     * @return True when the pass was at the claimed level.
+     */
+    private CompletableFuture<Boolean> restore(Account account, LevelPurchase state, int from, int to, int tries) {
+        CompletableFuture<Boolean> attempt =
+            passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), to, from);
+        return tries <= 1 ? attempt
+            : attempt.exceptionallyCompose(error -> later(() ->
+                // A pass that left the level by now was set back by a try that got no answer.
+                restore(account, state, from, to, tries - 1).thenApply(restored -> true)));
+    }
+
+    private <T> CompletableFuture<T> later(Supplier<CompletableFuture<T>> work) {
+        return CompletableFuture.supplyAsync(work, CompletableFuture.delayedExecutor(retryMillis, TimeUnit.MILLISECONDS))
+            .thenCompose(Function.identity());
+    }
+
+    private static void logUnrestored(Account account, LevelPurchase state, int from, Throwable error) {
+        LOGGER.log(Level.SEVERE, "Could not set pass " + state.passId() + " of " + account
+            + " back to level " + from + " after its purchase failed", error);
     }
 
     /**
@@ -210,11 +272,10 @@ public final class PassLevelService {
             LOGGER.log(Level.WARNING, "The payment for level " + to + " of pass " + state.passId() + " of "
                 + account + " failed", cause);
         }
-        return passes.compareAndSetLevel(account, PassCodes.lower(state.passId()), to, from)
+        return restore(account, state, from, to, RESTORE_TRIES)
             .handle((restored, error) -> {
                 if (error != null || !restored) {
-                    LOGGER.log(Level.SEVERE, "Could not set pass " + state.passId() + " of " + account
-                        + " back to level " + from + " after its payment failed", error);
+                    logUnrestored(account, state, from, error);
                 }
                 return with(state, refused ? LevelPurchase.Status.PAYMENT_FAILED : LevelPurchase.Status.FAILED, from);
             });

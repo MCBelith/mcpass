@@ -67,8 +67,7 @@ final class MCPassLifecycle {
         try {
             storage = StorageBootstrap.create(plugin, scheduler);
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().severe(e.getMessage()
-                + " (supported: sqlite, mysql, postgresql, mongodb, central). Disabling...");
+            plugin.getLogger().severe("MCPass does not start, check config.yml: " + e.getMessage());
             plugin.getServer().getPluginManager().disablePlugin(plugin);
             return;
         }

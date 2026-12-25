@@ -45,7 +45,7 @@ class PluginDescriptorTest {
     @DisplayName("Every permission node the commands check is declared for operators")
     void permissionNodes() {
         for (String node : List.of(PassPermissions.ADMIN, PassPermissions.EDITOR, PassPermissions.CREATE,
-                PassPermissions.VERSION)) {
+                PassPermissions.VERSION, PassPermissions.GET_ANY)) {
             assertEquals("op", descriptor.getString("permissions." + node + ".default"), node);
         }
     }

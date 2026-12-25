@@ -38,7 +38,7 @@ repositories {
         }
     }
     maven {
-        url = 'https://maven.pkg.github.com/MCEngine/plugin-libs'
+        url = 'https://maven.pkg.github.com/MCEngine/mclibs'
         credentials {
             username = System.getenv('GITHUB_ACTOR')
             password = System.getenv('GITHUB_TOKEN')
@@ -49,7 +49,7 @@ repositories {
 dependencies {
     compileOnly 'io.github.mcbelith:mcpass-api:0.15.0'
     compileOnly 'io.github.mcbelith:mcpass-common:0.15.0'
-    compileOnly 'io.github.mcengine:plugin-libs-api:0.5.0'
+    compileOnly 'io.github.mcengine:mclibs-api:0.8.0'
 }
 ```
 
@@ -115,7 +115,8 @@ public final class PassLevels {
 
 - `io.github.mcbelith.mcpass.common.level.LevelPurchase(Status status, String passId, int level, int maxLevel,
   String currency, long cost)`. `level` is the level afterwards. `passId` is null when no pass is named.
-- `LevelPurchase.Status`: `BOUGHT`, `FOR_SALE`, `NO_ACTIVE_PASS`, `NOT_FOR_SALE`, `RESERVED_CURRENCY` (the pass
+- `LevelPurchase.Status`: `BOUGHT`, `FOR_SALE`, `NO_ACTIVE_PASS`, `ENDED` (the pass
+  has ended), `NOT_FOR_SALE`, `RESERVED_CURRENCY` (the pass
   names `coin`, `copper`, `silver`, `gold` or `credit`), `MAX_LEVEL`, `ECONOMY_UNAVAILABLE`, `UNKNOWN_CURRENCY`,
   `PAYMENT_FAILED` (not enough money), `CONFLICT` (another purchase ran first, nothing charged), `FAILED`.
 
@@ -127,7 +128,7 @@ public final class PassLevels {
 Every function may be called on any thread, a game thread included, and none blocks. A future completes on a
 storage thread or an MCEconomy thread: do not touch a player there. Go back first, on Folia through the scheduler
 of the entity, for example `PlatformSchedulers.create(plugin).runForEntity(player, task)` of MCLibs
-(`io.github.mcengine:plugin-libs-bukkit:0.5.0`). Never call `join()` or `get()` on a game thread.
+(`io.github.mcengine:mclibs-bukkit:0.8.0`). Never call `join()` or `get()` on a game thread.
 
 ## Without MCPass
 

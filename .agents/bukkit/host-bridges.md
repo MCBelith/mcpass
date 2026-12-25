@@ -41,7 +41,8 @@ MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
   logged once. A failed call fails only that payment.
 * Levels are bought in a per-pass currency through `MCPassProvider.buyNextLevel`, which calls `PassLevelService`: one
   purchase at a time per account, the level claimed first, given back when the
-  payment fails. An `IllegalStateException` without a cause means a short wallet;
+  payment fails or the storage does not answer the claim (three tries). A payment is
+  never repeated: a transaction UUID does not stop a second `removeBalance`. An `IllegalStateException` without a cause means a short wallet;
   any other failure is logged. `MCPassLifecycle` closes the service before the
   storage, so a running purchase ends first. A
   currency in `PassCurrencies.RESERVED` (`coin`, `copper`, `silver`, `gold`,

@@ -13,12 +13,15 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -87,6 +90,19 @@ class MCPassProviderTest {
 
         provider.clearActivePass(owner).join();
         assertFalse(provider.getActivePass(owner).join().isPresent());
+    }
+
+    @Test
+    @DisplayName("An ended pass is not activated, and the active pass stays")
+    void endedPass() {
+        provider.setActivePass(owner, "season2").join();
+        provider.createPass(owner, "season1").join();
+        provider.setTimeEnd(owner, "season1", Instant.now().minusSeconds(1)).join();
+
+        CompletionException refused = assertThrows(CompletionException.class,
+            () -> provider.setActivePass(owner, "season1").join());
+        assertInstanceOf(PassEndedException.class, refused.getCause());
+        assertEquals("season2", provider.getActivePass(owner).join().orElseThrow().getMcpassId());
     }
 
     @Test

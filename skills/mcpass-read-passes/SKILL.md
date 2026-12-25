@@ -37,7 +37,7 @@ repositories {
         }
     }
     maven {
-        url = 'https://maven.pkg.github.com/MCEngine/plugin-libs'
+        url = 'https://maven.pkg.github.com/MCEngine/mclibs'
         credentials {
             username = System.getenv('GITHUB_ACTOR')
             password = System.getenv('GITHUB_TOKEN')
@@ -48,7 +48,7 @@ repositories {
 dependencies {
     compileOnly 'io.github.mcbelith:mcpass-api:0.15.0'
     compileOnly 'io.github.mcbelith:mcpass-common:0.15.0'
-    compileOnly 'io.github.mcengine:plugin-libs-api:0.5.0'
+    compileOnly 'io.github.mcengine:mclibs-api:0.8.0'
 }
 ```
 
@@ -121,7 +121,7 @@ public final class PassReader {
 Every function may be called on any thread, a game thread included, and none blocks. A future completes on
 a storage thread: do not touch a player, a world or an inventory there. Go back first, on Folia through the
 scheduler of the entity. With MCLibs that is `PlatformSchedulers.create(plugin).runForEntity(player, task)` from
-`io.github.mcengine.mclibs.bukkit.scheduler` (dependency `io.github.mcengine:plugin-libs-bukkit:0.5.0`), which
+`io.github.mcengine.mclibs.bukkit.scheduler` (dependency `io.github.mcengine:mclibs-bukkit:0.8.0`), which
 works on every server. Never call `join()` or `get()` on a game thread.
 
 A future fails when storage did not work, so an empty answer always means that there is nothing. Handle it with
@@ -135,5 +135,5 @@ cannot reach its storage yet, the futures fail.
 
 ## Verification
 
-1. Run `/mcpass get season1` and right-click the head. The pass is now active.
+1. As an operator, run `/mcpass get season1` and right-click the head. The pass is now active.
 2. `owns` gives `true` for `season1` and `false` for an unknown id.

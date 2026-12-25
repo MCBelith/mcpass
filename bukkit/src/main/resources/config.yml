@@ -29,12 +29,18 @@ database:
     database: "mcpass"
     username: "root"
     password: "password"
+    # The connection is encrypted when the server can. true also refuses a server
+    # without a valid certificate for the host.
+    ssl: false
   postgresql:
     host: "localhost"
     port: 5432
     database: "mcpass"
     username: "postgres"
     password: "password"
+    # The connection is encrypted when the server can. true also refuses a server
+    # without a valid certificate for the host.
+    ssl: false
   mongodb:
     uri: "mongodb://localhost:27017"
     database: "mcpass"
@@ -43,9 +49,11 @@ database:
 # Every game server on the network points at the same MCEngine/server-axum
 # deployment, version 1.0.0 or newer.
 central_server:
-  # Base URL of the central server (no trailing slash)
+  # Base URL of the central server (no trailing slash). https, or http only to this machine.
   url: "https://server.com"
-  # Bearer token matching the central server MCCENTRAL_SERVER_API_KEY value
+  # A key of the central server. Recommended: an issued key (mcc_...), one per game server, with
+  # only the scope mcpass. It signs every request. The master key (MCCENTRAL_SERVER_API_KEY)
+  # also works, but opens the data of every plugin.
   token: ""
   # HTTP request timeout in seconds
   timeout_seconds: 10

@@ -53,7 +53,7 @@ public final class PassGuiService {
     public void open(Player player) {
         Account account = Account.player(player.getUniqueId());
         replies.reportFailure(player, UNREADABLE, passes.getPasses(account).thenAccept(owned -> {
-            List<MCPass> current = owned.stream().filter(pass -> !ended(pass)).toList();
+            List<MCPass> current = owned.stream().filter(pass -> !pass.hasEnded()).toList();
             List<MCPass> available = current.stream().filter(pass -> !pass.isActive()).toList();
             MCPass active = current.stream().filter(MCPass::isActive).findFirst().orElse(null);
             scheduler.runForEntity(player, () ->
@@ -77,7 +77,7 @@ public final class PassGuiService {
 
     private void openUnavailable(Player player, Account account) {
         replies.reportFailure(player, UNREADABLE, passes.getPasses(account).thenAccept(owned -> {
-            List<MCPass> ended = owned.stream().filter(PassGuiService::ended).toList();
+            List<MCPass> ended = owned.stream().filter(MCPass::hasEnded).toList();
             scheduler.runForEntity(player, () ->
                 openPage(player, PassGuiType.UNAVAILABLE, account, ended, null, 0));
         }));
@@ -129,10 +129,6 @@ public final class PassGuiService {
             "§7Points: §f" + active.getPoints(),
             "§7Progress: §f" + percent + "%",
             "§7Time left: §f" + remaining(active.getTimeEnd())));
-    }
-
-    private static boolean ended(MCPass pass) {
-        return pass.getTimeEnd() != null && pass.getTimeEnd().isBefore(Instant.now());
     }
 
     private static String remaining(Instant end) {

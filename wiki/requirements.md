@@ -23,7 +23,7 @@ the qualities it must uphold (non functional requirements). See
 |---|---|
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` or `26.4` API line. |
 | **Java** | **Java 25** or newer on the server. |
-| **MCLibs** | Required, 0.5.0 or newer. [MCLibs](https://github.com/MCEngine/plugin-libs) holds the code MCEngine family plugins share; MCPass does not load without it. |
+| **MCLibs** | Required, 0.8.0 or newer. [MCLibs](https://github.com/MCEngine/mclibs) holds the code MCEngine family plugins share; MCPass does not load without it. |
 | **MCAgents** | Optional (soft dependency), 7.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
 | **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
@@ -56,8 +56,12 @@ application.
   item — a Player Head whose persistent data container carries the `mcpass_id` it
   activates and an `account_type`. Activation reads only that container, never the
   item's name or lore, and activates for the clicking player's account when the
-  type is `player`. There is no activate command; players fetch their own activation
-  item with `/mcpass get <passId>`.
+  type is `player`. There is no activate command. A player gets the head of a pass
+  they own with `/mcpass get <passId>`: one at a time, and it works only for them.
+  With `mcpass.get.any` (op by default) the command gives the head of any pass, and
+  that head works for everybody, like the head of `/mcpass give`.
+- **Ended passes.** A pass whose expiry has passed cannot be activated and sells no
+  levels. The active pass stays when a player tries.
 - **Account binding.** All pass progress is keyed by an account,
   `(account_type, account_uuid)`: `player` and the player UUID, whatever
   profession the player wears in MCIdentity.
@@ -104,7 +108,9 @@ application.
   still running.
 - **Security.** Administrative commands are permission gated, pass codes are
   interpolated only as bound statement parameters, and central server calls
-  carry a bearer token over a pooled HTTP client that never follows redirects.
+  are signed by an issued key over a pooled HTTP client that never follows redirects.
+  MySQL and PostgreSQL connections are encrypted when the server can. Stored items are
+  read with a filter that creates only what an item is made of.
 
 ---
 
