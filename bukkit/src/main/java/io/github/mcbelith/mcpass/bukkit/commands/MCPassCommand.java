@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.Locale;
+import java.util.UUID;
 
 /**
  * The {@code /mcpass} command: routes each subcommand, and answers the ones a
@@ -78,15 +79,29 @@ public final class MCPassCommand implements CommandExecutor {
                 return;
             }
             String passId = args[1].toLowerCase(Locale.ROOT);
+            boolean any = player.hasPermission(PassPermissions.GET_ANY);
             replies.reportFailure(player, "§cCould not read that pass. Please try again.",
-                passes.getPassDefinition(passId).thenAccept(definition -> {
-                    if (definition.isEmpty()) {
-                        replies.send(player, "§cThere is no pass named §f" + passId + "§c.");
-                    } else {
-                        scheduler.runForEntity(player, () -> PassHeadItem.give(plugin, player, passId));
-                    }
-                }));
+                passes.getPassDefinition(passId).thenAcceptBoth(passes.hasPass(account(player), passId),
+                    (definition, owned) -> {
+                        if (definition.isEmpty()) {
+                            replies.send(player, "§cThere is no pass named §f" + passId + "§c.");
+                        } else if (!owned && !any) {
+                            replies.send(player, "§cYou do not own the pass §f" + passId + "§c.");
+                        } else {
+                            scheduler.runForEntity(player,
+                                () -> handOut(player, passId, any ? null : player.getUniqueId()));
+                        }
+                    }));
         });
+    }
+
+    /** Gives one head only, so that the command is no source of endless items. */
+    private void handOut(Player player, String passId, UUID boundTo) {
+        if (CommandGuards.check(player, !PassHeadItem.isHeldBy(plugin, player, passId),
+                "§cYou already have the head of the pass §f" + passId + "§c.")
+                && CommandGuards.check(player, player.getInventory().firstEmpty() >= 0, "§cYour inventory is full.")) {
+            PassHeadItem.give(plugin, player, passId, boundTo);
+        }
     }
 
     private void list(CommandSender sender) {
@@ -117,7 +132,7 @@ public final class MCPassCommand implements CommandExecutor {
     private static void help(CommandSender sender) {
         sender.sendMessage("§b/mcpass §7(or §b/pass§7) — MCPass commands:");
         sender.sendMessage("§8- §f/mcpass gui §7— open the pass menu");
-        sender.sendMessage("§8- §f/mcpass get <passId> §7— get a pass's activation item");
+        sender.sendMessage("§8- §f/mcpass get <passId> §7— get the head of a pass you own");
         sender.sendMessage("§8- §f/mcpass list §7— list your passes");
         sender.sendMessage("§8- §f/mcpass active §7— show your active pass");
         sender.sendMessage("§8- §f/mcpass level §7— your active pass's level and next level price");

@@ -63,6 +63,10 @@ public final class MCPassListener implements Listener {
             player.sendMessage("§cThis pass item is bound to an unsupported account type.");
             return;
         }
+        if (!PassHeadItem.worksFor(plugin, event.getItem(), player.getUniqueId())) {
+            player.sendMessage("§cThis pass head belongs to another player.");
+            return;
+        }
         replies.reportFailure(player, "§cCould not activate that pass. Please try again.",
             passes.setActivePass(Account.player(player.getUniqueId()), passId.get())
                 .thenRun(() -> replies.send(player,

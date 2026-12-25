@@ -34,6 +34,9 @@ permissions:
   mcpass.admin:
     description: Allows administrative pass commands (mcpass give, mcpass texture, mcpass currency)
     default: op
+  mcpass.get.any:
+    description: Get the head of a pass you do not own (mcpass get). Without it, only of your own passes, for yourself.
+    default: op
   mcpass.editor:
     description: Allows opening the in-game pass item editor (mcpass editor)
     default: op

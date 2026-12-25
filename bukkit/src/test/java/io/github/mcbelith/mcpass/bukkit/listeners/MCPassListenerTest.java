@@ -71,6 +71,20 @@ class MCPassListenerTest {
         verify(passes, never()).setActivePass(any(), any());
     }
 
+    @Test
+    @DisplayName("A head bound to another player gives nobody else the pass")
+    void boundHead() {
+        ItemStack head = headOf("vip");
+        when(head.getItemMeta().getPersistentDataContainer().get(argThat(key -> key != null
+            && key.getKey().equals("bound_to")), eq(PersistentDataType.STRING)))
+            .thenReturn(UUID.randomUUID().toString(), account.uuid().toString());
+
+        listener.onInteract(rightClickAir(head));
+        verify(passes, never()).setActivePass(any(), any());
+        listener.onInteract(rightClickAir(head));
+        verify(passes).setActivePass(account, "vip");
+    }
+
     private PlayerInteractEvent rightClickAir(ItemStack item) {
         return new PlayerInteractEvent(player, Action.RIGHT_CLICK_AIR, item, null, null, EquipmentSlot.HAND);
     }

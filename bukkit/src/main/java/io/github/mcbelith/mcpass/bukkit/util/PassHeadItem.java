@@ -10,19 +10,23 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The player head that activates a pass when right-clicked.
  *
  * <p>The pass and the account type it activates for are tags in the head's
- * persistent data, never its name or lore, which players can change.</p>
+ * persistent data, never its name or lore, which players can change. A head can also be bound to
+ * one player, so that it gives nobody else the pass.</p>
  */
 public final class PassHeadItem {
 
     private static final String PASS_ID_KEY = "mcpass_id";
     private static final String ACCOUNT_TYPE_KEY = "account_type";
+    private static final String BOUND_TO_KEY = "bound_to";
 
     private PassHeadItem() {
     }
@@ -34,14 +38,28 @@ public final class PassHeadItem {
      * @param plugin The MCPass plugin, whose name the tags carry.
      * @param player The player.
      * @param passId The pass the head activates.
+     * @param boundTo The only player it works for, null for everybody.
      */
-    public static void give(Plugin plugin, Player player, String passId) {
-        player.getInventory().addItem(create(plugin, passId)).values()
+    public static void give(Plugin plugin, Player player, String passId, UUID boundTo) {
+        player.getInventory().addItem(create(plugin, passId, boundTo)).values()
             .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
         player.sendMessage("§aYou received the activation head for pass §f" + passId + "§a.");
     }
 
-    private static ItemStack create(Plugin plugin, String passId) {
+    /**
+     * Asks whether a player has a head of a pass in the inventory. Call it on
+     * the thread that owns the player.
+     * @param plugin The MCPass plugin.
+     * @param player The player.
+     * @param passId The pass.
+     * @return True when a slot holds one.
+     */
+    public static boolean isHeldBy(Plugin plugin, Player player, String passId) {
+        return Arrays.stream(player.getInventory().getContents())
+            .anyMatch(item -> readPassId(plugin, item).filter(passId::equalsIgnoreCase).isPresent());
+    }
+
+    private static ItemStack create(Plugin plugin, String passId, UUID boundTo) {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta meta = head.getItemMeta();
         if (meta != null) {
@@ -50,6 +68,9 @@ public final class PassHeadItem {
             PersistentDataContainer tags = meta.getPersistentDataContainer();
             tags.set(new NamespacedKey(plugin, PASS_ID_KEY), PersistentDataType.STRING, passId);
             tags.set(new NamespacedKey(plugin, ACCOUNT_TYPE_KEY), PersistentDataType.STRING, AccountTypes.PLAYER);
+            if (boundTo != null) {
+                tags.set(new NamespacedKey(plugin, BOUND_TO_KEY), PersistentDataType.STRING, boundTo.toString());
+            }
             head.setItemMeta(meta);
         }
         return head;
@@ -74,6 +95,17 @@ public final class PassHeadItem {
      */
     public static String readAccountType(Plugin plugin, ItemStack head) {
         return tag(plugin, head, ACCOUNT_TYPE_KEY).filter(type -> !type.isBlank()).orElse(AccountTypes.PLAYER);
+    }
+
+    /**
+     * Asks whether a pass head works for a player.
+     * @param plugin The MCPass plugin.
+     * @param head The pass head.
+     * @param playerUuid The player.
+     * @return False when the head is bound to another player.
+     */
+    public static boolean worksFor(Plugin plugin, ItemStack head, UUID playerUuid) {
+        return tag(plugin, head, BOUND_TO_KEY).map(playerUuid.toString()::equals).orElse(true);
     }
 
     private static Optional<String> tag(Plugin plugin, ItemStack item, String key) {

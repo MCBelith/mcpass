@@ -86,7 +86,7 @@ public final class PassAdminCommands {
             return;
         }
         String passId = args[1].toLowerCase(Locale.ROOT);
-        scheduler.runForEntity(target, () -> PassHeadItem.give(plugin, target, passId));
+        scheduler.runForEntity(target, () -> PassHeadItem.give(plugin, target, passId, null));
         sender.sendMessage("§aGave the §f" + passId + "§a pass head to §f" + target.getName() + "§a.");
     }
 }
