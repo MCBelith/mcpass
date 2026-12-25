@@ -1,10 +1,10 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
-import io.github.mcbelith.mcpass.bukkit.util.InventorySerialization;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
 import io.github.mcengine.mclibs.bukkit.item.SkullTextures;
+import io.github.mcengine.mclibs.bukkit.item.StoredItems;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -85,7 +85,7 @@ public final class PassItemEditor {
             : passes.getPassItems(passId, page).thenApply(stored -> stored.orElse(""));
         replies.reportFailure(player, OPEN_FAILED,
             passes.getPassItemPageCount(passId).thenAcceptBoth(contents, (pageCount, stored) -> {
-                ItemStack[] items = InventorySerialization.fromBase64(stored);
+                ItemStack[] items = StoredItems.decode(stored, MenuLayout.CONTENT_SLOTS);
                 scheduler.runForEntity(player, () -> show(player, passId, page, pageCount, stored, items));
             }));
     }
@@ -200,7 +200,7 @@ public final class PassItemEditor {
             }
         }
         replies.reportFailure(player, "§cCould not save the pass items. Please try again.",
-            CompletableFuture.completedFuture(items).thenApply(InventorySerialization::toBase64)
+            CompletableFuture.completedFuture(items).thenApply(StoredItems::encode)
                 .thenCompose(contents -> passes.savePassItems(holder.passId, holder.page, contents).thenRun(() -> {
                     pages.put(holder.passId, holder.page, contents);
                     replies.send(player, "§aSaved page §f" + holder.page + " §aof pass §f" + holder.passId + "§a.");
