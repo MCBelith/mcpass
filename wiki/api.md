@@ -51,8 +51,8 @@ repositories {
 
 dependencies {
     // MCPass — provided by the server at runtime, so compileOnly only.
-    compileOnly 'io.github.mcbelith:mcpass-api:0.15.0'     // models
-    compileOnly 'io.github.mcbelith:mcpass-common:0.15.0'  // MCPassProvider
+    compileOnly 'io.github.mcbelith:mcpass-api:0.16.0'     // models
+    compileOnly 'io.github.mcbelith:mcpass-common:0.16.0'  // MCPassProvider
     compileOnly 'io.github.mcengine:mclibs-api:0.8.0' // Account
 
     // Your own server platform API (example)

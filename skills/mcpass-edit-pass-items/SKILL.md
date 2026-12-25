@@ -46,7 +46,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.github.mcbelith:mcpass-common:0.15.0'
+    compileOnly 'io.github.mcbelith:mcpass-common:0.16.0'
     compileOnly 'io.github.mcengine:mclibs-bukkit:0.8.0' // StoredItems
 }
 ```
