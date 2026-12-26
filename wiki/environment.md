@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-MCPass is configured at runtime through the server's `config.yml`, not through
+MCPass is configured at runtime through its settings, not through
 environment variables. Environment variables come into play only when
 **building/publishing** the library modules to GitHub Packages and when
 **consuming** those packages from another project.
@@ -93,8 +93,26 @@ Alternatively, store them outside the project in
 
 ## 3. Runtime configuration
 
-The plugin has no runtime environment variables; a running server is configured
-entirely through `config.yml`:
+The plugin has no runtime environment variables.
+
+MCPass has no `config.yml`. MCLibs keeps the settings of every plugin in one database, and all servers that
+share this database have the same settings. Without any setup, MCPass runs on the defaults below.
+
+There are two ways to change a setting:
+
+* **Ask the AI:** `/mcpass chat` or `/mcpass ask <text>`, such as "a pass needs 200 points to succeed". This needs MCAgents and
+  MCAgentsChat, and the node `mcpass.settings`, which operators have. The AI never gets a password, token or key:
+  you type it in the chat when you are asked, and it goes straight into the database, encrypted.
+* **By hand:** write only the keys you want to change into a new `plugins/MCPass/config.yml` and restart. The plugin
+  moves them into the database and renames the file to `config.yml.moved`. An old `config.yml` moves the same way.
+
+A change counts after a restart. [Settings of every plugin](https://github.com/MCEngine/mclibs/blob/master/wiki/guides/settings.md)
+explains how servers share settings, the key file, and settings of one server only.
+
+When MCLibs uses a shared database that MCPass supports, MCPass keeps its data there too. Set `database.type` only when MCPass should use
+another one.
+
+The settings:
 
 - **Pass rules** — `pass.success_points` (default `100`): the points an ended
   pass must reach to be labelled *Succeeded* rather than *Expired*.
@@ -128,8 +146,7 @@ entirely through `config.yml`:
     timeout_seconds: 10
   ```
 
-- **Custom textures** — pass head textures are no longer configured in
-  `config.yml`. They live in the database (`mcpass_id.head_texture`) as a Base64
+- **Custom textures** — pass head textures are no setting. They live in the database (`mcpass_id.head_texture`) as a Base64
   profile-property value and are set in-game with
   `/mcpass texture <passId> <base64>`. A pass without a texture renders as a plain
   Player Head. See [the editor guide](editor.md).

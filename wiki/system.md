@@ -36,7 +36,7 @@ tools      MCAgents AI tools (depends on api only)
   ▲
 bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
              ├── the only module that talks to MCEconomy
-             └── holds plugin.yml and config.yml, and builds the universal jar
+             └── holds plugin.yml and settings.yml, and builds the universal jar
 ```
 
 Code that MCEngine family plugins share comes from the
@@ -116,7 +116,7 @@ jar (see [The universal jar](#7-the-universal-jar)).
 
 ## 4. Storage layer
 
-Storage is selected with `database.type` in `config.yml` and hidden behind the
+Storage is selected with `database.type` in the settings and hidden behind the
 `IMCPassDB` contract:
 
 - `SQLiteDB`, `MySQLDB`, and `PostgreSQLDB` share their query logic through
@@ -235,7 +235,7 @@ The `bukkit` module holds everything that touches the server API:
 - `bukkit` — `MCPassLifecycle`, which the plugin class starts on every server: the enable and
   disable steps, and the timer that evicts expired editor pages from
   `PassPageMemory`.
-- `bukkit/storage` — `StorageBootstrap`, which opens the storage `config.yml`
+- `bukkit/storage` — `StorageBootstrap`, which opens the storage the settings
   selects, sets up its tables, and closes it.
 - `bukkit/commands` (+ `tabcompleter`) — the `/mcpass` command: `MCPassCommand`
   routes, `PassAdminCommands` and `PassLevelCommands` hold the larger
@@ -261,7 +261,7 @@ The `bukkit` module holds everything that touches the server API:
 ## 7. The universal jar
 
 [`bukkit/src/main/resources/`](../bukkit/src/main/resources/) holds `plugin.yml` and
-`config.yml`, and `bukkit` bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
+`settings.yml`, and `bukkit` bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
 SpigotMC, PaperMC, and Folia; MCLibs picks the scheduler that fits the server.
 
 ---

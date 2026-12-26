@@ -23,7 +23,7 @@ pass (the player account).
 - **MCEconomy** 3.0.0 or newer, installed and enabled. It is a soft dependency: without it, MCPass runs as
   before and `/pass unlock` says levels cannot be bought right now.
 - The currency must exist in MCEconomy: add it under `currencies:` in
-  `plugins/MCEconomy/config.yml` first (see MCEconomy's `wiki/currencies.md`).
+  the settings of MCEconomy first (see MCEconomy's `wiki/currencies.md`).
 
 ---
 

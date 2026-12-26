@@ -4,7 +4,7 @@
 
 When [MCAgents](https://github.com/MCPaimon/mcagents) is installed, MCPass
 registers three read-only AI tools with it, so a player's AI agent can answer
-questions about the player's passes. The tools need MCAgents 7.0.0 or newer,
+questions about the player's passes. The tools need MCAgents 9.0.0 or newer,
 which is a soft dependency: without it
 MCPass runs exactly the same and registers nothing.
 
@@ -49,3 +49,15 @@ restricted.
 | `mcpass_get_my_active_pass` | `mcpass.tool.mcpass_get_my_active_pass` | `true` |
 
 `mcpass.tool.*` grants every tool with a `true` default; deny one node to hide that tool from a player.
+
+## Ask the AI
+
+| Command | Permission | What it does |
+| --- | --- | --- |
+| `/mcpass ask <text>` | `mcpass.ask` | Asks the AI one question or gives it one task. |
+| `/mcpass chat [text]` | `mcpass.chat` | Starts a conversation. Write in the chat, and type `exit` to end it. |
+
+These need MCAgents and MCAgentsChat. The AI gets only the tools of this plugin that you may use yourself, so an answer
+costs few tokens. It asks before it changes something, as your `/agents mode` says. Wait for an answer before you send
+the next message. Everyone has both permissions.
+Changing settings also needs `mcpass.settings`, which operators have.
