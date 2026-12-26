@@ -39,4 +39,4 @@ updated: 2026-12-26
 
 ## Last Change
 
-- [[2026-12-26-settings-and-ask|Settings in the Database, Ask and Chat]]
+- [[2026-12-26-settings-command|Settings Command]]
