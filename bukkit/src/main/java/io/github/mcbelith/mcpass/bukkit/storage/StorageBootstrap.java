@@ -44,7 +44,7 @@ public final class StorageBootstrap {
      * @param plugin The MCPass plugin.
      * @param scheduler Runs the retries.
      * @return The storage.
-     * @throws IllegalArgumentException When {@code config.yml} names an unknown type or a refused server.
+     * @throws IllegalArgumentException When the settings name an unknown type or a refused server.
      */
     public static StorageBootstrap create(Plugin plugin, PlatformScheduler scheduler) {
         String type = plugin.getConfig().getString("database.type", "sqlite");

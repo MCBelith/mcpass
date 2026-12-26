@@ -23,8 +23,8 @@ the qualities it must uphold (non functional requirements). See
 |---|---|
 | **Server platform** | A **SpigotMC**, **PaperMC**, or **Folia** server on the `26.3` or `26.4` API line. |
 | **Java** | **Java 25** or newer on the server. |
-| **MCLibs** | Required, 0.8.0 or newer. [MCLibs](https://github.com/MCEngine/mclibs) holds the code MCEngine family plugins share; MCPass does not load without it. |
-| **MCAgents** | Optional (soft dependency), 7.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
+| **MCLibs** | Required, 0.9.0 or newer. [MCLibs](https://github.com/MCEngine/mclibs) holds the code MCEngine family plugins share; MCPass does not load without it. |
+| **MCAgents** | Optional (soft dependency), 9.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
 | **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
 | **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCEngine central server** (`MCEngine/server-axum` 1.0.0 or newer) are required only when configured as the backend. |
@@ -85,7 +85,7 @@ application.
   for `GUI.in_memory_count_down` minutes after the last viewer leaves; reopening a
   page resets that countdown, which the editor shows on a clock (slot 45).
 - **Database-backed definitions.** Pass definitions (head texture) and their
-  item pages live in the database (`mcpass_id`, `mcpass_items`), not `config.yml`.
+  item pages live in the database (`mcpass_id`, `mcpass_items`), not in the settings.
   A pass without a texture falls back to a plain Player Head.
 - **Generalized ownership.** The `mcpass_accounts` table is keyed by
   `account_type` and `account_uuid`, so ownership can describe a player or,

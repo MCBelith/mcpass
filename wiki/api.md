@@ -53,7 +53,7 @@ dependencies {
     // MCPass — provided by the server at runtime, so compileOnly only.
     compileOnly 'io.github.mcbelith:mcpass-api:0.16.0'     // models
     compileOnly 'io.github.mcbelith:mcpass-common:0.16.0'  // MCPassProvider
-    compileOnly 'io.github.mcengine:mclibs-api:0.8.0' // Account
+    compileOnly 'io.github.mcengine:mclibs-api:0.9.0' // Account
 
     // Your own server platform API (example)
     compileOnly 'org.spigotmc:spigot-api:26.4-R0.1-SNAPSHOT'

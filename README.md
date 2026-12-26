@@ -49,7 +49,7 @@ thread.
   with the page number shown in the title.
 - **In-game editor.** Operators design a pass's item layout and set its head
   texture from an in-game GUI, and define passes with `/mcpass create` or
-  `/mcpass editor`, so passes live in the database rather than a config file. See
+  `/mcpass editor`, so passes live in the database rather than in the settings. See
   [the editor guide](wiki/editor.md).
 - **Levels for a currency.** With [MCEconomy](https://github.com/MCClauneck/mceconomy)
   installed (optional), a pass can sell levels for a currency of its own, shared with other
@@ -62,6 +62,12 @@ thread.
 - **AI tools.** With [MCAgents](https://github.com/MCPaimon/mcagents) installed
   (optional), players' AI agents can read their own passes through three
   read-only tools. See [AI tools](wiki/ai-tools.md).
+
+## Ask the AI
+
+`/mcpass ask <text>` asks the AI one question, and `/mcpass chat` starts a conversation. The AI gets only the tools of MCPass that you
+may use, so an answer costs few tokens. Operators can change settings this way too. It needs MCAgents and MCAgentsChat. See
+[Ask the AI](wiki/ai-tools.md#ask-the-ai) and [the settings](wiki/environment.md).
 
 ## 📚 Documentation
 
@@ -82,7 +88,7 @@ or selling a level. Each file is complete on its own and can be given to an AI a
 ## 💾 Data Storage
 
 The plugin supports multiple storage backends, selected with `database.type`
-in `config.yml`:
+in the settings:
 
 - **SQLite** (default) — a zero-configuration local file; works out of the box.
 - **MySQL** / MariaDB — for networks with an existing MySQL-compatible server.
@@ -101,9 +107,9 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` or `26.4` API line).
-- **[MCLibs](https://github.com/MCEngine/mclibs)** 0.8.0 or newer. MCPass does
+- **[MCLibs](https://github.com/MCEngine/mclibs)** 0.9.0 or newer. MCPass does
   not load without it.
-- Optional: **MCAgents** 7.0.0 or newer, for the AI tools.
+- Optional: **MCAgents** 9.0.0 or newer, for the AI tools.
 - Optional: **MCEconomy** 3.0.0 or newer, for buying pass levels.
 - No external database is required by default (SQLite). MySQL, PostgreSQL,
   MongoDB, or a reachable MCEngine central server are needed only when

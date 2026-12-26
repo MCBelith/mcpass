@@ -3,7 +3,7 @@ name: mcpass-buy-level
 description: Lets another plugin show the price of the next level of an active pass in MCPass and buy it with MCEconomy money. Use it when your plugin has its own unlock button or menu.
 metadata:
   tags: agents/skill plugin/mcpass
-  updated: "2026-12-24"
+  updated: "2026-12-26"
 ---
 
 # Buy a Pass Level with MCPass
@@ -49,7 +49,7 @@ repositories {
 dependencies {
     compileOnly 'io.github.mcbelith:mcpass-api:0.16.0'
     compileOnly 'io.github.mcbelith:mcpass-common:0.16.0'
-    compileOnly 'io.github.mcengine:mclibs-api:0.8.0'
+    compileOnly 'io.github.mcengine:mclibs-api:0.9.0'
 }
 ```
 
@@ -128,7 +128,7 @@ public final class PassLevels {
 Every function may be called on any thread, a game thread included, and none blocks. A future completes on a
 storage thread or an MCEconomy thread: do not touch a player there. Go back first, on Folia through the scheduler
 of the entity, for example `PlatformSchedulers.create(plugin).runForEntity(player, task)` of MCLibs
-(`io.github.mcengine:mclibs-bukkit:0.8.0`). Never call `join()` or `get()` on a game thread.
+(`io.github.mcengine:mclibs-bukkit:0.9.0`). Never call `join()` or `get()` on a game thread.
 
 ## Without MCPass
 

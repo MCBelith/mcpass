@@ -5,7 +5,7 @@
 MCPass ships an in-game editor for building a pass's item layout and setting its
 head texture, so operators no longer edit a config file to design a pass. Pass
 definitions and their items live in the database (`mcpass_id` and `mcpass_items`)
-rather than `config.yml`.
+rather than the settings.
 
 **Contents**
 
@@ -93,7 +93,7 @@ On MySQL a page can hold up to 64 KB; spread larger items over more pages.
 
 ## 5. Head textures
 
-Head textures moved out of `config.yml` and into the `mcpass_id.head_texture`
+Head textures are in the `mcpass_id.head_texture`
 column as a Base64 profile-property value. Set one either from the editor's
 **Set Custom Head** button (slot 49) by holding a player head, or with
 `/mcpass texture <passId> <base64>`; passes without a texture render as a plain
@@ -132,7 +132,7 @@ operator is viewing it and for a short window after the last one leaves.
 - The clock at slot 45 shows the configured window, and saving refreshes the
   retained copy so a re-open never re-reads the database.
 
-The window is set in `config.yml` (minutes):
+The window is set in the settings (minutes):
 
 ```yaml
 GUI:
