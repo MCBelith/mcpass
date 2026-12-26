@@ -18,7 +18,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 - Java 25 toolchain, Gradle wrapper, convention plugin `io.github.mcengine.build-logic` 0.5.1 (`build.gradle`, `settings.gradle`).
 - Spigot API 26.4; Shadow for the universal jar.
 - Storage: SQLite, MySQL, PostgreSQL, MongoDB, or the MCEngine central server.
-- MCLibs 0.8.0 (`mclibs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
+- MCLibs 0.9.0 (`mclibs-*`, `compileOnly`, from GitHub Packages): shared code, a hard dependency at runtime.
 - JUnit Jupiter for unit tests, Mockito where a test needs a mock.
 
 ## Repository Map
@@ -28,7 +28,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `api/` | Pure Java contracts and models. Published. |
 | `common/` | `MCPassProvider` (the one API file), levels, storage backends. Published. |
 | `tools/` | Pure Java MCAgents AI tools. Published. |
-| `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. Holds `plugin.yml` and `config.yml`, and builds the server jar. |
+| `bukkit/` | The plugin on every server: entry point, commands, menus, editor, host bridges. Published. Holds `plugin.yml` and `settings.yml`, and builds the server jar. |
 | `.github/workflows/` | Publish and Release workflows. |
 | `wiki/` | Human docs and changelogs (`wiki/logs/`). |
 | `.devcontainer/` | Java 25 dev container. |
@@ -59,7 +59,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 - [Release Workflows](.agents/ci/release-workflows.md): Publish and Release workflows and version carriers.
 - [Account Model](.agents/common/account-model.md): pass ownership and the tables MCPass uses.
 - [Host Bridges](.agents/bukkit/host-bridges.md): MCAgents and MCEconomy bridges.
-- [Plugin Descriptors](.agents/platforms/plugin-descriptors.md): `plugin.yml` and `config.yml` of the universal jar.
+- [Plugin Descriptors](.agents/platforms/plugin-descriptors.md): `plugin.yml` and `settings.yml` of the universal jar.
 - [Wiki Sync Rules](.agents/wiki/wiki-sync-rules.md): which `wiki/` page or `README.md` section a change updates.
 
 ## Skills

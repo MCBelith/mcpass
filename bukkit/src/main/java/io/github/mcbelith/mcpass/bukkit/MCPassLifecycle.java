@@ -22,10 +22,12 @@ import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
 import io.github.mcbelith.mcpass.common.level.PassLevelService;
 import io.github.mcbelith.mcpass.tools.PassTools;
 import io.github.mcengine.mclibs.api.agent.AgentTool;
+import io.github.mcengine.mclibs.bukkit.agent.AgentCommands;
 import io.github.mcengine.mclibs.bukkit.agent.AgentServices;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformSchedulers;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
+import io.github.mcengine.mclibs.bukkit.settings.PluginSettings;
 import io.github.mcengine.mclibs.bukkit.version.PluginVersions;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
@@ -61,13 +63,13 @@ final class MCPassLifecycle {
 
     /** Starts the plugin. */
     void start() {
-        plugin.saveDefaultConfig();
+        PluginSettings.load(plugin);
 
         PlatformScheduler scheduler = PlatformSchedulers.create(plugin);
         try {
             storage = StorageBootstrap.create(plugin, scheduler);
         } catch (IllegalArgumentException e) {
-            plugin.getLogger().severe("MCPass does not start, check config.yml: " + e.getMessage());
+            plugin.getLogger().severe("MCPass does not start, check the settings: " + e.getMessage());
             plugin.getServer().getPluginManager().disablePlugin(plugin);
             return;
         }
@@ -115,6 +117,7 @@ final class MCPassLifecycle {
             new PassLevelCommands(passes, replies)));
         plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
+        AgentCommands.enable(plugin, "mcpass", "mcpass");
         for (Listener listener : List.of(new MCPassListener(plugin, passes, replies), new MCPassGuiListener(menu),
                 new PassEditorListener(selection, editor))) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);

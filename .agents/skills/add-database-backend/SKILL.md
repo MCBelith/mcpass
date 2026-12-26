@@ -4,7 +4,7 @@ description: Add an IMCPassDB storage backend with its database.type value, driv
 metadata:
   tags: agents/skill area/common/db
   related: "account-model plugin-descriptors"
-  updated: "2026-12-24"
+  updated: "2026-12-26"
 ---
 
 # Add a Database Backend
@@ -24,7 +24,7 @@ Outcome: a new `database.type` value backed by an `IMCPassDB` implementation, wi
 2. **Register the type.** Add a case, with any aliases, to `MCPassManager.createDatabase`, reading each setting through `stringOption` or `intOption` with a default.
 3. **Map the config section.** If an alias does not match its section name, add it to the `switch` in `StorageBootstrap.options`, and add the type to the "supported" list `MCPassLifecycle` logs.
 4. **Declare the driver.** A driver that MCLibs does not list yet goes into the `plugin.yml` of MCLibs (`MCEngine/mclibs`) first, and MCLibs is released. It goes in `common/build.gradle` as `compileOnly`, at the version MCLibs lists, when `common` compiles against it. Never add a `libraries` block here and never shade a driver.
-5. **Add the config block.** Add the `database.{type}` section to `bukkit/src/main/resources/config.yml`.
+5. **Add the config block.** Add the `database.{type}` section to `bukkit/src/main/resources/settings.yml`.
 6. **Test.** Extend `MCPassManagerCreateDatabaseTest` with the type and its aliases, add the backend to `StorageFailureTest`, and add round-trip coverage beside the `SQLite*Test` classes in `common/src/test/java`.
 7. **Docs.** Update the storage backend section of `wiki/environment.md`, "Storage layer" in `wiki/system.md`, and `.agents/platforms/plugin-descriptors.md`.
 

@@ -4,7 +4,7 @@ description: Build MCPass and run its tests. Use after any change to code, resou
 metadata:
   tags: agents/skill area/gradle
   related: "gradle-build"
-  updated: "2026-12-24"
+  updated: "2026-12-26"
 ---
 
 # Build and Test
@@ -15,7 +15,7 @@ Outcome: `./gradlew build` passes and `build/libs/MCPass-{version}.jar` holds th
 
 1. While working, run the module you changed: `./gradlew :common:test`.
 2. Before the commit, run `./gradlew build`. It needs `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment for the GitHub Packages libraries.
-3. For a change to resources or shading, check the jar: `unzip -l build/libs/MCPass-*.jar`. It holds one `plugin.yml`, one `config.yml`, and only `io/github/mcbelith/mcpass` classes.
+3. For a change to resources or shading, check the jar: `unzip -l build/libs/MCPass-*.jar`. It holds one `plugin.yml`, one `settings.yml`, and only `io/github/mcbelith/mcpass` classes.
 
 ## Troubleshooting
 

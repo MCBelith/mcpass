@@ -76,7 +76,7 @@ public final class PassLevelCommands {
         }
         if (passes.isEconomyAvailable() && !passes.hasCurrency(currency)) {
             sender.sendMessage("§cMCEconomy has no currency §f" + currency
-                + "§c. Add it under currencies in MCEconomy's config.yml first.");
+                + "§c. Add it under currencies in the settings of MCEconomy first.");
             return;
         }
         saveCurrency(sender, passId, currency, cost, maxLevel, "§aPass §f" + passId + "§a sells levels for §f"

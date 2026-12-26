@@ -46,3 +46,12 @@ permissions:
   mcpass.version:
     description: Check for a newer version with /mcpass version check
     default: op
+  mcpass.ask:
+    description: Ask the AI about MCPass with /mcpass ask. Needs MCAgentsChat.
+    default: true
+  mcpass.chat:
+    description: Talk to the AI about MCPass with /mcpass chat. Needs MCAgentsChat.
+    default: true
+  mcpass.settings:
+    description: Let the AI read and change the settings of MCPass for you.
+    default: op

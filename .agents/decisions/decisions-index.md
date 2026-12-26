@@ -3,7 +3,7 @@ name: Decisions Index
 description: Numbered list of the significant technical decisions recorded for the MCPass repository, with their status.
 tags:
   - agents/decision
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Decisions Index
@@ -18,3 +18,4 @@ updated: 2026-12-24
 - 0008: [[0008-one-api-file|One API file]] (accepted)
 - 0009: [[0009-central-routes-under-api-mcpass|Central routes under /api/mcpass]] (accepted)
 - 0010: [[0010-server-jar-in-bukkit|Server Jar in bukkit]] (accepted)
+- 0011: [[0011-settings-from-mclibs|Settings From MCLibs]] (accepted)

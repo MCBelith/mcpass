@@ -1,6 +1,6 @@
 ---
 name: Plugin Descriptors
-description: The plugin.yml and config.yml that the universal MCPass jar ships.
+description: The plugin.yml and settings.yml that the universal MCPass jar ships.
 tags:
   - agents/domain
   - area/platforms
@@ -9,12 +9,12 @@ related:
   - "[[host-bridges]]"
 source-paths:
   - bukkit/src/main/resources/
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Plugin Descriptors
 
-The only `plugin.yml` and `config.yml` are in `bukkit/src/main/resources/`.
+The only `plugin.yml` and `settings.yml` are in `bukkit/src/main/resources/`.
 
 ## plugin.yml
 
@@ -25,10 +25,10 @@ The only `plugin.yml` and `config.yml` are in `bukkit/src/main/resources/`.
 - There is no `libraries:` block: MCLibs provides the database drivers, and the server Gson.
 - `permissions:` declares `mcpass.admin`, `mcpass.get.any`, `mcpass.editor`, `mcpass.create` and `mcpass.version` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool under `mcpass.tool.*`.
 
-## config.yml
+## settings.yml
 
 Keys: `pass.success_points`, `GUI.in_memory_count_down`, `database.type` (`sqlite` default, `mysql`, `postgresql`, `mongodb`, `central`) with one block per backend (`ssl` in `mysql` and `postgresql` also checks the certificate), and `central_server.url`, `central_server.token`, `central_server.timeout_seconds`. The token is an issued key with the scope `mcpass`, or the `MCCENTRAL_SERVER_API_KEY`, of `MCEngine/server-axum` 1.0.0 or newer.
 
 ## Rules and Invariants
 
-- Never put a real token or password in a `config.yml`; the shipped values are placeholders.
+- Never put a real token or password in `settings.yml`; the shipped values are placeholders.

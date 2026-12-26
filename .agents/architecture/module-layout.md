@@ -14,7 +14,7 @@ source-paths:
   - common/
   - tools/
   - bukkit/
-updated: 2026-12-24
+updated: 2026-12-26
 ---
 
 # Module Layout
@@ -30,7 +30,7 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 | `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
 | `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
 | `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
-| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. Holds `plugin.yml` and `config.yml`, and builds the server jar. | Yes, `mcpass-bukkit` |
+| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. Holds `plugin.yml` and `settings.yml`, and builds the server jar. | Yes, `mcpass-bukkit` |
 
 In `gui/`, `PassGuiService` is the player's menu, `PassSelectionMenu` and `PassItemEditor` are the editor, `PassDefinitionActions` creates passes and sets heads, and `MenuLayout` is the layout all of them share. In `commands/`, `MCPassCommand` routes, `PassAdminCommands` and `PassLevelCommands` hold the larger subcommands, and `PassPermissions` the nodes.
 
@@ -50,4 +50,4 @@ Other root paths: `DESIGN.md` (human design-system reference, "Silver Glass"), `
 ## Related
 
 - [[gradle-build|Gradle Build]]: how the modules are built and tested.
-- [[plugin-descriptors|Plugin Descriptors]]: the `plugin.yml` and `config.yml`.
+- [[plugin-descriptors|Plugin Descriptors]]: the `plugin.yml` and `settings.yml`.
