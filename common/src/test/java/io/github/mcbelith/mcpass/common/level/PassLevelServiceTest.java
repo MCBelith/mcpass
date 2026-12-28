@@ -4,6 +4,7 @@ import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,7 +51,7 @@ class PassLevelServiceTest {
         db = new SQLiteDB(tempDir.resolve("levels.db").toString());
         db.initializeSchema().join();
         economy = new FakeEconomy();
-        service = new PassLevelService(db, economy);
+        service = new PassLevelService(db, economy, PluginLog.to(entry -> { }));
         provider = new MCPassProvider(db, service);
         account = Account.player(UUID.randomUUID());
         provider.savePassDefinition("season1", "").join();
@@ -60,6 +61,21 @@ class PassLevelServiceTest {
     @AfterEach
     void tearDown() {
         db.shutdown();
+    }
+
+    @Test
+    @DisplayName("Every purchase is written with its result")
+    void purchasesAreWritten() {
+        List<String> written = new ArrayList<>();
+        PassLevelService logged = new PassLevelService(db, economy,
+            PluginLog.to(entry -> written.add(entry.type() + " " + entry.attributes())));
+        provider.savePassCurrency("season1", "star", 10L, 5).join();
+        economy.balances.put("star", 15L);
+        logged.buyNextLevel(account).join();
+        logged.buyNextLevel(account).join();
+        assertEquals(List.of(
+            "pass.level_bought {pass=season1, level=1, currency=star, price=10, result=done}",
+            "pass.level_bought {pass=season1, level=1, currency=star, price=10, result=refused, reason=payment_failed}"), written);
     }
 
     @Test
@@ -175,7 +191,7 @@ class PassLevelServiceTest {
         }).when(silent).compareAndSetLevel(any(), any(), anyInt(), anyInt());
 
         assertEquals(LevelPurchase.Status.FAILED,
-            new PassLevelService(silent, economy, 1L).buyNextLevel(account).join().status());
+            new PassLevelService(silent, economy, PluginLog.to(entry -> { }), 1L).buyNextLevel(account).join().status());
         assertEquals(3, calls.get());
         assertEquals(0, provider.getPass(account, "season1").join().orElseThrow().getLevel());
         assertTrue(economy.payments.isEmpty());
@@ -189,7 +205,7 @@ class PassLevelServiceTest {
     @DisplayName("Unreadable storage is not reported as an empty wallet")
     void brokenStorage() {
         PassLevelService broken = new PassLevelService(
-            new SQLiteDB(tempDir.toString()), economy);
+            new SQLiteDB(tempDir.toString()), economy, PluginLog.to(entry -> { }));
         assertEquals(LevelPurchase.Status.FAILED, broken.buyNextLevel(account).join().status());
     }
 

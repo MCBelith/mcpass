@@ -5,6 +5,7 @@ import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.level.PassEconomy;
 import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -87,7 +88,7 @@ class SQLitePassLevelTest {
     @Test
     @DisplayName("The provider refuses the base coins and credit, and bad prices")
     void providerRefusesReserved() {
-        MCPassProvider provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class)));
+        MCPassProvider provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class), PluginLog.to(entry -> { })));
         db.savePassDefinition("season1", "").join();
         for (String reserved : new String[] {"coin", "Copper", "silver", "GOLD", "credit"}) {
             CompletionException error = assertThrows(CompletionException.class,

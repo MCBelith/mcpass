@@ -4,6 +4,7 @@ import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import io.github.mcbelith.mcpass.common.level.PassEconomy;
 import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +44,7 @@ class MCPassProviderTest {
     void setUp() {
         db = new SQLiteDB(tempDir.resolve("provider.db").toString());
         db.initializeSchema().join();
-        provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class)));
+        provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class), PluginLog.to(entry -> { })));
         owner = Account.player(UUID.randomUUID());
     }
 

@@ -23,6 +23,7 @@ updated: 2026-12-28
 - Universal jar for SpigotMC, PaperMC and Folia: complete, see [[module-layout]].
 - `/mcpass version check` and one check after every server start, through `PluginVersions` of MCLibs.
 - `/mcpass ask` and `/mcpass chat`, and settings in the database of MCLibs: complete, see [[0011-settings-from-mclibs]]
+- `/mcpass log`, and every change in the event and audit log of MCLibs: complete, see [[2026-12-28-event-and-audit-log]]
 
 ## Build and Test Health
 
@@ -34,9 +35,9 @@ updated: 2026-12-28
 
 - `project-version=0.18.0` in `gradle.properties`.
 - Convention plugin `io.github.mcengine.build-logic` 0.5.1 in `build.gradle`; the Java 25 toolchain, JUnit and the server API (`spigot-api` 26.4) come from it.
-- MCLibs `mclibs-*` 0.9.0 and `mceconomy-common` 3.5.0, both `compileOnly`.
+- MCLibs `mclibs-*` 0.14.0 and `mceconomy-common` 3.5.0, both `compileOnly`.
 - Database drivers come from MCLibs at run time, and Gson from the server; tests use `sqlite-jdbc 3.55.0.0`, Mockito `5.25.0`.
 
 ## Last Change
 
-- [[2026-12-28-command-visibility|Command Visibility]]
+- [[2026-12-28-event-and-audit-log|Event and Audit Log]]

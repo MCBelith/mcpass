@@ -10,7 +10,7 @@ commands:
     usage: /mcpass help
     aliases: [pass]
     # Any one of them is enough. The server hides the command from a player who has none.
-    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat
+    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat;mcpass.log
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
@@ -75,4 +75,7 @@ permissions:
     default: true
   mcpass.settings:
     description: Let the AI read and change the settings of MCPass for you.
+    default: op
+  mcpass.log:
+    description: Read the event log and the audit log of MCPass with /mcpass log, also through the AI.
     default: op
