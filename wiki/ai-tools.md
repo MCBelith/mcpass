@@ -61,3 +61,26 @@ These need MCAgents and MCAgentsChat. The AI gets only the tools of this plugin 
 costs few tokens. It asks before it changes something, as your `/agents mode` says. Wait for an answer before you send
 the next message. Everyone has both permissions.
 Changing settings also needs `mcpass.settings`, which operators have.
+## Event and audit log
+
+MCPass writes what happens to the log of MCLibs. `/mcpass log events` shows it, and `/mcpass log audit` shows who changed what.
+Both need `mcpass.log`, which operators have. Whoever has it can also ask the AI, with `/mcpass ask`.
+
+| Entry | Log | What it says |
+| --- | --- | --- |
+| `pass.level_bought` | event | A player bought a level: the pass, the level, the price, and why it was refused. |
+| `pass.given` | audit | A player got a pass. |
+| `pass.activated` | audit | A pass became the active one. |
+| `pass.deactivated` | audit | The active pass was cleared. |
+| `pass.points_added` | audit | Points were added or taken. |
+| `pass.points_set` | audit | The points were set. |
+| `pass.end_changed` | audit | The end of a pass changed. |
+| `pass.level_changed` | audit | The level changed: before and after. |
+| `pass_type.saved` | audit | A kind of pass was created or changed. |
+| `pass_type.items_changed` | audit | A page of items was edited. |
+| `pass_type.price_changed` | audit | The currency, the price or the highest level changed. |
+
+Every use of a command, every menu a player opens, every use of an AI tool, each changed setting, failed and slow
+database calls, warnings, the start and the stop are written too. The log never holds chat, passwords, tokens, keys,
+addresses, coordinates or items. [The log of every plugin](https://github.com/MCEngine/mclibs/blob/master/wiki/guides/logs.md)
+explains the filters and how long entries are kept.

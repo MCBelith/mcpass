@@ -6,7 +6,11 @@ import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.api.model.PassCurrencies;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.PassCodes;
+import io.github.mcengine.mclibs.common.log.LogContext;
+import io.github.mcengine.mclibs.common.log.LogDraft;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -51,6 +55,7 @@ public final class PassLevelService {
 
     private final PassEconomy economy;
     private final long retryMillis;
+    private final PluginLog log;
 
     /** The purchase running for each account. */
     private final Map<Account, CompletableFuture<LevelPurchase>> running = new ConcurrentHashMap<>();
@@ -60,18 +65,21 @@ public final class PassLevelService {
      * Creates the service.
      * @param passes The pass storage.
      * @param economy The economy that takes payments.
+     * @param log Where every purchase is written.
      */
-    public PassLevelService(IMCPassDB passes, PassEconomy economy) {
-        this(passes, economy, RETRY_MILLIS);
+    public PassLevelService(IMCPassDB passes, PassEconomy economy, PluginLog log) {
+        this(passes, economy, log, RETRY_MILLIS);
     }
 
     /**
      * Creates the service with another pause between the tries to set a level back.
      * @param passes The pass storage.
      * @param economy The economy that takes payments.
+     * @param log Where every purchase is written.
      * @param retryMillis The pause in milliseconds.
      */
-    PassLevelService(IMCPassDB passes, PassEconomy economy, long retryMillis) {
+    PassLevelService(IMCPassDB passes, PassEconomy economy, PluginLog log, long retryMillis) {
+        this.log = Objects.requireNonNull(log, "log");
         this.retryMillis = retryMillis;
         this.passes = Objects.requireNonNull(passes, "passes");
         this.economy = Objects.requireNonNull(economy, "economy");
@@ -121,11 +129,13 @@ public final class PassLevelService {
         if (running.putIfAbsent(account, purchase) != null) {
             return CompletableFuture.completedFuture(LevelPurchase.of(LevelPurchase.Status.CONFLICT));
         }
+        LogContext now = LogContext.current();
         CompletableFuture.completedFuture(account).thenCompose(this::purchase).exceptionally(ex -> {
             LOGGER.log(Level.WARNING, "A pass level purchase failed", ex);
             return LevelPurchase.of(LevelPurchase.Status.FAILED);
         }).thenAccept(result -> {
             running.remove(account);
+            now.run(() -> log.record(bought(account, result)));
             purchase.complete(result);
         });
         return purchase;
@@ -244,8 +254,19 @@ public final class PassLevelService {
     }
 
     private <T> CompletableFuture<T> later(Supplier<CompletableFuture<T>> work) {
-        return CompletableFuture.supplyAsync(work, CompletableFuture.delayedExecutor(retryMillis, TimeUnit.MILLISECONDS))
+        LogContext now = LogContext.current();
+        return CompletableFuture.supplyAsync(() -> now.call(work), CompletableFuture.delayedExecutor(retryMillis, TimeUnit.MILLISECONDS))
             .thenCompose(Function.identity());
+    }
+
+    /** The level is the one the account has now, so it says too whether the pass was raised. */
+    private static LogDraft bought(Account account, LevelPurchase purchase) {
+        boolean done = purchase.status() == LevelPurchase.Status.BOUGHT;
+        boolean failed = purchase.status() == LevelPurchase.Status.FAILED;
+        return LogDraft.activity("pass.level_bought").account(account).with("pass", purchase.passId())
+            .with("level", purchase.level()).with("currency", purchase.currency()).with("price", purchase.cost())
+            .with("result", done ? "done" : failed ? "failed" : "refused")
+            .with("reason", done ? null : purchase.status().name().toLowerCase(Locale.ROOT));
     }
 
     private static void logUnrestored(Account account, LevelPurchase state, int from, Throwable error) {

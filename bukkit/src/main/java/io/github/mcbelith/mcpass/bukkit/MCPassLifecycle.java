@@ -24,6 +24,7 @@ import io.github.mcbelith.mcpass.tools.PassTools;
 import io.github.mcengine.mclibs.api.agent.AgentTool;
 import io.github.mcengine.mclibs.bukkit.agent.AgentCommands;
 import io.github.mcengine.mclibs.bukkit.agent.AgentServices;
+import io.github.mcengine.mclibs.bukkit.log.PluginLogs;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformSchedulers;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
@@ -73,7 +74,7 @@ final class MCPassLifecycle {
             plugin.getServer().getPluginManager().disablePlugin(plugin);
             return;
         }
-        levels = new PassLevelService(storage.database(), new MCEconomyBridge(plugin));
+        levels = new PassLevelService(storage.database(), new MCEconomyBridge(plugin), PluginLogs.of(plugin));
         MCPassProvider passes = new MCPassProvider(storage.database(), levels);
         PassHeadResolver heads = new PassHeadResolver();
         storage.start(() -> heads.reload(passes));
@@ -118,6 +119,7 @@ final class MCPassLifecycle {
         plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
         AgentCommands.enable(plugin, "mcpass", "mcpass");
+        PluginLogs.enable(plugin, "mcpass", "mcpass");
         for (Listener listener : List.of(new MCPassListener(plugin, passes, replies), new MCPassGuiListener(menu),
                 new PassEditorListener(selection, editor))) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);

@@ -2,6 +2,8 @@ package io.github.mcbelith.mcpass.bukkit.storage;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.MCPassManager;
+import io.github.mcbelith.mcpass.common.PassLogEntries;
+import io.github.mcengine.mclibs.bukkit.log.PluginLogs;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
 import org.bukkit.configuration.ConfigurationSection;
@@ -49,7 +51,8 @@ public final class StorageBootstrap {
     public static StorageBootstrap create(Plugin plugin, PlatformScheduler scheduler) {
         String type = plugin.getConfig().getString("database.type", "sqlite");
         return new StorageBootstrap(plugin.getLogger(), scheduler, type,
-            MCPassManager.createDatabase(type, options(plugin, type)));
+            PluginLogs.of(plugin).observe(IMCPassDB.class, MCPassManager.createDatabase(type, options(plugin, type)),
+                PassLogEntries::describe));
     }
 
     /**
