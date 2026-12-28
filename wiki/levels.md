@@ -33,8 +33,8 @@ pass (the player account).
 
 | Command | Who | Does |
 |---|---|---|
-| `/pass level` | everyone | Shows the active pass's level, its cap, and the next level's price. |
-| `/pass unlock` | everyone | Buys the next level of the active pass. |
+| `/pass level` | `mcpass.level`, everyone | Shows the active pass's level, its cap, and the next level's price. |
+| `/pass unlock` | `mcpass.unlock`, everyone | Buys the next level of the active pass. |
 | `/pass currency <passId> <currency> <costPerLevel> <maxLevel>` | `mcpass.admin` | Makes a pass sell levels: `costPerLevel` of `currency` each, up to `maxLevel`. |
 | `/pass currency <passId> none` | `mcpass.admin` | Stops a pass selling levels. Levels already bought are kept. |
 

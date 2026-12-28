@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.tabcompleter;
 
 import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
+import io.github.mcbelith.mcpass.bukkit.commands.PassSubcommands;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
@@ -23,18 +24,8 @@ public class MCPassTabCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(List.of("help", "gui", "get", "list", "active", "level", "unlock"));
-            if (sender.hasPermission(PassPermissions.CREATE)) {
-                subs.add("create");
-            }
-            if (sender.hasPermission(PassPermissions.EDITOR)) {
-                subs.add("editor");
-            }
-            if (sender.hasPermission(PassPermissions.ADMIN)) {
-                subs.add("give");
-                subs.add("texture");
-                subs.add("currency");
-            }
+            List<String> subs = new ArrayList<>(List.of("help"));
+            subs.addAll(PassSubcommands.allowed(sender));
             return filter(subs, args[0]);
         }
 

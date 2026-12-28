@@ -1,0 +1,38 @@
+package io.github.mcbelith.mcpass.bukkit.commands;
+
+import org.bukkit.command.CommandSender;
+
+/** The help of {@code /mcpass}: one line for each subcommand the reader may use. */
+final class PassHelp {
+
+    private PassHelp() {
+    }
+
+    static void send(CommandSender sender) {
+        sender.sendMessage("§b/mcpass §7(or §b/pass§7) — MCPass commands:");
+        line(sender, PassPermissions.GUI, "gui §7— open the pass menu");
+        line(sender, PassPermissions.GET, "get <passId> §7— get the head of a pass you own");
+        line(sender, PassPermissions.LIST, "list §7— list your passes");
+        line(sender, PassPermissions.ACTIVE, "active §7— show your active pass");
+        line(sender, PassPermissions.LEVEL, "level §7— your active pass's level and next level price");
+        line(sender, PassPermissions.UNLOCK, "unlock §7— buy the next level of your active pass");
+        line(sender, PassPermissions.CREATE,
+            "create <passId> [headTexture] §7— create a pass (default head when omitted)");
+        line(sender, PassPermissions.EDITOR, "editor [passId] §7— open the pass item editor");
+        if (sender.hasPermission(PassPermissions.EDITOR) && sender.hasPermission(PassPermissions.CREATE)) {
+            sender.sendMessage("§8  §7(naming a pass that does not exist creates it)");
+        }
+        line(sender, PassPermissions.ADMIN, "give <passId> [player] §7— give a pass activation head");
+        line(sender, PassPermissions.ADMIN, "texture <passId> <base64> §7— set a pass head texture");
+        line(sender, PassPermissions.ADMIN,
+            "currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");
+        line(sender, PassPermissions.ADMIN, "currency <passId> none §7— stop selling levels");
+        line(sender, PassPermissions.VERSION, "version check §7— check for a newer version");
+    }
+
+    private static void line(CommandSender sender, String node, String text) {
+        if (sender.hasPermission(node)) {
+            sender.sendMessage("§8- §f/mcpass " + text);
+        }
+    }
+}
