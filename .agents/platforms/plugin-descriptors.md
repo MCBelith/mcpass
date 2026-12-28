@@ -21,9 +21,9 @@ The only `plugin.yml` and `settings.yml` are in `bukkit/src/main/resources/`.
 - `name` and `version` are expanded from `${name}` and `${version}` by the build.
 - `main` is `io.github.mcbelith.mcpass.bukkit.MCPassPlugin`.
 - `depend: [MCLibs]` and `softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]`.
-- Command `mcpass` with `aliases: [pass]`.
+- Command `mcpass` with `aliases: [pass]`. Its `permission:` lists every command node, because any one of them is enough, and its `usage` names no subcommand, because the server prints it to everyone.
 - There is no `libraries:` block: MCLibs provides the database drivers, and the server Gson.
-- `permissions:` declares `mcpass.admin`, `mcpass.get.any`, `mcpass.editor`, `mcpass.create` and `mcpass.version` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool under `mcpass.tool.*`.
+- `permissions:` declares `mcpass.gui`, `mcpass.get`, `mcpass.list`, `mcpass.active`, `mcpass.level` and `mcpass.unlock` (default `true`), `mcpass.admin`, `mcpass.get.any`, `mcpass.editor`, `mcpass.create` and `mcpass.version` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool under `mcpass.tool.*`.
 
 ## settings.yml
 

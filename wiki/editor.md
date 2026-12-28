@@ -23,12 +23,19 @@ rather than the settings.
 
 | Permission | Default | Grants |
 |---|---|---|
+| `mcpass.gui` | everyone | Opening the pass menu with `/mcpass gui`. |
+| `mcpass.get` | everyone | Getting the head of a pass you own with `/mcpass get`. |
+| `mcpass.list` | everyone | Listing your passes with `/mcpass list`. |
+| `mcpass.active` | everyone | Showing your active pass with `/mcpass active`. |
+| `mcpass.level` | everyone | Showing the level of your active pass with `/mcpass level`. |
+| `mcpass.unlock` | everyone | Buying the next level with `/mcpass unlock`. |
 | `mcpass.editor` | op | Opening the pass editor (`/mcpass editor`) and editing existing passes. |
 | `mcpass.create` | op | Creating a new pass id through the editor (`/mcpass editor <newPassId>`). |
-| `mcpass.get.any` | op | Getting the head of a pass you do not own with `/mcpass get`. That head works for everybody. |
+| `mcpass.get.any` | op | Getting the head of a pass you do not own with `/mcpass get`, which also needs `mcpass.get`. That head works for everybody. |
 | `mcpass.admin` | op | Admin commands, including `/mcpass texture` and `/mcpass currency` (see [Pass levels](levels.md)). |
 
-All default to **op**, so an operator has them without extra setup. Splitting
+`/mcpass help` and tab completion show a player only the commands they may use, and the server hides
+`/mcpass` from a player who has none of the permissions. Splitting
 `mcpass.create` from `mcpass.editor` lets a server grant staff the ability to
 edit existing passes while reserving the creation of new pass ids for admins.
 

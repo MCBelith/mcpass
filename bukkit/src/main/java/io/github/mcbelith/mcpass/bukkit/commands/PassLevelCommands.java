@@ -30,9 +30,12 @@ public final class PassLevelCommands {
     }
 
     void level(CommandSender sender) {
-        CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
+        CommandGuards.asPlayer(sender, "§cOnly players can use that.", player -> {
+            boolean mayBuy = player.hasPermission(PassPermissions.UNLOCK);
             replies.reportFailure(player, "§cCould not read your passes. Please try again.",
-                passes.describeLevel(Account.player(player.getUniqueId())).thenAccept(state -> show(player, state))));
+                passes.describeLevel(Account.player(player.getUniqueId()))
+                    .thenAccept(state -> show(player, state, mayBuy)));
+        });
     }
 
     void unlock(CommandSender sender) {
@@ -104,7 +107,7 @@ public final class PassLevelCommands {
         });
     }
 
-    private void show(CommandSender player, LevelPurchase state) {
+    private void show(CommandSender player, LevelPurchase state, boolean mayBuy) {
         if (state.status() == LevelPurchase.Status.NO_ACTIVE_PASS) {
             replies.send(player, "§7" + explain(state));
             return;
@@ -112,7 +115,7 @@ public final class PassLevelCommands {
         replies.send(player, "§bPass §f" + state.passId() + "§b — level §f" + state.level()
             + (state.maxLevel() > 0 ? "§7/" + state.maxLevel() : ""));
         replies.send(player, state.status() == LevelPurchase.Status.FOR_SALE
-            ? "§7Next level: §f" + state.cost() + " " + state.currency() + " §7— buy it with §f/pass unlock"
+            ? "§7Next level: §f" + state.cost() + " " + state.currency() + (mayBuy ? " §7— buy it with §f/pass unlock" : "")
             : "§7" + explain(state));
     }
 

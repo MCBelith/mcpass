@@ -6,6 +6,24 @@ package io.github.mcbelith.mcpass.bukkit.commands;
  */
 public final class PassPermissions {
 
+    /** Opening the pass menu. */
+    public static final String GUI = "mcpass.gui";
+
+    /** Getting the head of a pass the player owns. */
+    public static final String GET = "mcpass.get";
+
+    /** Listing the own passes. */
+    public static final String LIST = "mcpass.list";
+
+    /** Showing the own active pass. */
+    public static final String ACTIVE = "mcpass.active";
+
+    /** Showing the level of the own active pass and the price of the next one. */
+    public static final String LEVEL = "mcpass.level";
+
+    /** Buying the next level of the own active pass. */
+    public static final String UNLOCK = "mcpass.unlock";
+
     /** Administrative subcommands: give, texture and currency. */
     public static final String ADMIN = "mcpass.admin";
 

@@ -17,10 +17,10 @@ Outcome: a new `/mcpass` subcommand that is dispatched, permission-checked, list
 
 ## Steps
 
-1. **Handle it.** Add a `case` to the `switch` in `MCPassCommand.onCommand` and a method, in `PassAdminCommands` or `PassLevelCommands` when it belongs there. Check the permission first when the subcommand is not for everyone, with `CommandGuards.allowed` and a node of `PassPermissions`. Pass data goes through `MCPassProvider`, which returns futures; answer them through `Replies`, and touch a player only through `PlatformScheduler`.
-2. **Help line.** Add the usage to `help`, inside the matching permission block.
-3. **Tab completion.** Add the name to the first-argument list in `bukkit/tabcompleter/MCPassTabCompleter.onTabComplete`, under the same permission, and complete further arguments there if it takes any.
-4. **New node?** If it needs its own permission, declare the node in `bukkit/src/main/resources/plugin.yml`, as a constant in `PassPermissions` and in `PluginDescriptorTest`.
+1. **Handle it.** Add a `case` to the `switch` in `MCPassCommand.onCommand` and a method, in `PassAdminCommands` or `PassLevelCommands` when it belongs there. Add the name and its node to `PassSubcommands`: `onCommand` refuses a sender without the node, and tab completion leaves the name out. Pass data goes through `MCPassProvider`, which returns futures; answer them through `Replies`, and touch a player only through `PlatformScheduler`.
+2. **Help line.** Add a `line` with the node to `PassHelp`.
+3. **Tab completion.** The name comes from `PassSubcommands`. Complete further arguments in `bukkit/tabcompleter/MCPassTabCompleter.onTabComplete`, under the same permission.
+4. **Node.** Every subcommand has one. Declare the node in `bukkit/src/main/resources/plugin.yml`, as a constant in `PassPermissions` and in `PluginDescriptorTest`, and add it to the `permission:` list of the command. Leave the `usage` line alone: the server prints it to everyone.
 5. **Docs.** Add the subcommand to the wiki page for its area: `wiki/levels.md` for levels and currencies, `wiki/editor.md` for the editor and textures.
 
 ## Verification

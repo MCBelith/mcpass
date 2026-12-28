@@ -51,6 +51,7 @@ class MCPassCommandGetTest {
         when(player.getInventory()).thenReturn(inventory);
         when(passes.getPassDefinition("vip"))
             .thenReturn(CompletableFuture.completedFuture(Optional.of(mock(MCPassDefinition.class))));
+        when(player.hasPermission("mcpass.get")).thenReturn(true);
         owns(true);
         heads = mockStatic(PassHeadItem.class);
         command = new MCPassCommand(plugin, scheduler, passes, mock(Replies.class), null, null, null);
