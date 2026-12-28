@@ -6,8 +6,11 @@ softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]
 commands:
   mcpass:
     description: Main command for the MCPass system
-    usage: /mcpass <subcommand>
+    # The server sends this line to everyone, so it names no subcommand. The help lists what the reader may use.
+    usage: /mcpass help
     aliases: [pass]
+    # Any one of them is enough. The server hides the command from a player who has none.
+    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
@@ -31,11 +34,29 @@ permissions:
   mcpass.tool.mcpass_get_my_active_pass:
     description: Let the AI read your active pass.
     default: true
+  mcpass.gui:
+    description: Open the pass menu with /mcpass gui
+    default: true
+  mcpass.get:
+    description: Get the head of a pass you own with /mcpass get
+    default: true
+  mcpass.list:
+    description: List your passes with /mcpass list
+    default: true
+  mcpass.active:
+    description: Show your active pass with /mcpass active
+    default: true
+  mcpass.level:
+    description: Show the level of your active pass with /mcpass level
+    default: true
+  mcpass.unlock:
+    description: Buy the next level of your active pass with /mcpass unlock
+    default: true
   mcpass.admin:
     description: Allows administrative pass commands (mcpass give, mcpass texture, mcpass currency)
     default: op
   mcpass.get.any:
-    description: Get the head of a pass you do not own (mcpass get). Without it, only of your own passes, for yourself.
+    description: Get the head of a pass you do not own (mcpass get, with mcpass.get). Without it, only of your own passes, for yourself.
     default: op
   mcpass.editor:
     description: Allows opening the in-game pass item editor (mcpass editor)
