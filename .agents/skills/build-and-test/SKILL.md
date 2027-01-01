@@ -15,7 +15,7 @@ Outcome: `./gradlew build` passes and `build/libs/MCPass-{version}.jar` holds th
 
 1. While working, run the module you changed: `./gradlew :common:test`.
 2. Before the commit, run `./gradlew build`. It needs `GITHUB_ACTOR` and `GITHUB_TOKEN` (a token with `read:packages`) in the environment for the GitHub Packages libraries.
-3. For a change to resources or shading, check the jar: `unzip -l build/libs/MCPass-*.jar`. It holds one `plugin.yml`, one `settings.yml`, and only `io/github/mcbelith/mcpass` classes.
+3. For a change to resources or shading, check the jar: `unzip -l build/libs/MCPass-*.jar`. It holds one `plugin.yml`, no `settings.yml`, and only `io/github/mcbelith/mcpass` classes.
 
 ## Troubleshooting
 

@@ -46,8 +46,8 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.github.mcbelith:mcpass-api:0.19.0'
-    compileOnly 'io.github.mcbelith:mcpass-common:0.19.0'
+    compileOnly 'io.github.mcbelith:mcpass-api:0.20.0'
+    compileOnly 'io.github.mcbelith:mcpass-common:0.20.0'
     compileOnly 'io.github.mcengine:mclibs-api:0.9.0'
 }
 ```
