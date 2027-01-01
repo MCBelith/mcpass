@@ -26,7 +26,7 @@ Outcome: `AGENTS.md` and `.agents/**` stay accurate after every change to this r
 | `.agents/ci/` | GitHub Actions workflows and version carriers |
 | `.agents/common/` | The `common` module: accounts and storage |
 | `.agents/bukkit/` | The `bukkit` module: host bridges |
-| `.agents/platforms/` | `plugin.yml` and `settings.yml` |
+| `.agents/platforms/` | `plugin.yml` and the setting defaults |
 | `.agents/wiki/` | Rules for keeping `README.md` and `wiki/` in sync |
 | `.agents/skills/{skill-name}/SKILL.md` | Procedures, one folder per skill. |
 | `.agents/state/` | `project-status.md`, `open-work.md`, `known-issues.md` (present tense only) |

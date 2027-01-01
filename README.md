@@ -107,7 +107,7 @@ per-pass item pages built in the editor (`mcpass_items`).
 
 - **Java 25** or newer (the Gradle build provisions its own JDK 25 toolchain).
 - A **SpigotMC**, **PaperMC**, or **Folia** server (the `26.3` or `26.4` API line).
-- **[MCLibs](https://github.com/MCEngine/mclibs)** 0.14.0 or newer. MCPass does
+- **[MCLibs](https://github.com/MCEngine/mclibs)** 0.15.0 or newer. MCPass does
   not load without it.
 - Optional: **MCAgents** 9.0.0 or newer, for the AI tools.
 - Optional: **MCEconomy** 3.0.0 or newer, for buying pass levels.

@@ -15,7 +15,7 @@ The owner wants servers that share a database to share settings, an AI that chan
 
 ## Decision
 
-- `settings.yml` in the jar holds the defaults and explanations. `PluginSettings.load` of MCLibs fills `getConfig()` before anything reads it.
+- `DefaultSettings` in `bukkit` holds the defaults and explanations, as YAML text that MCLibs 0.15.0 takes. No jar has a `settings.yml`. `PluginSettings.load` of MCLibs fills `getConfig()` before anything reads it.
 - A shared database of MCLibs is the default database of this plugin too, when the plugin has a database.
 - `AgentCommands.enable` adds `ask` and `chat`. The AI gets the tools this plugin registered through `AgentServices.register`, and of those the ones whose node the player has.
 - A credential is typed by a person and never reaches the AI.
@@ -23,4 +23,4 @@ The owner wants servers that share a database to share settings, an AI that chan
 ## Consequences
 
 - MCLibs 0.9.0 is needed. MCAgents and MCAgentsChat stay as optional as before.
-- A new setting needs only `settings.yml` and the code that reads it.
+- A new setting needs only `DefaultSettings` and the code that reads it.

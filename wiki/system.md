@@ -36,7 +36,7 @@ tools      MCAgents AI tools (depends on api only)
   ▲
 bukkit     the plugin on every server (lifecycle, command, listeners, GUI)
              ├── the only module that talks to MCEconomy
-             └── holds plugin.yml and settings.yml, and builds the universal jar
+             └── holds plugin.yml and DefaultSettings, and builds the universal jar
 ```
 
 Code that MCEngine family plugins share comes from the
@@ -261,7 +261,7 @@ The `bukkit` module holds everything that touches the server API:
 ## 7. The universal jar
 
 [`bukkit/src/main/resources/`](../bukkit/src/main/resources/) holds `plugin.yml` and
-`settings.yml`, and `bukkit` bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
+`DefaultSettings`, and `bukkit` bundles every module into `MCPass-{version}.jar`. The same plugin class runs on
 SpigotMC, PaperMC, and Folia; MCLibs picks the scheduler that fits the server.
 
 ---
