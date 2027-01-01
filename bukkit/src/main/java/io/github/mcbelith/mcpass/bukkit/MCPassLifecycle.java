@@ -64,7 +64,7 @@ final class MCPassLifecycle {
 
     /** Starts the plugin. */
     void start() {
-        PluginSettings.load(plugin);
+        PluginSettings.load(plugin, DefaultSettings.YAML);
 
         PlatformScheduler scheduler = PlatformSchedulers.create(plugin);
         try {
