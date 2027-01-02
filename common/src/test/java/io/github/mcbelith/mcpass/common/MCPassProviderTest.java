@@ -3,7 +3,7 @@ package io.github.mcbelith.mcpass.common;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
 import io.github.mcbelith.mcpass.common.level.PassEconomy;
-import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcbelith.mcpass.common.reward.RewardHands;
 import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +44,9 @@ class MCPassProviderTest {
     void setUp() {
         db = new SQLiteDB(tempDir.resolve("provider.db").toString());
         db.initializeSchema().join();
-        provider = new MCPassProvider(db, new PassLevelService(db, mock(PassEconomy.class), PluginLog.to(entry -> { })));
+        db.rewards().initializeRewards().join();
+        provider = new PassServices(db, db.rewards(), mock(PassEconomy.class), mock(RewardHands.class),
+            PluginLog.to(entry -> { }), "free").provider();
         owner = Account.player(UUID.randomUUID());
     }
 
@@ -56,7 +58,7 @@ class MCPassProviderTest {
     @Test
     @DisplayName("The provider refuses a missing collaborator")
     void needsCollaborators() {
-        assertThrows(NullPointerException.class, () -> new MCPassProvider(db, null));
+        assertThrows(NullPointerException.class, () -> new MCPassProvider(db, null, null, null, null, null));
     }
 
     @Test

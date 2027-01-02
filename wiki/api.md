@@ -210,3 +210,11 @@ description of each function.
 | `savePassItems(String, int, String)` | `CompletableFuture<Void>` |
 | `getPassItems(String, int)` | `CompletableFuture<Optional<String>>` |
 | `getPassItemPageCount(String)` | `CompletableFuture<Integer>` |
+| `getRewards(Account, String)` | `CompletableFuture<PassRewards>` |
+| `unlockReward(Account, String, RewardSlot)` | `CompletableFuture<RewardResult>` |
+| `countTask(Account, TaskType, String, long)` | `void` |
+| `getPassSeason(String)` | `CompletableFuture<PassSeason>` |
+| `savePassSeason(String, PassSeason)` | `CompletableFuture<Void>` |
+| `getRewardCosts(String)` | `CompletableFuture<Map<RewardSlot, String>>` |
+| `saveRewardCost(String, Collection<RewardSlot>, String)` | `CompletableFuture<Void>` |
+| `deletePass(String)` | `CompletableFuture<Void>` |

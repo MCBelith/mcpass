@@ -228,6 +228,19 @@ MySQL, double quotes on SQLite and PostgreSQL).
 
 ---
 
+### Rewards
+
+| Table | Key | Holds |
+|---|---|---|
+| `mcpass_seasons` | the pass | Start, end and default cost |
+| `mcpass_costs` | the pass, page and place | The cost of one reward, only when it has its own |
+| `mcpass_rewards` | the account, pass, page and place | A reward the account unlocked, when, and whether it was handed out |
+| `mcpass_progress` | the account, pass and task | How often the account did it |
+
+Times are milliseconds since 1970. See [Pass rewards](rewards.md).
+
+---
+
 ## 6. Bukkit platform layer
 
 The `bukkit` module holds everything that touches the server API:

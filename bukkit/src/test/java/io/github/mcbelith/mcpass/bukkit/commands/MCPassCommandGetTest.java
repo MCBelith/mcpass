@@ -54,7 +54,7 @@ class MCPassCommandGetTest {
         when(player.hasPermission("mcpass.get")).thenReturn(true);
         owns(true);
         heads = mockStatic(PassHeadItem.class);
-        command = new MCPassCommand(plugin, scheduler, passes, mock(Replies.class), null, null, null);
+        command = new MCPassCommand(plugin, scheduler, passes, mock(Replies.class), null, null, null, null);
     }
 
     @AfterEach

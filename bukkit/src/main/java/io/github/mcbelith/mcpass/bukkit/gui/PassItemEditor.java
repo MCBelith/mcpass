@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
+import io.github.mcbelith.mcpass.api.model.RewardSlot;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
@@ -22,7 +23,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The menu an operator lays out the items of a pass in.
  *
- * <p>The content rows can be edited freely; Save in the control bar stores them
+ * <p>The slots 10 to 16 and 18 to 44 can be edited freely; Save in the control bar stores them
  * as one page, each item in its slot, and opens the page again so that the menu
  * shows what was stored. Only the open page is loaded, and
  * {@link PassPageMemory} keeps it for a while after the last operator left.</p>
@@ -91,12 +92,12 @@ public final class PassItemEditor {
     }
 
     /**
-     * Reports whether a slot is in the control bar.
+     * Reports whether a slot of the menu holds no reward: the control bar, 0 to 9 and 17.
      * @param slot The raw slot.
-     * @return True for a slot of the control bar.
+     * @return True for a slot an operator cannot change.
      */
     public boolean isControlSlot(int slot) {
-        return slot >= MenuLayout.CONTENT_SLOTS && slot < MenuLayout.SIZE;
+        return slot >= 0 && slot < MenuLayout.SIZE && !RewardSlot.isNumber(slot);
     }
 
     /**
@@ -163,7 +164,7 @@ public final class PassItemEditor {
             .createInventory("§8Pass " + GuiItems.title(passId) + " Editor - Page " + page);
         MenuLayout.fill(inventory, 0, MenuLayout.SIZE);
         for (int slot = 0; slot < Math.min(items.length, MenuLayout.CONTENT_SLOTS); slot++) {
-            if (items[slot] != null) {
+            if (items[slot] != null && RewardSlot.isNumber(slot)) {
                 inventory.setItem(slot, items[slot]);
             }
         }
@@ -195,7 +196,7 @@ public final class PassItemEditor {
         ItemStack filler = GuiItems.filler();
         ItemStack[] items = Arrays.copyOf(holder.getInventory().getContents(), MenuLayout.CONTENT_SLOTS);
         for (int slot = 0; slot < items.length; slot++) {
-            if (items[slot] != null && filler.isSimilar(items[slot])) {
+            if (items[slot] != null && (!RewardSlot.isNumber(slot) || filler.isSimilar(items[slot]))) {
                 items[slot] = null;
             }
         }

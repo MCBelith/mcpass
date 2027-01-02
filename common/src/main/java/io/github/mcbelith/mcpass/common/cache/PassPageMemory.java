@@ -158,6 +158,26 @@ public final class PassPageMemory {
     }
 
     /**
+     * Changes a page in memory, when it is there, because it was stored without its editor.
+     * @param passId The pass id.
+     * @param page The one-based page.
+     * @param contents The stored page.
+     */
+    public synchronized void refresh(String passId, int page, String contents) {
+        if (entries.containsKey(key(passId, page))) {
+            put(passId, page, contents);
+        }
+    }
+
+    /**
+     * Drops every page of a deleted pass.
+     * @param passId The pass id.
+     */
+    public synchronized void forget(String passId) {
+        entries.keySet().removeIf(key -> key.substring(0, key.lastIndexOf('#')).equals(passId));
+    }
+
+    /**
      * Drops every unviewed page whose countdown has elapsed. Meant to be run
      * periodically by a background ticker.
      * @param nowMillis The current time in epoch millis.

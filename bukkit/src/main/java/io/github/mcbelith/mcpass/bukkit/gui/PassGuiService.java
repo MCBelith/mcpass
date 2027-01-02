@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.gui;
 
 import io.github.mcbelith.mcpass.api.model.MCPass;
+import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcengine.mclibs.api.account.Account;
@@ -13,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The read-only menus of a player's own passes: the available ones, with the
@@ -27,6 +29,7 @@ public final class PassGuiService {
     private final MCPassProvider passes;
     private final PassHeadResolver heads;
     private final Replies replies;
+    private final RewardMenu rewards;
     private final int successPoints;
 
     /**
@@ -35,14 +38,16 @@ public final class PassGuiService {
      * @param passes The MCPass API.
      * @param heads Builds the pass heads.
      * @param replies Sends answers from any thread.
+     * @param rewards The menu a clicked pass opens.
      * @param successPoints The points an ended pass needs to count as succeeded.
      */
     public PassGuiService(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads,
-                          Replies replies, int successPoints) {
+                          Replies replies, RewardMenu rewards, int successPoints) {
         this.scheduler = scheduler;
         this.passes = passes;
         this.heads = heads;
         this.replies = replies;
+        this.rewards = rewards;
         this.successPoints = Math.max(1, successPoints);
     }
 
@@ -80,7 +85,18 @@ public final class PassGuiService {
             openPage(player, holder.type, holder.account, holder.passes, holder.activePass, page));
         if (holder.type == PassGuiType.AVAILABLE && slot == UNAVAILABLE_SLOT) {
             openUnavailable(player, holder.account);
+        } else if (player.hasPermission(PassPermissions.REWARDS)) {
+            clicked(holder, slot).ifPresent(pass -> rewards.open(player, pass.getMcpassId(), 1));
         }
+    }
+
+    private static Optional<MCPass> clicked(PassGuiHolder holder, int slot) {
+        if (slot == MenuLayout.CENTER_SLOT) {
+            return Optional.ofNullable(holder.activePass);
+        }
+        int index = holder.page * MenuLayout.CONTENT_SLOTS + slot;
+        return slot >= 0 && slot < MenuLayout.CONTENT_SLOTS && index < holder.passes.size()
+            ? Optional.of(holder.passes.get(index)) : Optional.empty();
     }
 
     private void openUnavailable(Player player, Account account) {
@@ -120,7 +136,7 @@ public final class PassGuiService {
         List<String> lore = type == PassGuiType.AVAILABLE
             ? List.of("§7Status: §eInactive",
                 "§7Points: §f" + pass.getPoints(),
-                "§8Activate with its pass head")
+                "§8Click to see its rewards")
             : List.of("§7Final status: " + (pass.getPoints() >= successPoints ? "§aSucceeded" : "§cExpired"),
                 "§7Points: §f" + pass.getPoints() + " §8/ " + successPoints,
                 "§7Ended: §f" + pass.getTimeEnd());
@@ -136,7 +152,8 @@ public final class PassGuiService {
             "§7Status: §aActive",
             "§7Points: §f" + active.getPoints(),
             "§7Progress: §f" + percent + "%",
-            "§7Time left: §f" + remaining(active.getTimeEnd())));
+            "§7Time left: §f" + remaining(active.getTimeEnd()),
+            "§8Click to see its rewards"));
     }
 
     private static String remaining(Instant end) {
@@ -144,12 +161,6 @@ public final class PassGuiService {
             return "No expiry";
         }
         Duration left = Duration.between(Instant.now(), end);
-        if (!left.isPositive()) {
-            return "Ended";
-        }
-        long days = left.toDays();
-        int hours = left.toHoursPart();
-        return (days > 0 ? days + "d " : "") + (days > 0 || hours > 0 ? hours + "h " : "")
-            + left.toMinutesPart() + "m";
+        return left.isPositive() ? GuiItems.length(left) : "Ended";
     }
 }

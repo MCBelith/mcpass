@@ -10,7 +10,7 @@ commands:
     usage: /mcpass help
     aliases: [pass]
     # Any one of them is enough. The server hides the command from a player who has none.
-    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.all;mcpass.grant;mcpass.points;mcpass.rename;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat;mcpass.log
+    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.rewards;mcpass.info;mcpass.level;mcpass.unlock;mcpass.all;mcpass.grant;mcpass.points;mcpass.rename;mcpass.editor;mcpass.create;mcpass.capture;mcpass.cost;mcpass.season;mcpass.delete;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat;mcpass.log
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
@@ -25,6 +25,8 @@ permissions:
       mcpass.tool.mcpass_list_passes: true
       mcpass.tool.mcpass_get_my_passes: true
       mcpass.tool.mcpass_get_my_active_pass: true
+      mcpass.tool.mcpass_read_pass: true
+      mcpass.tool.mcpass_unlock_reward: true
       mcpass.tool.mcpass_unlock_level: true
       mcpass.tool.mcpass_activate_pass: true
   mcpass.tool.mcpass_list_passes:
@@ -48,9 +50,24 @@ permissions:
   mcpass.tool.mcpass_create_pass:
     description: Let the AI create a pass.
     default: op
-  mcpass.tool.mcpass_rename_pass:
-    description: Let the AI rename a pass.
+  mcpass.tool.mcpass_read_pass:
+    description: Let the AI read a pass with its rewards, costs, start and end.
+    default: true
+  mcpass.tool.mcpass_edit_pass:
+    description: Let the AI change the name, head, start, end and cost of a pass.
     default: op
+  mcpass.tool.mcpass_add_rewards:
+    description: Let the AI copy the items of your inventory to a pass.
+    default: op
+  mcpass.tool.mcpass_edit_reward:
+    description: Let the AI change the item and cost of a reward.
+    default: op
+  mcpass.tool.mcpass_delete_pass:
+    description: Let the AI delete a pass for everybody.
+    default: op
+  mcpass.tool.mcpass_unlock_reward:
+    description: Let the AI unlock a reward of your active pass.
+    default: true
   mcpass.tool.mcpass_unlock_level:
     description: Let the AI buy the next level of your active pass.
     default: true
@@ -87,6 +104,24 @@ permissions:
   mcpass.unlock:
     description: Buy the next level of your active pass with /mcpass unlock
     default: true
+  mcpass.rewards:
+    description: See the rewards of a pass and unlock them with /mcpass rewards
+    default: true
+  mcpass.info:
+    description: Read what a pass holds, costs and when it runs with /mcpass info
+    default: true
+  mcpass.capture:
+    description: Copy your inventory to a pass with /mcpass capture
+    default: op
+  mcpass.cost:
+    description: Set what rewards cost with /mcpass cost
+    default: op
+  mcpass.season:
+    description: Set when a pass starts and ends with /mcpass season
+    default: op
+  mcpass.delete:
+    description: Delete a pass for everybody with /mcpass delete
+    default: op
   mcpass.admin:
     description: Allows administrative pass commands (mcpass give, mcpass texture, mcpass currency)
     default: op

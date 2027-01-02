@@ -1,6 +1,9 @@
 package io.github.mcbelith.mcpass.common;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
+import io.github.mcbelith.mcpass.api.model.PassSeason;
+import io.github.mcbelith.mcpass.api.model.RewardSlot;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.api.log.LogEntry;
 import io.github.mcengine.mclibs.common.log.PluginLog;
@@ -10,6 +13,7 @@ import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -22,7 +26,7 @@ class PassLogEntriesTest {
     private static final Account OWNER = Account.player(PLAYER);
 
     private final List<String> written = new ArrayList<>();
-    private final IMCPassDB storage = PluginLog.to(this::write).observe(IMCPassDB.class, fake(), PassLogEntries::describe);
+    private final IMCPassDB storage = PluginLog.to(this::write).observe(IMCPassDB.class, fake(IMCPassDB.class), PassLogEntries::describe);
     private Object answer;
 
     @Test
@@ -59,11 +63,47 @@ class PassLogEntriesTest {
             "pass_type.renamed {pass=gold, name=Gold VIP, result=done}"), String.join("\n", written));
     }
 
+    @Test
+    void rewardsAreWritten() {
+        PassRewardStore rewards = PluginLog.to(this::write).observe(PassRewardStore.class, fake(PassRewardStore.class),
+            PassLogEntries::describe);
+        RewardSlot slot = new RewardSlot(1, 44);
+        rewards.saveSeason("gold", new PassSeason(Instant.EPOCH, null, "points:5"));
+        rewards.saveCost("gold", slot, "item:dirt:2");
+        rewards.saveCost("gold", slot, null);
+        answer = true;
+        rewards.claimReward(OWNER, "gold", slot);
+        rewards.takePoints(OWNER, "gold", 5);
+        rewards.collectReward(OWNER, "gold", slot, true);
+        rewards.collectReward(OWNER, "gold", slot, false);
+        answer = false;
+        rewards.claimReward(OWNER, "gold", slot);
+        rewards.takePoints(OWNER, "gold", 5);
+        answer = null;
+        rewards.releaseReward(OWNER, "gold", slot);
+        rewards.deletePass("gold");
+        rewards.addProgress(OWNER, "gold", Map.of("kill:cow", 1L));
+        rewards.getRewards(OWNER, "gold");
+
+        assertEquals(String.join("\n",
+            "pass_type.season_changed {pass=gold, starts=1970-01-01T00:00:00Z, cost=points:5, result=done}",
+            "pass_type.reward_cost_changed {pass=gold, page=1, number=44, cost=item:dirt:2, result=done}",
+            "pass_type.reward_cost_changed {pass=gold, page=1, number=44, result=done}",
+            "pass.reward_unlocked player {pass=gold, page=1, number=44, result=done}",
+            "pass.points_spent player {pass=gold, points=-5, result=done}",
+            "pass.reward_collected player {pass=gold, page=1, number=44, result=done}",
+            "pass.reward_kept_for_later player {pass=gold, page=1, number=44, result=done}",
+            "pass.reward_unlocked player {pass=gold, page=1, number=44, result=refused}",
+            "pass.points_spent player {pass=gold, points=-5, result=refused}",
+            "pass.reward_locked player {pass=gold, page=1, number=44, result=done}",
+            "pass_type.deleted {pass=gold, result=done}"), String.join("\n", written));
+    }
+
     /** A storage that answers every call with {@link #answer}. */
-    private IMCPassDB fake() {
-        return (IMCPassDB) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{IMCPassDB.class},
+    private <T> T fake(Class<T> type) {
+        return type.cast(Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{type},
             (proxy, method, arguments) -> method.getReturnType() == CompletableFuture.class
-                ? CompletableFuture.completedFuture(answer) : answer);
+                ? CompletableFuture.completedFuture(answer) : answer));
     }
 
     private void write(LogEntry entry) {

@@ -27,7 +27,7 @@ the qualities it must uphold (non functional requirements). See
 | **MCAgents** | Optional (soft dependency), 9.0.0 or newer. With it, AI agents can read a player's own passes. See [AI tools](ai-tools.md). |
 | **MCEconomy** | Optional (soft dependency), 3.0.0 or newer. With [MCEconomy](https://github.com/MCClauneck/mceconomy) installed, passes can sell levels for a currency of their own; without it, levels cannot be bought. See [Pass levels](levels.md). |
 | **MCMultiverse and MCRealm** | Optional (soft dependencies). When installed, MCPass loads after them and finds the shared `accounts` table they created; without them, MCPass creates the table itself. MCPass calls no API of either. |
-| **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCEngine central server** (`MCEngine/server-axum` 1.0.0 or newer) are required only when configured as the backend. |
+| **Database** | None by default — **SQLite** is a zero configuration local file. **MySQL**/MariaDB, **PostgreSQL**, **MongoDB**, or a reachable **MCEngine central server** (`MCEngine/server-axum` 1.17.0 or newer) are required only when configured as the backend. |
 | **Drivers** | The SQLite and MySQL JDBC drivers ship with the server platforms; the PostgreSQL driver and MongoDB client come with MCLibs, so no backend needs manual downloads. |
 
 This repository is a plugin extension for those servers — it is not a standalone

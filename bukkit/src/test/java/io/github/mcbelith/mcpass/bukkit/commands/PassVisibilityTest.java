@@ -22,7 +22,7 @@ class PassVisibilityTest {
 
     private final Player player = mock(Player.class);
     private final MCPassCommand command =
-        new MCPassCommand(null, null, mock(MCPassProvider.class), null, null, null, null);
+        new MCPassCommand(null, null, mock(MCPassProvider.class), null, null, null, null, null);
 
     @Test
     void helpNamesOnlyWhatThePlayerMayUse() {
@@ -39,7 +39,8 @@ class PassVisibilityTest {
     @Test
     void aSubcommandWithoutItsNodeIsRefused() {
         for (String subcommand : List.of("gui", "menu", "get", "list", "active", "level", "unlock", "create",
-                "editor", "give", "texture", "currency", "all", "grant", "points", "rename")) {
+                "editor", "give", "texture", "currency", "all", "grant", "points", "rename", "rewards", "info",
+                "capture", "cost", "season", "delete")) {
             assertTrue(answerTo(subcommand).endsWith("You do not have permission to use that."), subcommand);
         }
     }
@@ -49,7 +50,17 @@ class PassVisibilityTest {
         when(player.hasPermission(PassPermissions.LEVEL)).thenReturn(true);
 
         assertEquals(List.of("help", "level"),
-            new MCPassTabCompleter(() -> true).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
+            new MCPassTabCompleter(() -> true, List::of).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
+    }
+
+    @Test
+    void theArgumentsOfASubcommandNeedItsNode() {
+        MCPassTabCompleter tab = new MCPassTabCompleter(() -> true, () -> List.of("gold", "silver"));
+        assertEquals(List.of(), tab.onTabComplete(player, mock(Command.class), "mcpass", new String[]{"delete", ""}));
+        when(player.hasPermission(PassPermissions.DELETE)).thenReturn(true);
+        assertEquals(List.of("gold"), tab.onTabComplete(player, mock(Command.class), "mcpass", new String[]{"delete", "G"}));
+        assertEquals(List.of("confirm"),
+            tab.onTabComplete(player, mock(Command.class), "mcpass", new String[]{"delete", "gold", ""}));
     }
 
     @Test
@@ -58,7 +69,7 @@ class PassVisibilityTest {
 
         assertFalse(answerTo("help").contains("unlock"));
         assertEquals(List.of("help"),
-            new MCPassTabCompleter(() -> false).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
+            new MCPassTabCompleter(() -> false, List::of).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
     }
 
     private String answerTo(String... args) {

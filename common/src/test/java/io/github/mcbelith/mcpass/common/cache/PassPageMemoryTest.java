@@ -91,4 +91,18 @@ class PassPageMemoryTest {
         assertEquals(0, memory.size());
         assertNull(memory.get("vip", 2));
     }
+
+    @Test
+    void aPageStoredElsewhereReplacesOnlyAKeptOne() {
+        PassPageMemory pages = new PassPageMemory(1_000);
+        pages.refresh("gold", 1, "new");
+        assertNull(pages.get("gold", 1));
+        pages.put("gold", 1, "old");
+        pages.put("golden", 1, "other");
+        pages.refresh("gold", 1, "new");
+        assertEquals("new", pages.get("gold", 1));
+        pages.forget("gold");
+        assertNull(pages.get("gold", 1));
+        assertEquals("other", pages.get("golden", 1));
+    }
 }

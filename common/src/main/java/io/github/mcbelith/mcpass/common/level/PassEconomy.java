@@ -35,4 +35,16 @@ public interface PassEconomy {
      */
     CompletableFuture<Void> withdraw(Account account, String currency, long amount,
                                      String referenceType, String referenceId);
+
+    /**
+     * Gives a payment back to an account's wallet.
+     * @param account The account that paid.
+     * @param currency The currency system code.
+     * @param amount The amount, at least 1.
+     * @param referenceType The reference type of the payment.
+     * @param referenceId The reference id of the payment.
+     * @return A future that completes when given back.
+     */
+    CompletableFuture<Void> deposit(Account account, String currency, long amount,
+                                    String referenceType, String referenceId);
 }

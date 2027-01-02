@@ -53,6 +53,24 @@ public final class PassPermissions {
      */
     public static final String VERSION = "mcpass.version";
 
+    /** Opening the rewards of a pass, and unlocking them for the own active pass. */
+    public static final String REWARDS = "mcpass.rewards";
+
+    /** Reading what a pass holds, costs and when it runs. */
+    public static final String INFO = "mcpass.info";
+
+    /** Copying the items of the own inventory to a pass. */
+    public static final String CAPTURE = "mcpass.capture";
+
+    /** Setting what rewards cost. */
+    public static final String COST = "mcpass.cost";
+
+    /** Setting when a pass starts and ends. */
+    public static final String SEASON = "mcpass.season";
+
+    /** Deleting a pass for everybody. */
+    public static final String DELETE = "mcpass.delete";
+
     private PassPermissions() {
     }
 }

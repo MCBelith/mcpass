@@ -104,8 +104,7 @@ public final class PassAdminCommands {
     }
 
     private void answer(CommandSender sender, CompletableFuture<String> answer) {
-        replies.reportFailure(sender, "§cThat did not work. Please try again.", answer.thenAccept(text ->
-            replies.send(sender, (text.startsWith("Error: ") ? "§c" + text.substring(7) : "§a" + text))));
+        replies.answer(sender, answer);
     }
 
     void give(CommandSender sender, String[] args) {

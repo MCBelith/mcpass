@@ -6,22 +6,32 @@ import io.github.mcbelith.mcpass.bukkit.commands.PassAdminCommands;
 import io.github.mcbelith.mcpass.bukkit.commands.PassLevelCommands;
 import io.github.mcbelith.mcpass.bukkit.commands.PassOrders;
 import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
+import io.github.mcbelith.mcpass.bukkit.commands.PassRewardCommands;
 import io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge;
 import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
 import io.github.mcbelith.mcpass.bukkit.gui.PassGuiService;
 import io.github.mcbelith.mcpass.bukkit.gui.PassHeadResolver;
 import io.github.mcbelith.mcpass.bukkit.gui.PassItemEditor;
 import io.github.mcbelith.mcpass.bukkit.gui.PassSelectionMenu;
+import io.github.mcbelith.mcpass.bukkit.gui.RewardMenu;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassGuiListener;
 import io.github.mcbelith.mcpass.bukkit.listeners.MCPassListener;
 import io.github.mcbelith.mcpass.bukkit.listeners.PassEditorListener;
+import io.github.mcbelith.mcpass.bukkit.reward.PassRewardOrders;
+import io.github.mcbelith.mcpass.bukkit.reward.PassTaskListener;
+import io.github.mcbelith.mcpass.bukkit.reward.PlayerRewardHands;
+import io.github.mcbelith.mcpass.bukkit.reward.RewardItems;
+import io.github.mcbelith.mcpass.bukkit.reward.TaskClock;
 import io.github.mcbelith.mcpass.bukkit.storage.StorageBootstrap;
 import io.github.mcbelith.mcpass.bukkit.tabcompleter.MCPassTabCompleter;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.PassServices;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
-import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcbelith.mcpass.common.reward.RewardCost;
+import io.github.mcbelith.mcpass.tools.PassRewardTools;
 import io.github.mcbelith.mcpass.tools.PassTools;
+import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.api.agent.AgentTool;
 import io.github.mcengine.mclibs.bukkit.agent.AgentCommands;
 import io.github.mcengine.mclibs.bukkit.agent.AgentServices;
@@ -37,6 +47,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The MCPass plugin on SpigotMC, PaperMC and Folia.
@@ -46,6 +57,7 @@ import java.util.List;
  */
 final class MCPassLifecycle {
 
+    private static final String DEFAULT_COST = "points:1000";
     private static final int DEFAULT_MEMORY_COUNTDOWN_MINUTES = 5;
 
     private final JavaPlugin plugin;
@@ -55,8 +67,11 @@ final class MCPassLifecycle {
     /** Null until the plugin started. */
     private StorageBootstrap storage;
     private PlatformTask pageSweep;
-    private PassLevelService levels;
+    private PassServices services;
+    private TaskClock clock;
+    private volatile RewardItems items;
     private PassOrders orders;
+    private PassRewardOrders rewardOrders;
 
     /**
      * @param plugin The plugin this starts and stops.
@@ -77,12 +92,24 @@ final class MCPassLifecycle {
             plugin.getServer().getPluginManager().disablePlugin(plugin);
             return;
         }
-        levels = new PassLevelService(storage.database(), new MCEconomyBridge(plugin), PluginLogs.of(plugin));
-        MCPassProvider passes = new MCPassProvider(storage.database(), levels);
+        int memoryMinutes = plugin.getConfig().getInt("GUI.in_memory_count_down", DEFAULT_MEMORY_COUNTDOWN_MINUTES);
+        PassPageMemory pages = new PassPageMemory(Math.max(0, memoryMinutes) * 60_000L);
+        pageSweep = scheduler.runAsyncTimer(() -> pages.evictExpired(System.currentTimeMillis()),
+            PAGE_SWEEP_PERIOD_MILLIS, PAGE_SWEEP_PERIOD_MILLIS);
+        // The items are read through the API, which exists only after the hands that give them out.
+        PlayerRewardHands hands = new PlayerRewardHands(plugin.getServer(), scheduler, (pass, page) -> items.read(pass, page));
+        services = new PassServices(storage.database(), storage.rewards(), new MCEconomyBridge(plugin), hands,
+            PluginLogs.of(plugin), defaultCost());
+        MCPassProvider passes = services.provider();
+        items = new RewardItems(passes, pages);
         PassHeadResolver heads = new PassHeadResolver();
-        storage.start(() -> heads.reload(passes));
+        // Players are online already when the plugin starts late, or when the storage needed another try.
+        storage.start(() -> heads.reload(passes).thenCompose(read -> CompletableFuture.allOf(
+            plugin.getServer().getOnlinePlayers().stream().map(player ->
+                services.tracker().track(Account.player(player.getUniqueId()))).toArray(CompletableFuture[]::new))));
 
-        enableFeatures(scheduler, passes, heads);
+        enableFeatures(scheduler, passes, heads, pages);
+        clock = new TaskClock(plugin.getServer(), scheduler, passes, services.tracker(), plugin.getLogger());
         registerAgentTools(passes);
         plugin.getServer().getServicesManager().register(MCPassProvider.class, passes, plugin, ServicePriority.Normal);
         plugin.getLogger().info("MCPassPlugin has been enabled!");
@@ -94,8 +121,11 @@ final class MCPassLifecycle {
         if (pageSweep != null) {
             pageSweep.cancel();
         }
-        if (levels != null) {
-            levels.close();
+        if (clock != null) {
+            clock.stop();
+        }
+        if (services != null) {
+            services.close();
         }
         if (storage != null) {
             storage.close();
@@ -103,28 +133,38 @@ final class MCPassLifecycle {
         plugin.getLogger().info("MCPassPlugin has been disabled!");
     }
 
-    private void enableFeatures(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads) {
-        int memoryMinutes = plugin.getConfig().getInt("GUI.in_memory_count_down", DEFAULT_MEMORY_COUNTDOWN_MINUTES);
-        PassPageMemory pages = new PassPageMemory(Math.max(0, memoryMinutes) * 60_000L);
-        pageSweep = scheduler.runAsyncTimer(() -> pages.evictExpired(System.currentTimeMillis()),
-            PAGE_SWEEP_PERIOD_MILLIS, PAGE_SWEEP_PERIOD_MILLIS);
+    /** A mistake in the setting must not make every reward free, so the default counts then. */
+    private String defaultCost() {
+        String cost = plugin.getConfig().getString("rewards.default_cost", DEFAULT_COST);
+        try {
+            return RewardCost.parse(cost).toString();
+        } catch (IllegalArgumentException e) {
+            plugin.getLogger().warning("rewards.default_cost is not used, " + DEFAULT_COST + " is: " + e.getMessage());
+            return DEFAULT_COST;
+        }
+    }
 
+    private void enableFeatures(PlatformScheduler scheduler, MCPassProvider passes, PassHeadResolver heads,
+                                PassPageMemory pages) {
         Replies replies = new Replies(plugin.getLogger(), scheduler);
-        PassGuiService menu = new PassGuiService(scheduler, passes, heads, replies,
+        RewardMenu rewardMenu = new RewardMenu(scheduler, passes, items, heads, replies);
+        PassGuiService menu = new PassGuiService(scheduler, passes, heads, replies, rewardMenu,
             plugin.getConfig().getInt("pass.success_points", 100));
         PassDefinitionActions definitions = new PassDefinitionActions(passes, heads, replies);
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
 
         orders = new PassOrders(plugin, passes, heads, scheduler, PluginLogs.of(plugin));
+        rewardOrders = new PassRewardOrders(plugin.getServer(), scheduler, passes, orders, items, heads, pages);
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection, orders, replies),
-            new PassLevelCommands(passes, replies)));
-        plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter(passes::isEconomyAvailable));
+            new PassLevelCommands(passes, replies), new PassRewardCommands(rewardOrders, rewardMenu, replies)));
+        plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter(passes::isEconomyAvailable, heads::ids));
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
         AgentCommands.enable(plugin, "mcpass", "mcpass");
         PluginLogs.enable(plugin, "mcpass", "mcpass");
-        for (Listener listener : List.of(new MCPassListener(plugin, passes, replies, scheduler, PluginLogs.of(plugin)), new MCPassGuiListener(menu),
+        for (Listener listener : List.of(new MCPassListener(plugin, passes, replies, scheduler, PluginLogs.of(plugin)), new MCPassGuiListener(menu, rewardMenu),
+                new PassTaskListener(passes, services.tracker(), scheduler, plugin.getLogger()),
                 new PassEditorListener(selection, editor))) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         }
@@ -136,6 +176,7 @@ final class MCPassLifecycle {
             service.registerCategory(PassTools.CATEGORY_ID, PassTools.CATEGORY_DESCRIPTION));
         List<AgentTool> tools = new ArrayList<>(PassTools.all(new BukkitPassToolPort(plugin, passes)));
         tools.addAll(PassTools.orders(orders));
+        tools.addAll(PassRewardTools.all(rewardOrders));
         AgentServices.register(plugin, tools);
     }
 }

@@ -19,3 +19,4 @@ updated: 2026-12-26
 - 0009: [[0009-central-routes-under-api-mcpass|Central routes under /api/mcpass]] (accepted)
 - 0010: [[0010-server-jar-in-bukkit|Server Jar in bukkit]] (accepted)
 - 0011: [[0011-settings-from-mclibs|Settings From MCLibs]] (accepted)
+- 0012: [[0012-rewards-with-costs|Rewards With Costs]] (accepted)

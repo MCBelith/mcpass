@@ -14,7 +14,7 @@ source-paths:
   - common/
   - tools/
   - bukkit/
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 # Module Layout
@@ -27,10 +27,10 @@ MCPass is a pass plugin for SpigotMC, PaperMC and Folia, shipped as one universa
 
 | Module | What it holds | Published |
 |---|---|---|
-| `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`), `api/db/IMCPassDB`. | Yes, `mcpass-api` |
-| `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `level/`, `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
-| `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
-| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `util/`. Holds `plugin.yml`, and builds the server jar. | Yes, `mcpass-bukkit` |
+| `api` | Contracts and models: `api/model` (`MCPass`, `MCPassDefinition`, `PassCurrencies`, `PassSeason`, `RewardSlot`), `api/db/IMCPassDB` and `PassRewardStore`. | Yes, `mcpass-api` |
+| `common` | `MCPassProvider` (the whole API, see [[0008-one-api-file]]), `PassCodes`, `PassActivation`, `PassCurrencySaver`, `MCPassManager` (backend factory), `PassServices` (builds what the provider calls), `level/`, `reward/` (costs, tasks, unlocking, see [[0012-rewards-with-costs]]), `cache/PassPageMemory`, `db/` (`SqlRunner` runs JDBC work, `SqlDialect` holds each server's statements, `AbstractSqlDB`, `MongoDB`), `central/MCPassCentralServer`. | Yes, `mcpass-common` |
+| `tools` | MCAgents AI tools: `PassTools`, the base class `PassTool`, `PassToolPort`, `PassRewardTools`, `PassRewardPort`. `compileOnly` on `api`. | Yes, `mcpass-tools` |
+| `bukkit` | `MCPassLifecycle`, which the plugin class starts on every server; `storage/StorageBootstrap`, `commands/`, `tabcompleter/`, `gui/`, `listeners/`, `agents/`, `economy/`, `reward/` (items, events and what commands and tools do with rewards), `util/`. Holds `plugin.yml`, and builds the server jar. | Yes, `mcpass-bukkit` |
 
 In `gui/`, `PassGuiService` is the player's menu, `PassSelectionMenu` and `PassItemEditor` are the editor, `PassDefinitionActions` creates passes and sets heads, and `MenuLayout` is the layout all of them share. In `commands/`, `MCPassCommand` routes, `PassAdminCommands` and `PassLevelCommands` hold the larger subcommands, and `PassPermissions` the nodes.
 

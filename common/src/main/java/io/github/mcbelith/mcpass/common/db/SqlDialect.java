@@ -90,6 +90,40 @@ enum SqlDialect {
                 + "FOREIGN KEY (pass_id) REFERENCES mcpass_id(id))");
     }
 
+    /** {@return the statements that create the tables of {@link SqlPassRewards}, in order} */
+    List<String> createRewardTables() {
+        String owner = "account_type " + accounts.typeColumn() + " NOT NULL, "
+            + "account_uuid " + accounts.uuidColumn() + " NOT NULL, ";
+        String pass = "pass_id VARCHAR(255) NOT NULL, ";
+        String place = "page INT NOT NULL, slot INT NOT NULL, ";
+        String ownerKey = SharedAccounts.FOREIGN_KEY + " ON DELETE CASCADE, PRIMARY KEY (account_type, account_uuid, pass_id, ";
+        return List.of(
+            "CREATE TABLE IF NOT EXISTS mcpass_seasons (pass_id VARCHAR(255) PRIMARY KEY, "
+                + "starts_at BIGINT NULL, ends_at BIGINT NULL, cost TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS mcpass_costs (" + pass + place + "cost TEXT NOT NULL, "
+                + "PRIMARY KEY (pass_id, page, slot))",
+            "CREATE TABLE IF NOT EXISTS mcpass_rewards (" + owner + pass + place
+                + "is_collected BOOLEAN NOT NULL DEFAULT FALSE, unlocked_at BIGINT NOT NULL, " + ownerKey + "page, slot))",
+            "CREATE TABLE IF NOT EXISTS mcpass_progress (" + owner + pass
+                + "task VARCHAR(128) NOT NULL, amount BIGINT NOT NULL, " + ownerKey + "task))");
+    }
+
+    /** {@return the insert of an unlocked reward, which changes no row when it is there} */
+    String insertReward() {
+        String insert = " INTO mcpass_rewards (account_type, account_uuid, pass_id, page, slot, unlocked_at) "
+            + "VALUES (?, ?, ?, ?, ?, ?)";
+        return this == MYSQL ? "INSERT IGNORE" + insert
+            : "INSERT" + insert + " ON CONFLICT (account_type, account_uuid, pass_id, page, slot) DO NOTHING";
+    }
+
+    /** {@return the insert of progress, with the task and the amount last, that adds to what is there} */
+    String addProgress() {
+        return "INSERT INTO mcpass_progress (account_type, account_uuid, pass_id, task, amount) VALUES (?, ?, ?, ?, ?)"
+            + (this == MYSQL ? " ON DUPLICATE KEY UPDATE amount = amount + VALUES(amount)"
+                : " ON CONFLICT (account_type, account_uuid, pass_id, task) "
+                    + "DO UPDATE SET amount = mcpass_progress.amount + excluded.amount");
+    }
+
     /** {@return the insert of a pass, with its account and id, that leaves an owned pass alone} */
     String insertPass() {
         String insert = " INTO mcpass_accounts (account_type, account_uuid, mcpass_id) VALUES (?, ?, ?)";
