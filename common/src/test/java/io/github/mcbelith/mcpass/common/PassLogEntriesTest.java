@@ -41,6 +41,7 @@ class PassLogEntriesTest {
         storage.savePassDefinition("gold", "SECRET");
         storage.savePassItems("gold", 2, "SECRET");
         storage.savePassCurrency("gold", "star", 10, 5);
+        storage.renamePass("gold", "Gold VIP");
         storage.getPasses(OWNER);
 
         assertEquals(String.join("\n",
@@ -54,7 +55,8 @@ class PassLogEntriesTest {
             "pass.level_changed player {pass=gold, before=1, after=2, result=refused}",
             "pass_type.saved {pass=gold, result=done}",
             "pass_type.items_changed {pass=gold, page=2, result=done}",
-            "pass_type.price_changed {pass=gold, currency=star, level_cost=10, max_level=5, result=done}"), String.join("\n", written));
+            "pass_type.price_changed {pass=gold, currency=star, level_cost=10, max_level=5, result=done}",
+            "pass_type.renamed {pass=gold, name=Gold VIP, result=done}"), String.join("\n", written));
     }
 
     /** A storage that answers every call with {@link #answer}. */

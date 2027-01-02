@@ -28,6 +28,7 @@ public final class PassLogEntries {
             case "compareAndSetLevel" -> of("pass.level_changed", arguments).with("before", arguments[2])
                     .with("after", arguments[3]).with("result", Boolean.FALSE.equals(answer) ? "refused" : null);
             case "savePassDefinition" -> LogDraft.audit("pass_type.saved").with("pass", arguments[0]);
+            case "renamePass" -> LogDraft.audit("pass_type.renamed").with("pass", arguments[0]).with("name", arguments[1]);
             case "savePassItems" -> LogDraft.audit("pass_type.items_changed").with("pass", arguments[0]).with("page", arguments[1]);
             case "savePassCurrency" -> LogDraft.audit("pass_type.price_changed").with("pass", arguments[0])
                     .with("currency", arguments[1]).with("level_cost", arguments[2]).with("max_level", arguments[3]);

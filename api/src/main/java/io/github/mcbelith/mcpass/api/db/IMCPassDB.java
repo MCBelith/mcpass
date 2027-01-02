@@ -148,6 +148,15 @@ public interface IMCPassDB {
     CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions();
 
     /**
+     * Changes the display name of a pass definition. The id, and so every row that
+     * refers to the pass, stays as it is. An unknown id changes nothing.
+     * @param passId The pass id.
+     * @param name The new display name.
+     * @return Completes when stored.
+     */
+    CompletableFuture<Void> renamePass(String passId, String name);
+
+    /**
      * Saves one page of editor item contents for a pass, replacing any existing
      * page with the same index. Contents are the Base64 serialization of the
      * page's item layout, preserving each item's slot.

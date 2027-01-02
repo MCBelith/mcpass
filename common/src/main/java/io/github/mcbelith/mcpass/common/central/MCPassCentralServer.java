@@ -156,6 +156,11 @@ public class MCPassCentralServer implements IMCPassDB {
     }
 
     @Override
+    public CompletableFuture<Void> renamePass(String passId, String name) {
+        return write("PUT", definition(passId) + "/name", body("name", name));
+    }
+
+    @Override
     public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
         return write("PUT", definition(passId) + "/items/" + page,
             body("contents", contentsBase64 == null ? "" : contentsBase64));

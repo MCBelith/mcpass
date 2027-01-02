@@ -30,7 +30,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     private static final String SELECT_PASS =
         "SELECT id, account_type, account_uuid, mcpass_id, is_active, points, time_end, level FROM mcpass_accounts ";
     private static final String SELECT_DEFINITION =
-        "SELECT id, head_texture, currency, level_cost, max_level FROM mcpass_id ";
+        "SELECT id, head_texture, currency, level_cost, max_level, name FROM mcpass_id ";
 
     /** The filter selecting one account's rows, bound by {@link #bindOwner}. */
     private static final String OWNER = "WHERE account_type = ? AND account_uuid = ?";
@@ -171,6 +171,14 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     }
 
     @Override
+    public CompletableFuture<Void> renamePass(String passId, String name) {
+        return update("Failed to rename the pass", "UPDATE mcpass_id SET name = ?" + TOUCH + "WHERE id = ?", ps -> {
+            ps.setString(1, name);
+            ps.setString(2, passId);
+        });
+    }
+
+    @Override
     public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
         return sql.update("Failed to save the pass items", dialect.upsertItems(), ps -> {
             ps.setString(1, passId);
@@ -263,6 +271,6 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     private static MCPassDefinition toDefinition(ResultSet rows) throws SQLException {
         return new SimpleMCPassDefinition(rows.getString("id"), rows.getString("head_texture"),
-            rows.getString("currency"), rows.getLong("level_cost"), rows.getInt("max_level"));
+            rows.getString("currency"), rows.getLong("level_cost"), rows.getInt("max_level"), rows.getString("name"));
     }
 }

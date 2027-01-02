@@ -20,6 +20,14 @@ public interface MCPassDefinition {
     String getId();
 
     /**
+     * The name players see. It can be changed; other rows refer to {@link #getId()}, which never changes.
+     * @return The display name, the id when no other was given.
+     */
+    default String getName() {
+        return getId();
+    }
+
+    /**
      * Gets the head texture shown for this pass, stored as the Base64
      * profile-property value. May be blank when no texture has been set, in
      * which case a plain Player Head is shown.

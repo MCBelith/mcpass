@@ -187,6 +187,11 @@ public class MongoDB implements IMCPassDB {
     }
 
     @Override
+    public CompletableFuture<Void> renamePass(String passId, String name) {
+        return run(() -> definitions.updateOne(Filters.eq("_id", passId), touch(Updates.set("name", name))));
+    }
+
+    @Override
     public CompletableFuture<Void> savePassItems(String passId, int page, String contentsBase64) {
         return run(() -> items.updateOne(page(passId, page),
             upsert(Updates.set("contents", contentsBase64 == null ? "" : contentsBase64)), UPSERT));
@@ -272,7 +277,8 @@ public class MongoDB implements IMCPassDB {
         // A definition that never sold levels has none of the three fields.
         Long cost = document.getLong("level_cost");
         return new SimpleMCPassDefinition(document.getString("_id"), document.getString("head_texture"),
-            document.getString("currency"), cost == null ? 0L : cost, document.getInteger("max_level", 0));
+            document.getString("currency"), cost == null ? 0L : cost, document.getInteger("max_level", 0),
+            document.getString("name"));
     }
 
     private CompletableFuture<Void> run(Runnable work) {
