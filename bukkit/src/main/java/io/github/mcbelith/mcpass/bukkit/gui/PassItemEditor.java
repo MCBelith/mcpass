@@ -4,6 +4,7 @@ import io.github.mcbelith.mcpass.api.model.RewardSlot;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.cache.PassPageMemory;
+import io.github.mcengine.mclibs.bukkit.item.PluginItemLookup;
 import io.github.mcengine.mclibs.bukkit.item.SkullTextures;
 import io.github.mcengine.mclibs.bukkit.item.StoredItems;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
@@ -198,6 +199,11 @@ public final class PassItemEditor {
         for (int slot = 0; slot < items.length; slot++) {
             if (items[slot] != null && (!RewardSlot.isNumber(slot) || filler.isSimilar(items[slot]))) {
                 items[slot] = null;
+            }
+            if (items[slot] != null && PluginItemLookup.isUnique(player.getServer(), items[slot])) {
+                replies.send(player, "§cThe item at " + slot + " exists only once, so every player would get the same one, "
+                    + "such as a used backpack. Put a new one there.");
+                return;
             }
         }
         replies.reportFailure(player, "§cCould not save the pass items. Please try again.",

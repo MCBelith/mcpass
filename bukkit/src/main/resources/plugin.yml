@@ -60,7 +60,10 @@ permissions:
     description: Let the AI change the name, head, start, end and cost of a pass.
     default: op
   mcpass.tool.mcpass_add_rewards:
-    description: Let the AI copy the items of your inventory to a pass.
+    description: Let the AI add rewards to a pass, by name or from your inventory.
+    default: op
+  mcpass.tool.mcpass_list_reward_items:
+    description: Let the AI list the items of plugins and of your inventory.
     default: op
   mcpass.tool.mcpass_edit_reward:
     description: Let the AI change the item and cost of a reward.

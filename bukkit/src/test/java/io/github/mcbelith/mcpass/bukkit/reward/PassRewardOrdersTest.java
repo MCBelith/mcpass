@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.plugin.ServicesManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,12 +56,15 @@ class PassRewardOrdersTest {
         when(passes.getPassItems(any(), anyInt())).thenReturn(CompletableFuture.completedFuture(Optional.empty()));
         when(orders.create(any(), any())).thenReturn(CompletableFuture.completedFuture("Created the pass gold."));
         PassPageMemory pages = new PassPageMemory(0);
-        rewards = new PassRewardOrders(mock(Server.class), null, passes, orders, new RewardItems(passes, pages), heads, pages);
+        Server server = mock(Server.class);
+        when(server.getServicesManager()).thenReturn(mock(ServicesManager.class));
+        rewards = new PassRewardOrders(new WantedItems(server, null), passes, orders, new RewardItems(passes, pages), heads,
+            pages);
     }
 
     @Test
     void aPassIsCreatedWithItsSeasonAndCost() {
-        String answer = rewards.create(PLAYER, "gold", Map.of("ends", "30d", "cost", "points:5"), false).join();
+        String answer = rewards.create(PLAYER, "gold", Map.of("ends", "30d", "cost", "points:5"), false, List.of()).join();
         ArgumentCaptor<PassSeason> season = ArgumentCaptor.forClass(PassSeason.class);
         verify(passes).savePassSeason(eq("gold"), season.capture());
         assertEquals("points:5", season.getValue().cost());
@@ -70,10 +74,22 @@ class PassRewardOrdersTest {
 
     @Test
     void aMistakeCreatesNothing() {
-        assertTrue(rewards.create(PLAYER, "new", Map.of("ends", "soon"), false).join().startsWith("Error: 'soon' is no time."));
-        assertTrue(rewards.create(PLAYER, "new", Map.of("cost", "nonsense"), false).join().startsWith("Error: 'nonsense'"));
-        assertTrue(rewards.create(null, "new", Map.of(), true).join().startsWith("Error: Only a player in the game"));
+        assertTrue(rewards.create(PLAYER, "new", Map.of("ends", "soon"), false, List.of()).join().startsWith("Error: 'soon' is no time."));
+        assertTrue(rewards.create(PLAYER, "new", Map.of("cost", "nonsense"), false, List.of()).join().startsWith("Error: 'nonsense'"));
+        assertTrue(rewards.create(null, "new", Map.of(), true, List.of()).join().startsWith("Error: Only a player in the game"));
+        assertEquals("Error: A reward number is 10 to 16 or 18 to 44.",
+            rewards.create(PLAYER, "new", Map.of(), false, List.of("17=diamond")).join());
         verify(orders, never()).create(any(), any());
+    }
+
+    @Test
+    void oneWrongItemAddsNothing() {
+        assertEquals("Error: 'backpack' is no item. Write hand, slot:10, or an item such as diamond:5.",
+            rewards.add(PLAYER, "gold", 0, List.of("10=backpack", "backpack"), "free").join());
+        assertEquals("Error: Only a player in the game can use the items of an inventory.",
+            rewards.add(PLAYER, "gold", 0, List.of("hand"), "").join());
+        verify(passes, never()).savePassItems(any(), anyInt(), any());
+        verify(passes, never()).saveRewardCost(any(), any(), any());
     }
 
     @Test

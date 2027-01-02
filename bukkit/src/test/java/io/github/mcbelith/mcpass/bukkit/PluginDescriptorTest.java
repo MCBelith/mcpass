@@ -49,7 +49,8 @@ class PluginDescriptorTest {
                 PassPermissions.RENAME, PassPermissions.CAPTURE, PassPermissions.COST, PassPermissions.SEASON,
                 PassPermissions.DELETE, "mcpass.tool.mcpass_give_pass", "mcpass.tool.mcpass_give_points",
                 "mcpass.tool.mcpass_create_pass", "mcpass.tool.mcpass_edit_pass",
-                "mcpass.tool.mcpass_add_rewards", "mcpass.tool.mcpass_edit_reward", "mcpass.tool.mcpass_delete_pass")) {
+                "mcpass.tool.mcpass_add_rewards", "mcpass.tool.mcpass_list_reward_items",
+                "mcpass.tool.mcpass_edit_reward", "mcpass.tool.mcpass_delete_pass")) {
             assertEquals("op", descriptor.getString("permissions." + node + ".default"), node);
         }
     }

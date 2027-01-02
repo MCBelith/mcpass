@@ -23,6 +23,7 @@ import io.github.mcbelith.mcpass.bukkit.reward.PassTaskListener;
 import io.github.mcbelith.mcpass.bukkit.reward.PlayerRewardHands;
 import io.github.mcbelith.mcpass.bukkit.reward.RewardItems;
 import io.github.mcbelith.mcpass.bukkit.reward.TaskClock;
+import io.github.mcbelith.mcpass.bukkit.reward.WantedItems;
 import io.github.mcbelith.mcpass.bukkit.storage.StorageBootstrap;
 import io.github.mcbelith.mcpass.bukkit.tabcompleter.MCPassTabCompleter;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
@@ -161,7 +162,7 @@ final class MCPassLifecycle {
 
         orders = new PassOrders(plugin, passes, heads, scheduler, PluginLogs.of(plugin),
             new PlayerAlerts(plugin, Messages.of(ChatColor.AQUA, "MCPass")));
-        rewardOrders = new PassRewardOrders(plugin.getServer(), scheduler, passes, orders, items, heads, pages);
+        rewardOrders = new PassRewardOrders(new WantedItems(plugin.getServer(), scheduler), passes, orders, items, heads, pages);
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection, orders, replies),
             new PassLevelCommands(passes, replies), new PassRewardCommands(rewardOrders, rewardMenu, replies)));
