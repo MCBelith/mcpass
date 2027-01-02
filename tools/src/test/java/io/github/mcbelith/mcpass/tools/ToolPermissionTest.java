@@ -17,8 +17,8 @@ class ToolPermissionTest {
     void changesAreConfirmedAndOnlyGiftsAreRewards() {
         var tools = PassTools.orders(null);
 
-        assertEquals(6, tools.stream().filter(AgentTool::needsConfirmation).count());
-        assertEquals(java.util.List.of("mcpass_give_pass", "mcpass_give_points"), tools.stream()
+        assertEquals(7, tools.stream().filter(AgentTool::needsConfirmation).count());
+        assertEquals(java.util.List.of("mcpass_give_pass", "mcpass_give_key", "mcpass_give_points"), tools.stream()
             .filter(tool -> tool.getCategories().contains(AgentTool.REWARD_CATEGORY)).map(AgentTool::getName).toList());
         tools.forEach(tool -> assertEquals("mcpass.tool." + tool.getName(), tool.getPermission()));
     }

@@ -39,6 +39,9 @@ permissions:
   mcpass.tool.mcpass_give_pass:
     description: Let the AI give a player a pass.
     default: op
+  mcpass.tool.mcpass_give_key:
+    description: Let the AI give a player pass keys.
+    default: op
   mcpass.tool.mcpass_give_points:
     description: Let the AI add points to a player's pass.
     default: op

@@ -58,8 +58,12 @@ application.
   item's name or lore, and activates for the clicking player's account when the
   type is `player`. There is no activate command. A player gets the head of a pass
   they own with `/mcpass get <passId>`: one at a time, and it works only for them.
-  With `mcpass.get.any` (op by default) the command gives the head of any pass, and
-  that head works for everybody, like the head of `/mcpass give`.
+  With `mcpass.get.any` (op by default) the command gives the head of any pass, as a
+  key.
+- **Pass keys.** `/mcpass give <passId> [player] [amount]` (`mcpass.admin`) and the AI
+  tool `mcpass_give_key` give keys: heads bound to nobody. Whoever right-clicks one
+  claims the pass and the key is used up, so a player can use it, give it away or sell
+  it. A player who already owns the pass keeps the key; the pass only becomes active.
 - **Ended passes.** A pass whose expiry has passed cannot be activated and sells no
   levels. The active pass stays when a player tries.
 - **Account binding.** All pass progress is keyed by an account,
