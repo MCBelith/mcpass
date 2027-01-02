@@ -75,7 +75,7 @@ public final class MCPassCommand implements CommandExecutor {
             case "level" -> levels.level(sender);
             case "unlock" -> levels.unlock(sender);
             case "currency" -> levels.currency(sender, args);
-            default -> PassHelp.send(sender);
+            default -> PassHelp.send(sender, passes.isEconomyAvailable());
         }
         return true;
     }

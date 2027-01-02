@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit.commands;
 
 import io.github.mcbelith.mcpass.bukkit.tabcompleter.MCPassTabCompleter;
+import io.github.mcbelith.mcpass.common.MCPassProvider;
 import org.bukkit.command.Command;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,8 @@ import static org.mockito.Mockito.when;
 class PassVisibilityTest {
 
     private final Player player = mock(Player.class);
-    private final MCPassCommand command = new MCPassCommand(null, null, null, null, null, null, null);
+    private final MCPassCommand command =
+        new MCPassCommand(null, null, mock(MCPassProvider.class), null, null, null, null);
 
     @Test
     void helpNamesOnlyWhatThePlayerMayUse() {
@@ -47,7 +49,16 @@ class PassVisibilityTest {
         when(player.hasPermission(PassPermissions.LEVEL)).thenReturn(true);
 
         assertEquals(List.of("help", "level"),
-            new MCPassTabCompleter().onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
+            new MCPassTabCompleter(() -> true).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
+    }
+
+    @Test
+    void unlockIsNotOfferedWithoutMCEconomy() {
+        when(player.hasPermission(PassPermissions.UNLOCK)).thenReturn(true);
+
+        assertFalse(answerTo("help").contains("unlock"));
+        assertEquals(List.of("help"),
+            new MCPassTabCompleter(() -> false).onTabComplete(player, mock(Command.class), "mcpass", new String[]{""}));
     }
 
     private String answerTo(String... args) {

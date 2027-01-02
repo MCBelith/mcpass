@@ -116,7 +116,7 @@ final class MCPassLifecycle {
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection),
             new PassLevelCommands(passes, replies)));
-        plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter());
+        plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter(passes::isEconomyAvailable));
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
         AgentCommands.enable(plugin, "mcpass", "mcpass");
         PluginLogs.enable(plugin, "mcpass", "mcpass");

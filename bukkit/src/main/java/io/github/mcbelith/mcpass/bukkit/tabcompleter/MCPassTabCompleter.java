@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /**
  * Tab completion for {@code /mcpass}.
@@ -20,12 +21,25 @@ import java.util.Locale;
  */
 public class MCPassTabCompleter implements TabCompleter {
 
+    private final BooleanSupplier economy;
+
+    /**
+     * Creates the completer.
+     * @param economy Whether MCEconomy runs, asked at each completion.
+     */
+    public MCPassTabCompleter(BooleanSupplier economy) {
+        this.economy = economy;
+    }
+
     /** {@inheritDoc} */
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
             List<String> subs = new ArrayList<>(List.of("help"));
             subs.addAll(PassSubcommands.allowed(sender));
+            if (!economy.getAsBoolean()) {
+                subs.remove("unlock");
+            }
             return filter(subs, args[0]);
         }
 
