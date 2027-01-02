@@ -76,6 +76,16 @@ A start or an end is `now`, `none`, a time from now such as `30d` or `1d12h`, a 
 `2027-02-01T18:00` in the time of the server. Nobody unlocks a reward before the start or after the end. A reward that was
 paid in time can still be taken.
 
+## Chat alerts
+
+MCPass tells players in the chat what happened to them. Each alert is a setting that you can turn off, with
+`/mclibs settings set MCPass alerts.<name> false` or by asking the AI. It counts at once.
+
+| Setting | The player is told |
+| --- | --- |
+| `alerts.pass_received` | They were given a pass or keys of a pass. |
+| `alerts.points_received` | They were given points. |
+
 ## Good to know
 
 - Blocks that players placed are remembered until the next restart.

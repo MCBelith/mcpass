@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.bukkit;
 
 import io.github.mcbelith.mcpass.bukkit.agents.BukkitPassToolPort;
+import io.github.mcbelith.mcpass.bukkit.agents.PlayerPasses;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
 import io.github.mcbelith.mcpass.bukkit.commands.PassAdminCommands;
 import io.github.mcbelith.mcpass.bukkit.commands.PassLevelCommands;
@@ -35,7 +36,10 @@ import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcengine.mclibs.api.agent.AgentTool;
 import io.github.mcengine.mclibs.bukkit.agent.AgentCommands;
 import io.github.mcengine.mclibs.bukkit.agent.AgentServices;
+import io.github.mcengine.mclibs.bukkit.agent.PlayerLookupTool;
 import io.github.mcengine.mclibs.bukkit.log.PluginLogs;
+import io.github.mcengine.mclibs.bukkit.message.Messages;
+import io.github.mcengine.mclibs.bukkit.message.PlayerAlerts;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformSchedulers;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
@@ -48,6 +52,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import org.bukkit.ChatColor;
 
 /**
  * The MCPass plugin on SpigotMC, PaperMC and Folia.
@@ -154,7 +159,8 @@ final class MCPassLifecycle {
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
 
-        orders = new PassOrders(plugin, passes, heads, scheduler, PluginLogs.of(plugin));
+        orders = new PassOrders(plugin, passes, heads, scheduler, PluginLogs.of(plugin),
+            new PlayerAlerts(plugin, Messages.of(ChatColor.AQUA, "MCPass")));
         rewardOrders = new PassRewardOrders(plugin.getServer(), scheduler, passes, orders, items, heads, pages);
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection, orders, replies),
@@ -177,6 +183,9 @@ final class MCPassLifecycle {
         List<AgentTool> tools = new ArrayList<>(PassTools.all(new BukkitPassToolPort(plugin, passes)));
         tools.addAll(PassTools.orders(orders));
         tools.addAll(PassRewardTools.all(rewardOrders));
+        tools.add(PlayerLookupTool.of(plugin.getServer(), "mcpass_get_player_passes",
+            "Read the passes one player owns: which is active, points, level, when each ends and the rewards unlocked.",
+            PassTools.CATEGORY_ID, "mcpass.tool.mcpass_get_player_passes", new PlayerPasses(passes)::describe));
         AgentServices.register(plugin, tools);
     }
 }

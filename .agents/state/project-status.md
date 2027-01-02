@@ -37,7 +37,7 @@ updated: 2027-01-02
 
 - `project-version=0.23.0` in `gradle.properties`.
 - Convention plugin `io.github.mcengine.build-logic` 0.5.1 in `build.gradle`; the Java 25 toolchain, JUnit and the server API (`spigot-api` 26.4) come from it.
-- MCLibs `mclibs-*` 0.16.0 and `mceconomy-common` 3.5.0, both `compileOnly`.
+- MCLibs `mclibs-*` 0.20.0 and `mceconomy-common` 3.5.0, both `compileOnly`.
 - Database drivers come from MCLibs at run time, and Gson from the server; tests use `sqlite-jdbc 3.55.0.0`, Mockito `5.25.0`.
 
 ## Last Change

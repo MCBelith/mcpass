@@ -38,6 +38,9 @@ permissions:
   mcpass.tool.mcpass_get_my_active_pass:
     description: Let the AI read your active pass.
     default: true
+  mcpass.tool.mcpass_get_player_passes:
+    description: Let the AI read the passes of any player.
+    default: op
   mcpass.tool.mcpass_give_pass:
     description: Let the AI give a player a pass.
     default: op

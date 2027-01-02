@@ -8,6 +8,7 @@ import io.github.mcbelith.mcpass.common.PassEndedException;
 import io.github.mcbelith.mcpass.common.level.LevelPurchase;
 import io.github.mcbelith.mcpass.tools.PassOrderPort;
 import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.bukkit.message.PlayerAlerts;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.common.log.LogDraft;
 import io.github.mcengine.mclibs.common.log.PluginLog;
@@ -34,6 +35,7 @@ public final class PassOrders implements PassOrderPort {
     private final PassHeadResolver heads;
     private final PlatformScheduler scheduler;
     private final PluginLog log;
+    private final PlayerAlerts alerts;
 
     /**
      * @param plugin The MCPass plugin.
@@ -41,14 +43,16 @@ public final class PassOrders implements PassOrderPort {
      * @param heads The heads and names the menus show.
      * @param scheduler Hands out items on the player's thread.
      * @param log Where given keys are written.
+     * @param alerts Tells players what they were given.
      */
     public PassOrders(Plugin plugin, MCPassProvider passes, PassHeadResolver heads, PlatformScheduler scheduler,
-                      PluginLog log) {
+                      PluginLog log, PlayerAlerts alerts) {
         this.plugin = plugin;
         this.passes = passes;
         this.heads = heads;
         this.scheduler = scheduler;
         this.log = log;
+        this.alerts = alerts;
     }
 
     @Override
@@ -56,7 +60,10 @@ public final class PassOrders implements PassOrderPort {
         return toOwner(player, passId, (target, id) -> passes.hasPass(account(target), id).thenCompose(owned -> owned
             ? done("Error: " + target.getName() + " already has the pass " + id + ".")
             : passes.createPass(account(target), id)
-                .thenApply(v -> "Gave " + target.getName() + " the pass " + id + ".")));
+                .thenApply(v -> {
+                    alerts.good(target.getUniqueId(), "pass_received", "You got the pass " + id + '.');
+                    return "Gave " + target.getName() + " the pass " + id + ".";
+                })));
     }
 
     @Override
@@ -68,6 +75,8 @@ public final class PassOrders implements PassOrderPort {
             scheduler.runForEntity(target, () -> PassHeadItem.giveKeys(plugin, target, id, amount));
             log.record(LogDraft.audit("pass.key_given").player(target.getUniqueId()).with("pass", id)
                 .with("amount", amount));
+            alerts.good(target.getUniqueId(), "pass_received", "You got " + amount + " key(s) of the pass " + id
+                + ". Right click a key to use it.");
             return done("Gave " + target.getName() + " " + amount + " key(s) of the pass " + id + ".");
         });
     }
@@ -80,7 +89,11 @@ public final class PassOrders implements PassOrderPort {
         return toOwner(player, passId, (target, id) -> passes.hasPass(account(target), id).thenCompose(owned -> !owned
             ? done("Error: " + target.getName() + " does not own the pass " + id + ".")
             : passes.addPoints(account(target), id, amount)
-                .thenApply(v -> "Gave " + target.getName() + " " + amount + " points on the pass " + id + ".")));
+                .thenApply(v -> {
+                    alerts.good(target.getUniqueId(), "points_received", "You got " + amount + " points on the pass "
+                        + id + '.');
+                    return "Gave " + target.getName() + " " + amount + " points on the pass " + id + ".";
+                })));
     }
 
     @Override
