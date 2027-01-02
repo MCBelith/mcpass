@@ -88,7 +88,7 @@ The cross platform data layer with selectable storage backends.
 ### `tools` — [`tools/`](../tools/)
 
 The read-only MCAgents AI tools (`mcpass_get_my_passes`,
-`mcpass_get_my_active_pass`, `mcpass_list_passes`) and the `PassToolPort` they
+`mcpass_get_my_active_pass`, `mcpass_list_passes`, and the ones that change passes, see [AI Tools](ai-tools.md)) and the `PassToolPort` they
 read through. See [AI tools](ai-tools.md).
 
 ### `bukkit` — [`bukkit/`](../bukkit/)

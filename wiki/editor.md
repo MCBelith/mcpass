@@ -29,6 +29,10 @@ rather than the settings.
 | `mcpass.active` | everyone | Showing your active pass with `/mcpass active`. |
 | `mcpass.level` | everyone | Showing the level of your active pass with `/mcpass level`. |
 | `mcpass.unlock` | everyone | Buying the next level with `/mcpass unlock`. |
+| `mcpass.all` | everyone | Listing every pass of the server with `/mcpass all`. |
+| `mcpass.grant` | op | `/mcpass grant <player> <passId>`: gives an online player a pass. |
+| `mcpass.points` | op | `/mcpass points <player> <passId> <amount>`: adds points to a pass the player owns. |
+| `mcpass.rename` | op | `/mcpass rename <passId> <new name>`: changes the name players see. The id stays. |
 | `mcpass.editor` | op | Opening the pass editor (`/mcpass editor`) and editing existing passes. |
 | `mcpass.create` | op | Creating a new pass id through the editor (`/mcpass editor <newPassId>`). |
 | `mcpass.get.any` | op | Getting the head of a pass you do not own with `/mcpass get`, which also needs `mcpass.get`. That head works for everybody. |

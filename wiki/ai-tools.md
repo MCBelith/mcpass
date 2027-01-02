@@ -3,8 +3,7 @@
 [← Back to README](../README.md)
 
 When [MCAgents](https://github.com/MCPaimon/mcagents) is installed, MCPass
-registers three read-only AI tools with it, so a player's AI agent can answer
-questions about the player's passes. The tools need MCAgents 9.0.0 or newer,
+registers its AI tools with it: three that read and six that change passes. The tools need MCAgents 9.0.0 or newer,
 which is a soft dependency: without it
 MCPass runs exactly the same and registers nothing.
 
@@ -14,15 +13,23 @@ MCPass runs exactly the same and registers nothing.
 | `mcpass_get_my_active_pass` | none | The calling player's active pass, or that they have none. |
 | `mcpass_list_passes` | none | The ids of every pass the server defines, and the currency, price per level, and level cap of each pass that sells levels. Reads no player's data. |
 
-All three are filed under the `mcpass` MCAgents category.
+| `mcpass_unlock_level` | none | Buys the next level of the caller's own active pass. |
+| `mcpass_activate_pass` | `pass` | Makes a pass the caller owns their active one. |
+| `mcpass_give_pass` | `player`, `pass` | Gives an online player a pass. Also a reward of other plugins. |
+| `mcpass_give_points` | `player`, `pass`, `amount` | Adds points to a pass an online player owns. Also a reward of other plugins. |
+| `mcpass_create_pass` | `pass`, `head_texture` | Creates a pass. |
+| `mcpass_rename_pass` | `pass`, `name` | Changes the name players see; the id stays. |
+
+All are filed under the `mcpass` MCAgents category, and the two rewards also under `reward`.
+A person confirms every tool that changes something.
 
 ## Whose data a tool reads
 
 The two `my` tools answer only for the caller. The caller must be an online
 player; the server, the console, or an unreadable caller gets
 `Error: This tool is only available to an in-game player.` The tools resolve the
-caller's pass account exactly as the plugin does: always the player account. No tool takes a player argument, so no tool can read another
-player's passes, and no tool writes.
+caller's pass account exactly as the plugin does: always the player account. No reading tool takes a player argument, so no tool can read another
+player's passes. The tools that take a player are for operators.
 
 ## How they are bound
 
@@ -47,6 +54,12 @@ restricted.
 | `mcpass_list_passes` | `mcpass.tool.mcpass_list_passes` | `true` |
 | `mcpass_get_my_passes` | `mcpass.tool.mcpass_get_my_passes` | `true` |
 | `mcpass_get_my_active_pass` | `mcpass.tool.mcpass_get_my_active_pass` | `true` |
+| `mcpass_unlock_level` | `mcpass.tool.mcpass_unlock_level` | `true` |
+| `mcpass_activate_pass` | `mcpass.tool.mcpass_activate_pass` | `true` |
+| `mcpass_give_pass` | `mcpass.tool.mcpass_give_pass` | `op` |
+| `mcpass_give_points` | `mcpass.tool.mcpass_give_points` | `op` |
+| `mcpass_create_pass` | `mcpass.tool.mcpass_create_pass` | `op` |
+| `mcpass_rename_pass` | `mcpass.tool.mcpass_rename_pass` | `op` |
 
 `mcpass.tool.*` grants every tool with a `true` default; deny one node to hide that tool from a player.
 

@@ -8,14 +8,18 @@ final class PassHelp {
     private PassHelp() {
     }
 
-    static void send(CommandSender sender) {
+    /** Without MCEconomy no level can be bought, so {@code unlock} is not named. */
+    static void send(CommandSender sender, boolean economy) {
         sender.sendMessage("§b/mcpass §7(or §b/pass§7) — MCPass commands:");
         line(sender, PassPermissions.GUI, "gui §7— open the pass menu");
         line(sender, PassPermissions.GET, "get <passId> §7— get the head of a pass you own");
         line(sender, PassPermissions.LIST, "list §7— list your passes");
         line(sender, PassPermissions.ACTIVE, "active §7— show your active pass");
+        line(sender, PassPermissions.ALL, "all §7— list every pass of the server");
         line(sender, PassPermissions.LEVEL, "level §7— your active pass's level and next level price");
-        line(sender, PassPermissions.UNLOCK, "unlock §7— buy the next level of your active pass");
+        if (economy) {
+            line(sender, PassPermissions.UNLOCK, "unlock §7— buy the next level of your active pass");
+        }
         line(sender, PassPermissions.CREATE,
             "create <passId> [headTexture] §7— create a pass (default head when omitted)");
         line(sender, PassPermissions.EDITOR, "editor [passId] §7— open the pass item editor");
@@ -27,6 +31,9 @@ final class PassHelp {
         line(sender, PassPermissions.ADMIN,
             "currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");
         line(sender, PassPermissions.ADMIN, "currency <passId> none §7— stop selling levels");
+        line(sender, PassPermissions.GRANT, "grant <player> <passId> §7— give a player a pass");
+        line(sender, PassPermissions.POINTS, "points <player> <passId> <amount> §7— add points to a pass");
+        line(sender, PassPermissions.RENAME, "rename <passId> <new name> §7— change the name of a pass");
         line(sender, PassPermissions.VERSION, "version check §7— check for a newer version");
     }
 

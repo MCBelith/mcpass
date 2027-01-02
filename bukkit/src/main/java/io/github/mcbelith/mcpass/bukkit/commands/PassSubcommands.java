@@ -20,11 +20,15 @@ public final class PassSubcommands {
         NODES.put("get", PassPermissions.GET);
         NODES.put("list", PassPermissions.LIST);
         NODES.put("active", PassPermissions.ACTIVE);
+        NODES.put("all", PassPermissions.ALL);
         NODES.put("level", PassPermissions.LEVEL);
         NODES.put("unlock", PassPermissions.UNLOCK);
         NODES.put("create", PassPermissions.CREATE);
         NODES.put("editor", PassPermissions.EDITOR);
         NODES.put("give", PassPermissions.ADMIN);
+        NODES.put("grant", PassPermissions.GRANT);
+        NODES.put("points", PassPermissions.POINTS);
+        NODES.put("rename", PassPermissions.RENAME);
         NODES.put("texture", PassPermissions.ADMIN);
         NODES.put("currency", PassPermissions.ADMIN);
     }

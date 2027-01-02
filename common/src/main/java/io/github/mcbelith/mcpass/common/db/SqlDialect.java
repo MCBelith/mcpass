@@ -79,6 +79,7 @@ enum SqlDialect {
                 + "currency VARCHAR(64) NOT NULL DEFAULT '', "
                 + "level_cost BIGINT NOT NULL DEFAULT 0, "
                 + "max_level INT NOT NULL DEFAULT 0, "
+                + "name VARCHAR(64) NOT NULL DEFAULT '', "
                 + timestamps + ")",
             "CREATE TABLE IF NOT EXISTS mcpass_items ("
                 + "pass_id VARCHAR(255) NOT NULL, "

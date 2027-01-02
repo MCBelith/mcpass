@@ -227,6 +227,17 @@ public final class MCPassProvider {
     }
 
     /**
+     * Changes the name players see for a pass. The id, which players' passes and items
+     * refer to, stays as it is. An unknown id changes nothing.
+     * @param passId The pass id, in any case.
+     * @param name The new display name, not blank, at most 64 characters.
+     * @return Completes when stored.
+     */
+    public CompletableFuture<Void> renamePass(String passId, String name) {
+        return database.renamePass(PassCodes.lower(passId), name);
+    }
+
+    /**
      * Sets what a pass sells levels for. It does not create the pass definition.
      * @param passId The pass id, in any case.
      * @param currency The MCEconomy currency code, or blank to stop selling levels.

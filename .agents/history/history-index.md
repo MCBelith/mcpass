@@ -3,13 +3,15 @@ name: History Index
 description: Reverse-chronological index of all change records for the MCPass repository.
 tags:
   - agents/history
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # History Index
 
 ## 2027
 
+- 2027-01-02: [[2027-01-02-pass-names-and-rewards|Pass Names and Rewards]]
+- 2027-01-02: [[2027-01-02-unlock-without-economy|Unlock Without Economy]]
 - 2027-01-01: [[2027-01-01-code-defaults|Code Defaults and Shared Models]]
 
 ## 2026

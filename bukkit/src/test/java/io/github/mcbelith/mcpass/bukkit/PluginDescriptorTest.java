@@ -45,7 +45,9 @@ class PluginDescriptorTest {
     @DisplayName("Every permission node the commands check is declared for operators")
     void permissionNodes() {
         for (String node : List.of(PassPermissions.ADMIN, PassPermissions.EDITOR, PassPermissions.CREATE,
-                PassPermissions.VERSION, PassPermissions.GET_ANY)) {
+                PassPermissions.VERSION, PassPermissions.GET_ANY, PassPermissions.GRANT, PassPermissions.POINTS,
+                PassPermissions.RENAME, "mcpass.tool.mcpass_give_pass", "mcpass.tool.mcpass_give_points",
+                "mcpass.tool.mcpass_create_pass", "mcpass.tool.mcpass_rename_pass")) {
             assertEquals("op", descriptor.getString("permissions." + node + ".default"), node);
         }
     }

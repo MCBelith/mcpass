@@ -72,7 +72,7 @@ public final class PassSelectionMenu {
         int first = page * MenuLayout.CONTENT_SLOTS;
         for (int slot = 0; slot < MenuLayout.CONTENT_SLOTS && first + slot < ids.size(); slot++) {
             String id = ids.get(first + slot);
-            inventory.setItem(slot, heads.resolve(id, "§b" + GuiItems.title(id),
+            inventory.setItem(slot, heads.resolve(id, "§b" + heads.title(id),
                 List.of("§7Pass id: §f" + id, "§8Click to edit this pass's items")));
         }
         MenuLayout.setControls(inventory, page, ids.size());

@@ -119,7 +119,7 @@ public final class PassLevelCommands {
             : "§7" + explain(state));
     }
 
-    private static String explain(LevelPurchase state) {
+    static String explain(LevelPurchase state) {
         return switch (state.status()) {
             case NO_ACTIVE_PASS -> "You have no active pass. Activate one with its pass head.";
             case ENDED -> "Pass " + state.passId() + " has ended.";
@@ -127,7 +127,7 @@ public final class PassLevelCommands {
             case RESERVED_CURRENCY -> "Pass " + state.passId() + " is set to a reserved currency; ask an admin to "
                 + "give it a currency of its own.";
             case MAX_LEVEL -> "Pass " + state.passId() + " is already at its highest level.";
-            case ECONOMY_UNAVAILABLE -> "Pass levels cannot be bought right now: MCEconomy is not running.";
+            case ECONOMY_UNAVAILABLE -> "Plugin MCEconomy isn't installed.";
             case UNKNOWN_CURRENCY -> "MCEconomy has no currency " + state.currency() + "; ask an admin.";
             case PAYMENT_FAILED -> "You need " + state.cost() + " " + state.currency() + " for the next level.";
             case CONFLICT -> "Your pass level just changed. Try again.";

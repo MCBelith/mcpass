@@ -63,6 +63,20 @@ class SQLitePassDefinitionRoundTripTest {
     }
 
     @Test
+    @DisplayName("A rename changes the name only, and a texture save keeps it")
+    void rename() {
+        db.savePassDefinition("season1", "").join();
+        assertEquals("season1", db.getPassDefinition("season1").join().orElseThrow().getName());
+
+        db.renamePass("season1", "Summer").join();
+        db.savePassDefinition("season1", "dGV4dHVyZQ==").join();
+
+        MCPassDefinition renamed = db.getPassDefinition("season1").join().orElseThrow();
+        assertEquals("season1", renamed.getId());
+        assertEquals("Summer", renamed.getName());
+    }
+
+    @Test
     @DisplayName("Item pages round trip and upsert per (pass, page)")
     void itemPagesRoundTrip() {
         db.savePassDefinition("season1", "").join();

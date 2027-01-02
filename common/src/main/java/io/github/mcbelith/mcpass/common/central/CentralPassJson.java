@@ -54,7 +54,8 @@ final class CentralPassJson {
             field(o, "headTexture", "", JsonElement::getAsString),
             field(o, "currency", "", JsonElement::getAsString),
             field(o, "levelCost", 0L, JsonElement::getAsLong),
-            field(o, "maxLevel", 0, JsonElement::getAsInt));
+            field(o, "maxLevel", 0, JsonElement::getAsInt),
+            field(o, "name", "", JsonElement::getAsString));
     }
 
     /**

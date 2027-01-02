@@ -11,9 +11,10 @@ import io.github.mcbelith.mcpass.api.model.PassCurrencies;
  * @param getCurrency The MCEconomy currency code, blank for none.
  * @param getLevelCost The price of one level, never below zero.
  * @param getMaxLevel The level cap, never below zero.
+ * @param getName The display name, the id when blank.
  */
 public record SimpleMCPassDefinition(String getId, String getHeadTexture, String getCurrency, long getLevelCost,
-                                     int getMaxLevel) implements MCPassDefinition {
+                                     int getMaxLevel, String getName) implements MCPassDefinition {
 
     /** Reads missing text as blank and negative numbers as 0. */
     public SimpleMCPassDefinition {
@@ -21,5 +22,6 @@ public record SimpleMCPassDefinition(String getId, String getHeadTexture, String
         getCurrency = PassCurrencies.normalize(getCurrency);
         getLevelCost = Math.max(0L, getLevelCost);
         getMaxLevel = Math.max(0, getMaxLevel);
+        getName = getName == null || getName.isBlank() ? getId : getName;
     }
 }
