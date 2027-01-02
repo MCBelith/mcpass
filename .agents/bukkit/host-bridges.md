@@ -18,6 +18,8 @@ updated: 2026-12-24
 
 # Host Bridges
 
+Items of other plugins, such as `mcbackpack:backpack_27`, come from `PluginItemLookup` of MCLibs in `WantedItems`. MCPass knows no plugin by name there, and refuses an item its plugin calls unique.
+
 MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
 `plugin.yml` (with MCMultiverse and MCRealm).
 

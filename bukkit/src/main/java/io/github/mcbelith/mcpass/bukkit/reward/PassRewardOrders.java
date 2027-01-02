@@ -12,12 +12,7 @@ import io.github.mcbelith.mcpass.common.reward.RewardNumbers;
 import io.github.mcbelith.mcpass.tools.PassOrderPort;
 import io.github.mcbelith.mcpass.tools.PassRewardPort;
 import io.github.mcengine.mclibs.api.account.Account;
-import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
-import org.bukkit.Material;
-import org.bukkit.Server;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -29,17 +24,16 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** What the commands and the AI tools do with the rewards of passes. It checks what is asked for before anything changes. */
 public final class PassRewardOrders implements PassRewardPort {
 
-    private static final String IN_GAME = "Error: Only a player in the game can use the items of an inventory.";
+    /** A reward with its number, such as {@code 44=diamond:5}. */
+    private static final Pattern PLACE = Pattern.compile("\\s*([0-9]{1,2})\\s*=(.+)", Pattern.DOTALL);
 
-    /** The slots of the main inventory come first, then the hotbar, as in the inventory a player has open. */
-    private static final int HOTBAR_START = 36;
-
-    private final Server server;
-    private final PlatformScheduler scheduler;
+    private final WantedItems wantedItems;
     private final MCPassProvider passes;
     private final PassOrderPort orders;
     private final RewardItems items;
@@ -47,18 +41,16 @@ public final class PassRewardOrders implements PassRewardPort {
     private final PassPageMemory pages;
 
     /**
-     * @param server Knows who is online.
-     * @param scheduler Reaches the thread of a player.
+     * @param wantedItems Finds the item somebody names.
      * @param passes The MCPass API.
      * @param orders Creates and renames passes.
      * @param items The items of passes.
      * @param heads The heads and names the menus show.
      * @param pages The pages the editor keeps.
      */
-    public PassRewardOrders(Server server, PlatformScheduler scheduler, MCPassProvider passes, PassOrderPort orders,
+    public PassRewardOrders(WantedItems wantedItems, MCPassProvider passes, PassOrderPort orders,
                             RewardItems items, PassHeadResolver heads, PassPageMemory pages) {
-        this.server = server;
-        this.scheduler = scheduler;
+        this.wantedItems = wantedItems;
         this.passes = passes;
         this.orders = orders;
         this.items = items;
@@ -67,17 +59,21 @@ public final class PassRewardOrders implements PassRewardPort {
     }
 
     @Override
-    public CompletableFuture<String> create(UUID player, String passId, Map<String, String> values, boolean fromInventory) {
+    public CompletableFuture<String> create(UUID player, String passId, Map<String, String> values, boolean fromInventory,
+                                            List<String> wanted) {
         return guarded(() -> {
-            if (fromInventory && online(player) == null) {
-                return done(IN_GAME);
+            if (fromInventory && !wantedItems.isOnline(player)) {
+                throw new IllegalArgumentException(WantedItems.IN_GAME);
             }
             Map<String, String> rest = new HashMap<>(values);
             String texture = rest.remove("head_texture");
             season(PassSeason.OPEN, rest); // refuses a wrong time or cost before the pass is there
-            return orders.create(passId, texture == null ? "" : texture).thenCompose(created -> refused(created) ? done(created)
-                : then(created, rest.isEmpty() ? done("") : edit(passId, rest)).thenCompose(edited -> !fromInventory
-                    ? done(edited) : then(edited, capture(player, passId, 1))));
+            return found(player, wanted).thenCompose(found -> orders.create(passId, texture == null ? "" : texture)
+                .thenCompose(created -> refused(created) ? done(created)
+                    : then(created, rest.isEmpty() ? done("") : edit(passId, rest))
+                        .thenCompose(text -> fromInventory ? then(text, capture(player, passId, 1)) : done(text))
+                        .thenCompose(text -> wanted.isEmpty() ? done(text)
+                            : then(text, guarded(() -> store(PassCodes.lower(passId.trim()), 0, found, null))))));
         });
     }
 
@@ -151,19 +147,14 @@ public final class PassRewardOrders implements PassRewardPort {
 
     @Override
     public CompletableFuture<String> capture(UUID player, String passId, int page) {
-        return defined(passId, pass -> page < 0 ? done("Error: Pages start at 1.") : held(player, inventory -> {
-            Map<Integer, ItemStack> found = new HashMap<>();
-            for (int number : RewardSlot.NUMBERS) {
-                ItemStack item = inventory.getItem(number < HOTBAR_START ? number : number - HOTBAR_START);
-                if (item != null && item.getType() != Material.AIR) {
-                    found.put(number, item.clone());
-                }
-            }
-            return found;
-        }).thenCompose(found -> found == null ? done(IN_GAME) : found.isEmpty()
-            ? done("Error: Put the items at 10 to 16 and 18 to 44 of your inventory first. 9 and 17 are not used.")
-            : items.put(pass.getId(), page, found).thenApply(target -> "Copied " + found.size() + " item(s) to page " + target
-                + " of the pass " + pass.getId() + ". They stay in the inventory too.")));
+        return defined(passId, pass -> page < 0 ? done("Error: Pages start at 1.") : wantedItems.inventory(player)
+            .thenCompose(found -> {
+                found.values().forEach(wantedItems::checked);
+                return found.isEmpty()
+                    ? done("Error: Put the items at 10 to 16 and 18 to 44 of your inventory first. 9 and 17 are not used.")
+                    : items.put(pass.getId(), page, found).thenApply(target -> "Copied " + found.size() + " item(s) to page "
+                        + target + " of the pass " + pass.getId() + ". They stay in the inventory too.");
+            }));
     }
 
     @Override
@@ -188,48 +179,66 @@ public final class PassRewardOrders implements PassRewardPort {
     }
 
     private CompletableFuture<String> putItem(UUID player, String passId, int page, List<Integer> numbers, String wanted) {
-        String text = wanted.trim();
-        CompletableFuture<ItemStack> item;
-        if (text.equalsIgnoreCase("remove")) {
-            item = CompletableFuture.completedFuture(null);
-        } else if (text.equalsIgnoreCase("hand") || text.matches("(?i)slot:[0-9]{1,2}")) {
-            int number = text.equalsIgnoreCase("hand") ? -1 : Integer.parseInt(text.substring(5));
-            if (number != -1 && !RewardSlot.isNumber(number)) {
-                return done("Error: An inventory slot is 10 to 16 or 18 to 44.");
-            }
-            item = held(player, inventory -> number == -1 ? inventory.getItemInMainHand().clone()
-                : inventory.getItem(number < HOTBAR_START ? number : number - HOTBAR_START));
-        } else {
-            item = CompletableFuture.completedFuture(plain(text));
-        }
-        return item.thenCompose(found -> {
-            boolean remove = text.equalsIgnoreCase("remove");
-            if (!remove && (found == null || found.getType() == Material.AIR)) {
-                return done("Error: There is no item in that hand or slot, or the player is not in the game.");
-            }
-            Map<Integer, ItemStack> change = new HashMap<>();
-            numbers.forEach(number -> change.put(number, remove ? null : found.clone()));
-            return items.put(passId, page, change).thenApply(target -> remove
-                ? "Removed the item(s) at " + numbers.size() + " place(s) on page " + page + " of the pass " + passId + "."
-                : "Put " + ItemText.of(found) + " at " + numbers.size() + " place(s) on page " + page + " of the pass "
-                    + passId + ".");
+        boolean remove = wanted.trim().equalsIgnoreCase("remove");
+        return (remove ? CompletableFuture.<ItemStack>completedFuture(null) : wantedItems.find(player, wanted))
+            .thenCompose(found -> {
+                Map<Integer, ItemStack> change = new HashMap<>();
+                numbers.forEach(number -> change.put(number, remove ? null : found.clone()));
+                return items.put(passId, page, change).thenApply(target -> remove
+                    ? "Removed the item(s) at " + numbers.size() + " place(s) on page " + page + " of the pass " + passId + "."
+                    : "Put " + ItemText.of(found) + " at " + numbers.size() + " place(s) on page " + page + " of the pass "
+                        + passId + ".");
+            });
+    }
+
+    @Override
+    public CompletableFuture<String> add(UUID player, String passId, int page, List<String> wanted, String cost) {
+        return defined(passId, pass -> {
+            String checked = cost.isBlank() ? null : CostNames.check(cost, passes);
+            return page < 0 ? done("Error: Pages start at 1.") : found(player, wanted).thenCompose(found ->
+                store(pass.getId(), page, found, checked));
         });
     }
 
-    /** Reads an item such as {@code diamond} or {@code diamond:5}. */
-    private static ItemStack plain(String text) {
-        String[] words = text.replaceFirst("(?i)^minecraft:", "").split(":");
-        Material material = Material.matchMaterial(words[0]);
-        boolean counted = words.length == 2 && words[1].matches("[0-9]{1,2}");
-        if (material == null || !material.isItem() || material == Material.AIR || words.length > 1 && !counted) {
-            throw new IllegalArgumentException(
-                "'" + text + "' is no item. Write hand, slot:10, remove, or an item such as diamond:5.");
+    /** What to add: for each item its number, or 0, and the item. */
+    private record Found(List<Integer> places, List<ItemStack> items) {
+    }
+
+    /** Finds every item before anything is stored, so that a wrong name adds nothing. */
+    private CompletableFuture<Found> found(UUID player, List<String> wanted) {
+        CompletableFuture<Found> all = CompletableFuture.completedFuture(new Found(new ArrayList<>(), new ArrayList<>()));
+        for (String text : wanted) {
+            Matcher place = PLACE.matcher(text);
+            int number = place.matches() ? Integer.parseInt(place.group(1)) : 0;
+            if (place.matches() && !RewardSlot.isNumber(number)) {
+                throw new IllegalArgumentException("A reward number is 10 to 16 or 18 to 44.");
+            }
+            String name = place.matches() ? place.group(2) : text;
+            all = all.thenCompose(found -> wantedItems.find(player, name).thenApply(item -> {
+                found.places().add(number);
+                found.items().add(item);
+                return found;
+            }));
         }
-        int amount = counted ? Integer.parseInt(words[1]) : 1;
-        if (amount < 1 || amount > material.getMaxStackSize()) {
-            throw new IllegalArgumentException("A stack of " + words[0] + " holds 1 to " + material.getMaxStackSize() + ".");
-        }
-        return new ItemStack(material, amount);
+        return all;
+    }
+
+    private CompletableFuture<String> store(String passId, int page, Found found, String cost) {
+        return items.add(passId, page, found.places(), found.items()).thenCompose(slots -> {
+            List<String> added = new ArrayList<>();
+            for (int index = 0; index < slots.size(); index++) {
+                added.add(slots.get(index).number() + ": " + ItemText.of(found.items().get(index)));
+            }
+            String answer = "Added to page " + slots.getFirst().page() + " of the pass " + passId + ": "
+                + String.join(", ", added) + ".";
+            return cost == null ? done(answer) : passes.saveRewardCost(passId, slots, cost)
+                .thenApply(v -> answer + " Each costs " + shown(cost) + ".");
+        });
+    }
+
+    @Override
+    public CompletableFuture<String> listItems(UUID player) {
+        return guarded(() -> wantedItems.describe(player));
     }
 
     @Override
@@ -266,27 +275,6 @@ public final class PassRewardOrders implements PassRewardPort {
             return cause instanceof IllegalArgumentException ? done("Error: " + cause.getMessage())
                 : CompletableFuture.failedFuture(error);
         });
-    }
-
-    /** Reads the inventory on the thread of the player; null when they are not in the game. */
-    private <T> CompletableFuture<T> held(UUID uuid, Function<PlayerInventory, T> read) {
-        Player player = online(uuid);
-        if (player == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        CompletableFuture<T> answer = new CompletableFuture<>();
-        scheduler.runForEntity(player, () -> {
-            try {
-                answer.complete(read.apply(player.getInventory()));
-            } catch (RuntimeException e) {
-                answer.completeExceptionally(e);
-            }
-        }, () -> answer.complete(null));
-        return answer;
-    }
-
-    private Player online(UUID uuid) {
-        return uuid == null ? null : server.getPlayer(uuid);
     }
 
     private static String runs(PassSeason season) {

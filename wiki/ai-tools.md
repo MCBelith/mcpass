@@ -3,7 +3,7 @@
 [← Back to README](../README.md)
 
 When [MCAgents](https://github.com/MCPaimon/mcagents) is installed, MCPass
-registers its AI tools with it: four that read and eleven that change passes. The tools need MCAgents 9.0.0 or newer,
+registers its AI tools with it: six that read and eleven that change passes. The tools need MCAgents 9.0.0 or newer,
 which is a soft dependency: without it
 MCPass runs exactly the same and registers nothing.
 
@@ -20,16 +20,19 @@ MCPass runs exactly the same and registers nothing.
 | `mcpass_give_pass` | `player`, `pass` | Gives an online player a pass. Also a reward of other plugins. |
 | `mcpass_give_key` | `player`, `pass`, `amount` | Gives an online player tradable keys of a pass; `amount` is 1 to 64, 1 when left out. Also a reward of other plugins. |
 | `mcpass_give_points` | `player`, `pass`, `amount` | Adds points to a pass an online player owns. Also a reward of other plugins. |
-| `mcpass_create_pass` | `pass`, `name`, `head_texture`, `starts`, `ends`, `cost`, `from_inventory` | Creates a pass. With `from_inventory` the items of the caller's inventory become its first page. |
+| `mcpass_create_pass` | `pass`, `name`, `head_texture`, `starts`, `ends`, `cost`, `items`, `from_inventory` | Creates a pass, with the rewards named in `items`. With `from_inventory` the items of the caller's inventory become its first page. |
 | `mcpass_edit_pass` | `pass`, `name`, `head_texture`, `starts`, `ends`, `cost` | Changes what is given and leaves the rest. The id stays. |
-| `mcpass_add_rewards` | `pass`, `page` | Copies the items of the caller's inventory to a new page, or to the page named. |
-| `mcpass_edit_reward` | `pass`, `page`, `numbers`, `cost`, `item` | Changes the cost or the item of rewards. The item is the one in the caller's hand, one of their inventory, a plain one, or none. |
+| `mcpass_list_reward_items` | none | The items of plugins a reward can be, such as backpacks, and what is in the caller's inventory. |
+| `mcpass_add_rewards` | `pass`, `page`, `items`, `cost` | Adds the rewards named in `items` at free numbers, and never replaces one. Without `items` it copies the caller's inventory to a new page, or to the page named. |
+| `mcpass_edit_reward` | `pass`, `page`, `numbers`, `cost`, `item` | Changes the cost or the item of rewards. The item is named as for a new reward, or removed. |
 | `mcpass_delete_pass` | `pass` | Deletes a pass for everybody. |
 
 [Pass rewards](rewards.md) explains numbers, costs and times. You can ask like this:
 
 ```
 /mcpass ask Create a pass summer with the items in my inventory that ends in 30 days
+/mcpass ask Add a backpack with 27 slots and 5 diamonds to the pass summer for 500 points each
+/mcpass ask Put a diamond sword named Excalibur with sharpness 5 at number 44 of the pass summer
 /mcpass ask What is in the pass summer and when does it end?
 /mcpass ask Make number 44 of the pass summer cost 30 gold blocks and 10 zombies
 /mcpass ask Delete the pass summer
@@ -80,6 +83,7 @@ restricted.
 | `mcpass_create_pass` | `mcpass.tool.mcpass_create_pass` | `op` |
 | `mcpass_edit_pass` | `mcpass.tool.mcpass_edit_pass` | `op` |
 | `mcpass_add_rewards` | `mcpass.tool.mcpass_add_rewards` | `op` |
+| `mcpass_list_reward_items` | `mcpass.tool.mcpass_list_reward_items` | `op` |
 | `mcpass_edit_reward` | `mcpass.tool.mcpass_edit_reward` | `op` |
 | `mcpass_delete_pass` | `mcpass.tool.mcpass_delete_pass` | `op` |
 

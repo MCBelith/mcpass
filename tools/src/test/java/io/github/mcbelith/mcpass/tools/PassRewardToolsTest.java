@@ -30,7 +30,7 @@ class PassRewardToolsTest {
 
     @Test
     void onlyReadingNeedsNoConfirmation() {
-        assertEquals(List.of("mcpass_read_pass"), tools.stream().filter(tool -> !tool.needsConfirmation())
+        assertEquals(List.of("mcpass_list_reward_items", "mcpass_read_pass"), tools.stream().filter(tool -> !tool.needsConfirmation())
             .map(AgentTool::getName).toList());
         for (AgentTool tool : tools) {
             assertEquals("mcpass.tool." + tool.getName(), tool.getPermission());
@@ -47,9 +47,21 @@ class PassRewardToolsTest {
         call("mcpass_edit_reward", Map.of("pass", "gold", "page", 2, "numbers", "10,12", "item", "hand"));
         call("mcpass_delete_pass", Map.of("pass", "gold"));
         call("mcpass_unlock_reward", Map.of("number", 44));
-        assertEquals(List.of("create[" + PLAYER + ", gold, {ends=30d}, true]", "read[" + PLAYER + ", gold, 1]",
+        assertEquals(List.of("create[" + PLAYER + ", gold, {ends=30d}, true, []]", "read[" + PLAYER + ", gold, 1]",
             "edit[gold, {cost=free}]", "capture[" + PLAYER + ", gold, 0]",
             "editReward[" + PLAYER + ", gold, 2, 10,12, , hand]", "delete[gold]", "unlock[" + PLAYER + ", 1, 44]"), asked);
+    }
+
+    @Test
+    void rewardsAreNamedAsAListOrAText() {
+        call("mcpass_add_rewards", Map.of("pass", "gold", "items", List.of("44=diamond:5", " mcbackpack:backpack_27 "),
+            "cost", "points:5"));
+        call("mcpass_add_rewards", Map.of("pass", "gold", "page", 2, "items", "diamond:5, emerald"));
+        call("mcpass_add_rewards", Map.of("pass", "gold", "items", "bow[enchantments={power:1,flame:1}]"));
+        call("mcpass_list_reward_items", Map.of());
+        assertEquals(List.of("add[" + PLAYER + ", gold, 0, [44=diamond:5, mcbackpack:backpack_27], points:5]",
+            "add[" + PLAYER + ", gold, 2, [diamond:5, emerald], ]",
+            "add[" + PLAYER + ", gold, 0, [bow[enchantments={power:1,flame:1}]], ]", "listItems[" + PLAYER + "]"), asked);
     }
 
     private void call(String name, Map<String, Object> arguments) {

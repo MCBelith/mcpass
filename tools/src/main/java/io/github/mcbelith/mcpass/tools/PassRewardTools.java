@@ -3,6 +3,7 @@ package io.github.mcbelith.mcpass.tools;
 import io.github.mcengine.mclibs.api.agent.AgentTool;
 import io.github.mcengine.mclibs.api.agent.ToolCaller;
 import io.github.mcengine.mclibs.common.agent.ToolArguments;
+import java.util.Collection;
 
 import java.util.HashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
+import java.util.stream.Stream;
 
 /** The tools that create, read, edit and delete passes with their rewards. */
 public final class PassRewardTools {
@@ -22,6 +24,14 @@ public final class PassRewardTools {
         + "collect:emerald:300, craft:bread:16, fish:any:5, eat:apple:3, walk_chunks:250, play_minutes:60. free is nothing";
     private static final String TIME_HELP = "now, none, a time from now such as 30d or 1d12h, a date such as 2027-02-01, or "
         + "2027-02-01T18:00";
+
+    private static final String ITEM_HELP = "a plain item such as diamond:5; an item of a plugin by the name that "
+        + "mcpass_list_reward_items gives, such as mcbackpack:backpack_27, never player_head or paper for it; an item with "
+        + "data as in the give command, such as diamond_sword[custom_name='Excalibur',enchantments={sharpness:5}]; slot:10 "
+        + "for one in the calling player's inventory; or hand for the one they hold";
+    private static final String ITEMS = "\"items\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":"
+        + "\"The rewards, one text for each, with a number in front to choose its place, such as 44=diamond:5. Each is "
+        + ITEM_HELP + "\"}";
 
     private static final String PASS = string("pass", "The pass id, one word");
     private static final String PAGE = "\"page\":{\"type\":\"integer\",\"minimum\":1,\"description\":\"The page, 1 when left out\"}";
@@ -40,11 +50,14 @@ public final class PassRewardTools {
      */
     public static List<AgentTool> all(PassRewardPort port) {
         return List.of(
-            tool("mcpass_create_pass", "Create a pass. from_inventory copies the items at 10 to 16 and 18 to 44 of the "
+            tool("mcpass_create_pass", "Create a pass, with its rewards in items. from_inventory copies the items at 10 to 16 and 18 to 44 of the "
                     + "calling player's inventory to page 1 as its rewards; the player keeps the items.",
-                PASS + "," + SETTINGS + ",\"from_inventory\":{\"type\":\"boolean\"}", "\"pass\"", true,
+                PASS + "," + SETTINGS + "," + ITEMS + ",\"from_inventory\":{\"type\":\"boolean\"}", "\"pass\"", true,
                 (arguments, caller) -> port.create(player(caller), text(arguments, "pass"), values(arguments),
-                    Boolean.parseBoolean(text(arguments, "from_inventory")))),
+                    Boolean.parseBoolean(text(arguments, "from_inventory")), items(arguments))),
+            tool("mcpass_list_reward_items", "List the items of plugins, such as backpacks, and the items in the calling "
+                    + "player's inventory that can be a reward. Read it before you use an item that is not a plain one.",
+                "", "", false, (arguments, caller) -> port.listItems(player(caller))),
             tool("mcpass_read_pass", "Read a pass: its rewards on one page with their numbers and costs, when it started, when "
                     + "it ends or that it has no end, and how far the calling player is.",
                 PASS + "," + PAGE, "\"pass\"", false,
@@ -52,15 +65,19 @@ public final class PassRewardTools {
             tool("mcpass_edit_pass", "Change the name, head, start, end or default cost of a pass. Give only what changes.",
                 PASS + "," + SETTINGS, "\"pass\"", true,
                 (arguments, caller) -> port.edit(text(arguments, "pass"), values(arguments))),
-            tool("mcpass_add_rewards", "Copy the items at 10 to 16 and 18 to 44 of the calling player's inventory to a pass, "
-                    + "each to the same number. Without a page they go to a new one; on a page, other rewards stay.",
-                PASS + "," + PAGE.replace(", 1 when left out", ", a new one when left out"), "\"pass\"", true,
-                (arguments, caller) -> port.capture(player(caller), text(arguments, "pass"), page(arguments, 0))),
-            tool("mcpass_edit_reward", "Change the cost, the item, or both, of rewards on a page of a pass.",
+            tool("mcpass_add_rewards", "Add rewards to a pass. Other rewards stay. Without items it copies everything at 10 to "
+                    + "16 and 18 to 44 of the calling player's inventory, each to the same number.",
+                PASS + "," + PAGE.replace(", 1 when left out", "; left out, there is always room") + "," + ITEMS + ","
+                    + string("cost", "What each of the items costs, left out for the cost of the pass. " + COST_HELP),
+                "\"pass\"", true,
+                (arguments, caller) -> items(arguments).isEmpty()
+                    ? port.capture(player(caller), text(arguments, "pass"), page(arguments, 0))
+                    : port.add(player(caller), text(arguments, "pass"), page(arguments, 0), items(arguments),
+                        text(arguments, "cost"))),
+            tool("mcpass_edit_reward", "Change the cost, the item, or both, of rewards that are on a page of a pass.",
                 PASS + "," + PAGE + "," + string("numbers", "Which rewards: 10, 10,12, 18-44 or all. 9 and 17 do not exist") + ","
                     + string("cost", "The new cost, or default for the cost of the pass. " + COST_HELP) + ","
-                    + string("item", "The new item: hand for the one the calling player holds, slot:10 for one in their "
-                        + "inventory, a plain one such as diamond:5, or remove"),
+                    + string("item", "The new item, or remove. It is " + ITEM_HELP),
                 "\"pass\",\"numbers\"", true,
                 (arguments, caller) -> port.editReward(player(caller), text(arguments, "pass"), page(arguments, 1),
                     text(arguments, "numbers"), text(arguments, "cost"), text(arguments, "item"))),
@@ -90,6 +107,15 @@ public final class PassRewardTools {
             }
         }
         return values;
+    }
+
+    /** Reads a list. Some models send one text with commas instead, which only data in brackets may hold. */
+    private static List<String> items(Map<String, Object> arguments) {
+        Object given = arguments.get("items");
+        String text = text(arguments, "items");
+        Stream<?> items = given instanceof Collection<?> list ? list.stream()
+            : text.contains("[") ? Stream.of(text) : Stream.of(text.split("[,\\n]"));
+        return items.map(item -> String.valueOf(item).trim()).filter(item -> !item.isEmpty()).toList();
     }
 
     private static UUID player(ToolCaller caller) {

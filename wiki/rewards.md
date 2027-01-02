@@ -40,6 +40,21 @@ time, but only one is active. Click the head in the middle to make the pass you 
 `/mcpass editor` changes the items by hand, see [the editor](editor.md). The AI can do all of this too, see
 [AI tools](ai-tools.md).
 
+## Items the AI can use
+
+The AI names an item, and the server makes it. So an item of a plugin is the real one with all its data, and the AI never
+writes that data itself.
+
+| Item | Example |
+|---|---|
+| A plain item | `diamond:5` |
+| An item of a plugin | `mcbackpack:backpack_27`. It works for every plugin that offers its items through MCLibs, such as MCBackpack 4.14.0 or newer. |
+| An item with data, as in the give command | `diamond_sword[custom_name='Excalibur',enchantments={sharpness:5}]` |
+| An item you have, copied exactly | the one in your hand, or `slot:10` in your inventory |
+
+Every player gets a copy of a reward. A backpack that somebody used cannot be a reward, because every copy would open the
+same backpack. Use a new one: each player who opens it gets a backpack of their own.
+
 ## Costs
 
 A cost is a list of parts with spaces between them, as many as you need:

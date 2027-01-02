@@ -1,5 +1,6 @@
 package io.github.mcbelith.mcpass.tools;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -18,8 +19,20 @@ public interface PassRewardPort {
      */
     CompletableFuture<String> edit(String passId, Map<String, String> changes);
 
-    /** Creates a pass with the same values, and with the items of the player when they are wanted. */
-    CompletableFuture<String> create(UUID player, String passId, Map<String, String> values, boolean fromInventory);
+    /** Creates a pass with the same values, with the items of the player when they are wanted, and with items by name. */
+    CompletableFuture<String> create(UUID player, String passId, Map<String, String> values, boolean fromInventory,
+                                     List<String> items);
+
+    /**
+     * Adds rewards by name at free places.
+     * @param page The page, 0 for the last one, or a new one when it is full.
+     * @param items The items, each with its number in front or not, such as {@code 44=diamond:5}.
+     * @param cost What each costs; blank for the cost of the pass.
+     */
+    CompletableFuture<String> add(UUID player, String passId, int page, List<String> items, String cost);
+
+    /** Lists the items of plugins and of the player's inventory that a reward can be. */
+    CompletableFuture<String> listItems(UUID player);
 
     /** Tells what is on a page of a pass, what it costs, when the pass runs and how far the player is. */
     CompletableFuture<String> read(UUID player, String passId, int page);
