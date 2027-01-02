@@ -1,8 +1,11 @@
 package io.github.mcbelith.mcpass.common.central;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
+import io.github.mcbelith.mcpass.api.model.PassSeason;
+import io.github.mcbelith.mcpass.api.model.RewardSlot;
 import io.github.mcengine.mclibs.api.account.Account;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +16,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -87,6 +91,44 @@ class MCPassCentralServerTest {
         assertEquals("POST " + PASSES + "/vip/level {\"expected\":1,\"level\":2}", request);
         status = 409;
         assertFalse(central.compareAndSetLevel(PLAYER, "vip", 1, 2).join());
+    }
+
+    @Test
+    void rewardsUseTheirRoutes() {
+        PassRewardStore rewards = central.rewards();
+        RewardSlot slot = new RewardSlot(2, 44);
+        sends("PUT " + DEFINITIONS + "/vip/season {\"startsAt\":5,\"endsAt\":null,\"cost\":\"points:1\"}",
+            rewards.saveSeason("vip", new PassSeason(Instant.ofEpochMilli(5), null, "points:1")));
+        sends("PUT " + DEFINITIONS + "/vip/costs/2/44 {\"cost\":\"free\"}", rewards.saveCost("vip", slot, "free"));
+        sends("DELETE " + DEFINITIONS + "/vip/costs/2/44", rewards.saveCost("vip", slot, null));
+        sends("DELETE " + PASSES + "/vip/rewards/2/44", rewards.releaseReward(PLAYER, "vip", slot));
+        sends("POST " + PASSES + "/vip/progress {\"amounts\":{\"kill:cow\":3}}",
+            rewards.addProgress(PLAYER, "vip", Map.of("kill:cow", 3L)));
+        sends("DELETE " + DEFINITIONS + "/vip", rewards.deletePass("vip"));
+
+        status = 200;
+        reply = "{\"changed\":true}";
+        assertTrue(rewards.claimReward(PLAYER, "vip", slot).join());
+        assertEquals("POST " + PASSES + "/vip/rewards/2/44 {}", request);
+        assertTrue(rewards.collectReward(PLAYER, "vip", slot, true).join());
+        assertEquals("PUT " + PASSES + "/vip/rewards/2/44 {\"collected\":true}", request);
+        reply = "{\"changed\":false}";
+        assertFalse(rewards.takePoints(PLAYER, "vip", 9).join());
+        assertEquals("POST " + PASSES + "/vip/points/take {\"points\":9}", request);
+
+        reply = "{\"startsAt\":null,\"endsAt\":7,\"cost\":\"\"}";
+        assertEquals(new PassSeason(null, Instant.ofEpochMilli(7), ""), rewards.getSeason("vip").join().orElseThrow());
+        reply = "[{\"page\":2,\"slot\":44,\"cost\":\"free\"}]";
+        assertEquals(Map.of(slot, "free"), rewards.getCosts("vip").join());
+        reply = "[{\"page\":2,\"slot\":44,\"collected\":true}]";
+        assertEquals(Map.of(slot, true), rewards.getRewards(PLAYER, "vip").join());
+        reply = "{\"kill:cow\":3}";
+        assertEquals(Map.of("kill:cow", 3L), rewards.getProgress(PLAYER, "vip").join());
+
+        status = 404;
+        assertTrue(rewards.getSeason("vip").join().isEmpty());
+        status = 500;
+        assertThrows(CompletionException.class, () -> rewards.takePoints(PLAYER, "vip", 9).join());
     }
 
     @Test

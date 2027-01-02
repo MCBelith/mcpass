@@ -3,12 +3,21 @@ package io.github.mcbelith.mcpass.common;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
+import io.github.mcbelith.mcpass.api.model.PassSeason;
+import io.github.mcbelith.mcpass.api.model.RewardSlot;
 import io.github.mcbelith.mcpass.common.level.LevelPurchase;
 import io.github.mcbelith.mcpass.common.level.PassLevelService;
+import io.github.mcbelith.mcpass.common.reward.PassCatalog;
+import io.github.mcbelith.mcpass.common.reward.PassRewardService;
+import io.github.mcbelith.mcpass.common.reward.PassRewards;
+import io.github.mcbelith.mcpass.common.reward.PassTaskTracker;
+import io.github.mcbelith.mcpass.common.reward.RewardResult;
+import io.github.mcbelith.mcpass.common.reward.TaskType;
 import io.github.mcengine.mclibs.api.account.Account;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -35,15 +44,28 @@ public final class MCPassProvider {
 
     private final IMCPassDB database;
     private final PassLevelService levels;
+    private final PassRewardService rewards;
+    private final PassCatalog catalog;
+    private final PassActivation activation;
+    private final PassTaskTracker tracker;
 
     /**
      * MCPass builds the only provider. Other plugins load it from the {@code ServicesManager}.
      * @param database The storage backend.
      * @param levels The level sales.
+     * @param rewards Unlocks rewards.
+     * @param catalog Changes when passes run and what they cost.
+     * @param activation Switches the active pass.
+     * @param tracker Counts what accounts do for their active pass.
      */
-    public MCPassProvider(IMCPassDB database, PassLevelService levels) {
+    public MCPassProvider(IMCPassDB database, PassLevelService levels, PassRewardService rewards, PassCatalog catalog,
+                          PassActivation activation, PassTaskTracker tracker) {
         this.database = Objects.requireNonNull(database, "database");
         this.levels = Objects.requireNonNull(levels, "levels");
+        this.rewards = Objects.requireNonNull(rewards, "rewards");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.activation = Objects.requireNonNull(activation, "activation");
+        this.tracker = Objects.requireNonNull(tracker, "tracker");
     }
 
     /**
@@ -104,7 +126,7 @@ public final class MCPassProvider {
      *         ended; the active pass then stays as it was.
      */
     public CompletableFuture<Void> setActivePass(Account account, String mcpassId) {
-        return PassActivation.activate(database, account, PassCodes.lower(mcpassId));
+        return activation.activate(account, PassCodes.lower(mcpassId));
     }
 
     /**
@@ -113,7 +135,7 @@ public final class MCPassProvider {
      * @return Completes when cleared.
      */
     public CompletableFuture<Void> clearActivePass(Account account) {
-        return database.clearActivePass(account);
+        return activation.clear(account);
     }
 
     /**
@@ -278,5 +300,89 @@ public final class MCPassProvider {
      */
     public CompletableFuture<Integer> getPassItemPageCount(String passId) {
         return database.getPassItemPageCount(PassCodes.lower(passId));
+    }
+
+    /**
+     * Reads the rewards of a pass as an account sees them: costs, what is unlocked and what it did so far.
+     * @param account The account, which does not have to own the pass.
+     * @param passId The pass id, in any case.
+     * @return The rewards. The items are the pages of {@link #getPassItems}.
+     */
+    public CompletableFuture<PassRewards> getRewards(Account account, String passId) {
+        return rewards.read(account, PassCodes.lower(passId));
+    }
+
+    /**
+     * Unlocks a reward of the active pass for a player, takes what it costs and hands it out. A reward that is paid already is
+     * only handed out. One reward runs at a time for an account.
+     * @param account The account of a player who is online.
+     * @param passId The pass id, in any case.
+     * @param slot The place of the reward.
+     * @return The outcome, told by its status. The future itself does not fail.
+     */
+    public CompletableFuture<RewardResult> unlockReward(Account account, String passId, RewardSlot slot) {
+        return rewards.unlock(account, PassCodes.lower(passId), slot);
+    }
+
+    /**
+     * Counts something an account did that only your plugin knows, for a cost such as {@code task:boss_fight:3}. MCPass counts
+     * the other types itself. It counts only while the account is online and its active pass asks for it.
+     * @param account The account.
+     * @param type The type, {@link TaskType#TASK} for your own.
+     * @param target The name after the type, in any case.
+     * @param amount How often, at least 1.
+     */
+    public void countTask(Account account, TaskType type, String target, long amount) {
+        tracker.count(account, type, target, amount);
+    }
+
+    /**
+     * Reads when a pass runs and what its rewards cost by default.
+     * @param passId The pass id, in any case.
+     * @return The season. When nobody set one, it is always open and costs what the settings say.
+     */
+    public CompletableFuture<PassSeason> getPassSeason(String passId) {
+        return catalog.season(PassCodes.lower(passId));
+    }
+
+    /**
+     * Sets when a pass runs and what its rewards cost by default.
+     * @param passId The pass id, in any case.
+     * @param season The start, the end and the cost.
+     * @return Completes when stored. Fails with {@link IllegalArgumentException} when the pass is unknown, the cost is not
+     *         understood or the end is not after the start.
+     */
+    public CompletableFuture<Void> savePassSeason(String passId, PassSeason season) {
+        return catalog.saveSeason(PassCodes.lower(passId), season);
+    }
+
+    /**
+     * Reads the costs of the rewards that have one of their own.
+     * @param passId The pass id, in any case.
+     * @return The costs by place.
+     */
+    public CompletableFuture<Map<RewardSlot, String>> getRewardCosts(String passId) {
+        return catalog.costs(PassCodes.lower(passId));
+    }
+
+    /**
+     * Gives rewards a cost of their own.
+     * @param passId The pass id, in any case.
+     * @param slots The places.
+     * @param cost The cost, such as {@code points:1000 item:iron_ingot:22 kill:zombie:10}, {@code free} for nothing, or null to
+     *             use the cost of the pass again.
+     * @return Completes when stored. Fails with {@link IllegalArgumentException} for an unknown pass or cost.
+     */
+    public CompletableFuture<Void> saveRewardCost(String passId, Collection<RewardSlot> slots, String cost) {
+        return catalog.saveCost(PassCodes.lower(passId), slots, cost);
+    }
+
+    /**
+     * Deletes a pass with its rewards, and takes it from every account that owns it. This cannot be undone.
+     * @param passId The pass id, in any case.
+     * @return Completes when deleted. Fails with {@link IllegalArgumentException} for an unknown pass.
+     */
+    public CompletableFuture<Void> deletePass(String passId) {
+        return catalog.delete(PassCodes.lower(passId));
     }
 }

@@ -197,6 +197,12 @@ public interface IMCPassDB {
     CompletableFuture<Void> savePassCurrency(String passId, String currency, long levelCost, int maxLevel);
 
     /**
+     * Gets what this backend keeps about the rewards of passes.
+     * @return The reward storage, which closes with this backend.
+     */
+    PassRewardStore rewards();
+
+    /**
      * Closes the backend, after waiting a limited time for the work already
      * asked for.
      */

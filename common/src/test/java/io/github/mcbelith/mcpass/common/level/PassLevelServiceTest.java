@@ -3,7 +3,9 @@ package io.github.mcbelith.mcpass.common.level;
 import io.github.mcengine.mclibs.api.account.Account;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
+import io.github.mcbelith.mcpass.common.PassServices;
 import io.github.mcbelith.mcpass.common.db.SQLiteDB;
+import io.github.mcbelith.mcpass.common.reward.RewardHands;
 import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +54,8 @@ class PassLevelServiceTest {
         db.initializeSchema().join();
         economy = new FakeEconomy();
         service = new PassLevelService(db, economy, PluginLog.to(entry -> { }));
-        provider = new MCPassProvider(db, service);
+        db.rewards().initializeRewards().join();
+        provider = new PassServices(db, db.rewards(), economy, mock(RewardHands.class), PluginLog.to(entry -> { }), "free").provider();
         account = Account.player(UUID.randomUUID());
         provider.savePassDefinition("season1", "").join();
         provider.setActivePass(account, "season1").join();
@@ -260,6 +263,13 @@ class PassLevelServiceTest {
             }
             balances.put(currency, balance - amount);
             payments.add(currency + ":" + amount + ":" + referenceType + ":" + referenceId);
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public CompletableFuture<Void> deposit(Account account, String currency, long amount,
+                                               String referenceType, String referenceId) {
+            balances.merge(currency, amount, Long::sum);
             return CompletableFuture.completedFuture(null);
         }
     }

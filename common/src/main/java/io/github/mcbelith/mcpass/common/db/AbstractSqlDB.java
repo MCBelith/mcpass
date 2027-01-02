@@ -1,6 +1,7 @@
 package io.github.mcbelith.mcpass.common.db;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
@@ -44,6 +45,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
 
     private final SqlDialect dialect;
     private final SqlRunner sql;
+    private final PassRewardStore rewards;
 
     /**
      * Creates the backend.
@@ -56,6 +58,7 @@ public abstract class AbstractSqlDB implements IMCPassDB {
     AbstractSqlDB(SqlDialect dialect, String driver, SqlRunner.ConnectionSource connections, int poolSize) {
         this.dialect = dialect;
         this.sql = new SqlRunner(connections, poolSize, "MCPass-" + dialect);
+        this.rewards = new SqlPassRewards(dialect, sql);
         try {
             Class.forName(driver);
         } catch (ClassNotFoundException e) {
@@ -213,6 +216,11 @@ public abstract class AbstractSqlDB implements IMCPassDB {
                 ps.setInt(3, Math.max(0, maxLevel));
                 ps.setString(4, passId);
             }).thenAccept(rows -> { });
+    }
+
+    @Override
+    public PassRewardStore rewards() {
+        return rewards;
     }
 
     @Override

@@ -11,6 +11,7 @@ import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.UpdateOptions;
 import com.mongodb.client.model.Updates;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcbelith.mcpass.common.model.SimpleMCPass;
@@ -54,6 +55,7 @@ public class MongoDB implements IMCPassDB {
     private final MongoCollection<Document> passes;
     private final MongoCollection<Document> definitions;
     private final MongoCollection<Document> items;
+    private final PassRewardStore rewards;
     private final ExecutorService executor =
         Executors.newFixedThreadPool(4, Thread.ofPlatform().daemon().name("MCPass-MongoDB-", 1).factory());
 
@@ -78,6 +80,7 @@ public class MongoDB implements IMCPassDB {
         this.passes = database.getCollection("mcpass_accounts");
         this.definitions = database.getCollection("mcpass_id");
         this.items = database.getCollection("mcpass_items");
+        this.rewards = new MongoPassRewards(database, executor);
     }
 
     @Override
@@ -216,6 +219,11 @@ public class MongoDB implements IMCPassDB {
             Updates.set("currency", currency == null ? "" : currency),
             Updates.set("level_cost", Math.max(0L, levelCost)),
             Updates.set("max_level", Math.max(0, maxLevel))))));
+    }
+
+    @Override
+    public PassRewardStore rewards() {
+        return rewards;
     }
 
     @Override

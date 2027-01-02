@@ -3,6 +3,7 @@ package io.github.mcbelith.mcpass.common.central;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
 import io.github.mcbelith.mcpass.api.model.MCPass;
 import io.github.mcbelith.mcpass.api.model.MCPassDefinition;
 import io.github.mcengine.mclibs.api.account.Account;
@@ -34,6 +35,7 @@ public class MCPassCentralServer implements IMCPassDB {
 
     private final CentralHttpClient http;
     private final int timeoutSeconds;
+    private final PassRewardStore rewards;
 
     /** The changes still on their way, waited for on shutdown. */
     private final Set<CompletableFuture<?>> pendingWrites = ConcurrentHashMap.newKeySet();
@@ -49,6 +51,7 @@ public class MCPassCentralServer implements IMCPassDB {
     public MCPassCentralServer(String baseUrl, String token, int timeoutSeconds) {
         this.http = new CentralHttpClient(baseUrl, token, Duration.ofSeconds(timeoutSeconds));
         this.timeoutSeconds = timeoutSeconds;
+        this.rewards = new CentralPassRewards(http, this::track);
     }
 
     /** Checks that the server answers; it creates its own schema. */
@@ -187,6 +190,11 @@ public class MCPassCentralServer implements IMCPassDB {
         return write("PUT", definition(passId) + "/currency", body);
     }
 
+    @Override
+    public PassRewardStore rewards() {
+        return rewards;
+    }
+
     /** Waits for the changes still on their way, then closes the client. */
     @Override
     public void shutdown() {
@@ -223,7 +231,7 @@ public class MCPassCentralServer implements IMCPassDB {
         return PREFIX + "/accounts/" + encode(account.type()) + "/" + account.uuid() + "/passes";
     }
 
-    private static String pass(Account account, String mcpassId) {
+    static String pass(Account account, String mcpassId) {
         return passes(account) + "/" + encode(mcpassId);
     }
 
@@ -231,7 +239,7 @@ public class MCPassCentralServer implements IMCPassDB {
         return passes(account) + "/active";
     }
 
-    private static String definition(String passId) {
+    static String definition(String passId) {
         return DEFINITIONS + "/" + encode(passId);
     }
 
