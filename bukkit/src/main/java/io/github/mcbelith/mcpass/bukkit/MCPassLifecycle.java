@@ -116,7 +116,7 @@ final class MCPassLifecycle {
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
 
-        orders = new PassOrders(plugin, passes, heads);
+        orders = new PassOrders(plugin, passes, heads, scheduler, PluginLogs.of(plugin));
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
             new PassAdminCommands(plugin, scheduler, definitions, editor, selection, orders, replies),
             new PassLevelCommands(passes, replies)));
@@ -124,7 +124,7 @@ final class MCPassLifecycle {
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
         AgentCommands.enable(plugin, "mcpass", "mcpass");
         PluginLogs.enable(plugin, "mcpass", "mcpass");
-        for (Listener listener : List.of(new MCPassListener(plugin, passes, replies), new MCPassGuiListener(menu),
+        for (Listener listener : List.of(new MCPassListener(plugin, passes, replies, scheduler, PluginLogs.of(plugin)), new MCPassGuiListener(menu),
                 new PassEditorListener(selection, editor))) {
             plugin.getServer().getPluginManager().registerEvents(listener, plugin);
         }

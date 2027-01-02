@@ -26,7 +26,7 @@ final class PassHelp {
         if (sender.hasPermission(PassPermissions.EDITOR) && sender.hasPermission(PassPermissions.CREATE)) {
             sender.sendMessage("§8  §7(naming a pass that does not exist creates it)");
         }
-        line(sender, PassPermissions.ADMIN, "give <passId> [player] §7— give a pass activation head");
+        line(sender, PassPermissions.ADMIN, "give <passId> [player] [amount] §7— give pass keys, which can be traded");
         line(sender, PassPermissions.ADMIN, "texture <passId> <base64> §7— set a pass head texture");
         line(sender, PassPermissions.ADMIN,
             "currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");

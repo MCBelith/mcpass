@@ -12,6 +12,9 @@ public interface PassOrderPort {
     /** Gives an online player a pass the server defines. */
     CompletableFuture<String> give(String player, String passId);
 
+    /** Gives an online player keys of a pass the server defines; whoever uses one claims the pass. */
+    CompletableFuture<String> giveKey(String player, String passId, int amount);
+
     /** Adds points to a pass an online player owns. */
     CompletableFuture<String> givePoints(String player, String passId, int amount);
 

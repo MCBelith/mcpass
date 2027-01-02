@@ -39,6 +39,9 @@ thread.
   no activate command. `/mcpass get <passId>` gives you the head of a pass you own, one at a
   time, and it works only for you. The node `mcpass.get.any` (operators) gets the head of any
   pass. A pass that has ended cannot be activated and sells no levels.
+- **Pass keys.** Operators hand out keys with `/mcpass give <passId> [player] [amount]`.
+  Whoever right-clicks a key claims the pass and the key is used up, so players can use
+  it, give it away or sell it.
 - **One active pass.** Owning many passes is fine; activating one automatically
   deactivates the others.
 - **Account-bound.** Every pass row is keyed by `(account_type, account_uuid)`:

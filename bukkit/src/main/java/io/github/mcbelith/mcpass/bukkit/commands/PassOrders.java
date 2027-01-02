@@ -1,12 +1,16 @@
 package io.github.mcbelith.mcpass.bukkit.commands;
 
 import io.github.mcbelith.mcpass.bukkit.gui.PassHeadResolver;
+import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcbelith.mcpass.common.PassCodes;
 import io.github.mcbelith.mcpass.common.PassEndedException;
 import io.github.mcbelith.mcpass.common.level.LevelPurchase;
 import io.github.mcbelith.mcpass.tools.PassOrderPort;
 import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
+import io.github.mcengine.mclibs.common.log.LogDraft;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
@@ -23,20 +27,28 @@ public final class PassOrders implements PassOrderPort {
 
     private static final int MAX_NAME = 64;
     private static final int MAX_ID = 255;
+    private static final int MAX_KEYS = 64;
 
     private final Plugin plugin;
     private final MCPassProvider passes;
     private final PassHeadResolver heads;
+    private final PlatformScheduler scheduler;
+    private final PluginLog log;
 
     /**
      * @param plugin The MCPass plugin.
      * @param passes The MCPass API.
      * @param heads The heads and names the menus show.
+     * @param scheduler Hands out items on the player's thread.
+     * @param log Where given keys are written.
      */
-    public PassOrders(Plugin plugin, MCPassProvider passes, PassHeadResolver heads) {
+    public PassOrders(Plugin plugin, MCPassProvider passes, PassHeadResolver heads, PlatformScheduler scheduler,
+                      PluginLog log) {
         this.plugin = plugin;
         this.passes = passes;
         this.heads = heads;
+        this.scheduler = scheduler;
+        this.log = log;
     }
 
     @Override
@@ -45,6 +57,19 @@ public final class PassOrders implements PassOrderPort {
             ? done("Error: " + target.getName() + " already has the pass " + id + ".")
             : passes.createPass(account(target), id)
                 .thenApply(v -> "Gave " + target.getName() + " the pass " + id + ".")));
+    }
+
+    @Override
+    public CompletableFuture<String> giveKey(String player, String passId, int amount) {
+        if (amount < 1 || amount > MAX_KEYS) {
+            return done("Error: The amount of keys is a whole number from 1 to " + MAX_KEYS + ".");
+        }
+        return toOwner(player, passId, (target, id) -> {
+            scheduler.runForEntity(target, () -> PassHeadItem.giveKeys(plugin, target, id, amount));
+            log.record(LogDraft.audit("pass.key_given").player(target.getUniqueId()).with("pass", id)
+                .with("amount", amount));
+            return done("Gave " + target.getName() + " " + amount + " key(s) of the pass " + id + ".");
+        });
     }
 
     @Override

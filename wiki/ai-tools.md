@@ -16,11 +16,12 @@ MCPass runs exactly the same and registers nothing.
 | `mcpass_unlock_level` | none | Buys the next level of the caller's own active pass. |
 | `mcpass_activate_pass` | `pass` | Makes a pass the caller owns their active one. |
 | `mcpass_give_pass` | `player`, `pass` | Gives an online player a pass. Also a reward of other plugins. |
+| `mcpass_give_key` | `player`, `pass`, `amount` | Gives an online player tradable keys of a pass; `amount` is 1 to 64, 1 when left out. Also a reward of other plugins. |
 | `mcpass_give_points` | `player`, `pass`, `amount` | Adds points to a pass an online player owns. Also a reward of other plugins. |
 | `mcpass_create_pass` | `pass`, `head_texture` | Creates a pass. |
 | `mcpass_rename_pass` | `pass`, `name` | Changes the name players see; the id stays. |
 
-All are filed under the `mcpass` MCAgents category, and the two rewards also under `reward`.
+All are filed under the `mcpass` MCAgents category, and the three rewards also under `reward`.
 A person confirms every tool that changes something.
 
 ## Whose data a tool reads
@@ -57,6 +58,7 @@ restricted.
 | `mcpass_unlock_level` | `mcpass.tool.mcpass_unlock_level` | `true` |
 | `mcpass_activate_pass` | `mcpass.tool.mcpass_activate_pass` | `true` |
 | `mcpass_give_pass` | `mcpass.tool.mcpass_give_pass` | `op` |
+| `mcpass_give_key` | `mcpass.tool.mcpass_give_key` | `op` |
 | `mcpass_give_points` | `mcpass.tool.mcpass_give_points` | `op` |
 | `mcpass_create_pass` | `mcpass.tool.mcpass_create_pass` | `op` |
 | `mcpass_rename_pass` | `mcpass.tool.mcpass_rename_pass` | `op` |
@@ -83,6 +85,8 @@ Both need `mcpass.log`, which operators have. Whoever has it can also ask the AI
 | --- | --- | --- |
 | `pass.level_bought` | event | A player bought a level: the pass, the level, the price, and why it was refused. |
 | `pass.given` | audit | A player got a pass. |
+| `pass.key_given` | audit | A player got pass keys: the pass and how many. |
+| `pass.key_used` | audit | A player claimed a pass with a key. |
 | `pass.activated` | audit | A pass became the active one. |
 | `pass.deactivated` | audit | The active pass was cleared. |
 | `pass.points_added` | audit | Points were added or taken. |

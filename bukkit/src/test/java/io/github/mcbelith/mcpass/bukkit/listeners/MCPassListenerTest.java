@@ -3,6 +3,8 @@ package io.github.mcbelith.mcpass.bukkit.listeners;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.common.MCPassProvider;
 import io.github.mcengine.mclibs.api.account.Account;
+import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -11,12 +13,14 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -24,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -38,6 +44,7 @@ class MCPassListenerTest {
     private final MCPassProvider passes = mock(MCPassProvider.class);
     private final Player player = mock(Player.class);
     private final Account account = Account.player(UUID.randomUUID());
+    private final PlayerInventory inventory = mock(PlayerInventory.class);
     private MCPassListener listener;
 
     @BeforeEach
@@ -46,7 +53,15 @@ class MCPassListenerTest {
         when(plugin.getName()).thenReturn("MCPass");
         when(player.getUniqueId()).thenReturn(account.uuid());
         when(passes.setActivePass(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
-        listener = new MCPassListener(plugin, passes, mock(Replies.class));
+        PlatformScheduler scheduler = mock(PlatformScheduler.class);
+        when(passes.hasPass(any(), any())).thenReturn(CompletableFuture.completedFuture(false));
+        doAnswer(call -> {
+            call.<Runnable>getArgument(1).run();
+            return null;
+        }).when(scheduler).runForEntity(any(), any());
+        when(player.getInventory()).thenReturn(inventory);
+        when(inventory.addItem(any(ItemStack.class))).thenReturn(new HashMap<>());
+        listener = new MCPassListener(plugin, passes, mock(Replies.class), scheduler, mock(PluginLog.class));
     }
 
     @Test
@@ -83,6 +98,32 @@ class MCPassListenerTest {
         verify(passes, never()).setActivePass(any(), any());
         listener.onInteract(rightClickAir(head));
         verify(passes).setActivePass(account, "vip");
+    }
+
+    @Test
+    @DisplayName("A key is used up when it gives the pass")
+    void keyIsUsed() {
+        ItemStack key = headOf("vip");
+        when(key.getAmount()).thenReturn(3);
+
+        listener.onInteract(rightClickAir(key));
+        verify(key).setAmount(2);
+        verify(inventory, never()).addItem(any(ItemStack.class));
+    }
+
+    @Test
+    @DisplayName("A key comes back to a player who already owns the pass, and when the pass cannot be given")
+    void keyComesBack() {
+        ItemStack key = headOf("vip");
+        when(passes.hasPass(account, "vip")).thenReturn(CompletableFuture.completedFuture(true));
+        listener.onInteract(rightClickAir(key));
+
+        when(passes.hasPass(account, "vip")).thenReturn(CompletableFuture.completedFuture(false));
+        when(passes.setActivePass(any(), any()))
+            .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("down")));
+        listener.onInteract(rightClickAir(key));
+
+        verify(inventory, times(2)).addItem(any(ItemStack.class));
     }
 
     private PlayerInteractEvent rightClickAir(ItemStack item) {

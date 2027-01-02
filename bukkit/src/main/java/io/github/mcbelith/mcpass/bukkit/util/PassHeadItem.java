@@ -18,6 +18,9 @@ import java.util.UUID;
 /**
  * The player head that activates a pass when right-clicked.
  *
+ * <p>A head bound to nobody is a key: whoever uses it claims the pass and the key is gone, so a player can use it,
+ * give it away or sell it. A head bound to one player stays theirs and is never used up.</p>
+ *
  * <p>The pass and the account type it activates for are tags in the head's
  * persistent data, never its name or lore, which players can change. A head can also be bound to
  * one player, so that it gives nobody else the pass.</p>
@@ -41,9 +44,42 @@ public final class PassHeadItem {
      * @param boundTo The only player it works for, null for everybody.
      */
     public static void give(Plugin plugin, Player player, String passId, UUID boundTo) {
-        player.getInventory().addItem(create(plugin, passId, boundTo)).values()
-            .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+        hand(player, create(plugin, passId, boundTo));
         player.sendMessage("§aYou received the activation head for pass §f" + passId + "§a.");
+    }
+
+    /**
+     * Gives a player keys of a pass and tells them. Call it on the thread that owns the player.
+     * @param plugin The MCPass plugin.
+     * @param player The player.
+     * @param passId The pass the keys claim.
+     * @param amount How many, 1 to 64.
+     */
+    public static void giveKeys(Plugin plugin, Player player, String passId, int amount) {
+        ItemStack keys = create(plugin, passId, null);
+        keys.setAmount(amount);
+        hand(player, keys);
+        player.sendMessage("§aYou received " + amount + " key(s) of the pass §f" + passId + "§a.");
+    }
+
+    /**
+     * Puts an item in the inventory, or at the player's feet when it is full.
+     * @param player The player.
+     * @param item The item.
+     */
+    public static void hand(Player player, ItemStack item) {
+        player.getInventory().addItem(item).values()
+            .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
+    }
+
+    /**
+     * Asks whether a head is a key, which is used up.
+     * @param plugin The MCPass plugin.
+     * @param head The pass head.
+     * @return True when the head is bound to nobody.
+     */
+    public static boolean isKey(Plugin plugin, ItemStack head) {
+        return tag(plugin, head, BOUND_TO_KEY).isEmpty();
     }
 
     /**
@@ -64,7 +100,8 @@ public final class PassHeadItem {
         ItemMeta meta = head.getItemMeta();
         if (meta != null) {
             meta.setDisplayName("§bPass: §f" + passId);
-            meta.setLore(List.of("§7Right-click to activate this pass", "§8Pass: §f" + passId));
+            meta.setLore(List.of(boundTo == null ? "§7Right-click to claim this pass. Used once; you may trade it."
+                : "§7Right-click to activate this pass", "§8Pass: §f" + passId));
             PersistentDataContainer tags = meta.getPersistentDataContainer();
             tags.set(new NamespacedKey(plugin, PASS_ID_KEY), PersistentDataType.STRING, passId);
             tags.set(new NamespacedKey(plugin, ACCOUNT_TYPE_KEY), PersistentDataType.STRING, AccountTypes.PLAYER);

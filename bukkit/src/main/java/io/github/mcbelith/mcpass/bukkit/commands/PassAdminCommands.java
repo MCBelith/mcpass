@@ -3,11 +3,9 @@ package io.github.mcbelith.mcpass.bukkit.commands;
 import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
 import io.github.mcbelith.mcpass.bukkit.gui.PassItemEditor;
 import io.github.mcbelith.mcpass.bukkit.gui.PassSelectionMenu;
-import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
 import io.github.mcbelith.mcpass.bukkit.util.Replies;
 import io.github.mcbelith.mcpass.tools.PassOrderPort;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -111,18 +109,15 @@ public final class PassAdminCommands {
     }
 
     void give(CommandSender sender, String[] args) {
+        String usage = "§cUsage: /mcpass give <passId> [player] [amount]";
         if (!CommandGuards.allowed(sender, PassPermissions.ADMIN, DENIED)
-                || !CommandGuards.check(sender, args.length >= 2, "§cUsage: /mcpass give <passId> [player]")) {
+                || !CommandGuards.check(sender,
+                    args.length >= 2 && (args.length < 4 || args[3].matches("[0-9]{1,3}")), usage)) {
             return;
         }
-        Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2])
-            : sender instanceof Player player ? player : null;
-        if (!CommandGuards.check(sender, target != null, args.length >= 3 ? "§cPlayer not found: " + args[2]
-                : "§cConsole must name a target: /mcpass give <passId> <player>")) {
-            return;
+        String target = args.length >= 3 ? args[2] : sender instanceof Player player ? player.getName() : null;
+        if (CommandGuards.check(sender, target != null, "§cConsole must name a target: /mcpass give <passId> <player>")) {
+            answer(sender, orders.giveKey(target, args[1], args.length >= 4 ? Integer.parseInt(args[3]) : 1));
         }
-        String passId = args[1].toLowerCase(Locale.ROOT);
-        scheduler.runForEntity(target, () -> PassHeadItem.give(plugin, target, passId, null));
-        sender.sendMessage("§aGave the §f" + passId + "§a pass head to §f" + target.getName() + "§a.");
     }
 }
