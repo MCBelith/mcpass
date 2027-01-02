@@ -53,7 +53,7 @@ public final class MyPassesTool extends PassTool {
      * @param pass The pass.
      * @return The line.
      */
-    static String describe(MCPass pass) {
+    public static String describe(MCPass pass) {
         Instant end = pass.getTimeEnd();
         return "- " + pass.getMcpassId() + (pass.isActive() ? " (active)" : "") + ": " + pass.getPoints()
             + " points, level " + pass.getLevel() + ", " + (end == null ? "never ends" : "ends " + end);

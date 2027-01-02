@@ -16,6 +16,7 @@ MCPass runs exactly the same and registers nothing.
 | `mcpass_unlock_reward` | `page`, `number` | Unlocks a reward of the caller's own active pass and takes what it costs. |
 | `mcpass_unlock_level` | none | Buys the next level of the caller's own active pass. |
 | `mcpass_activate_pass` | `pass` | Makes a pass the caller owns their active one. |
+| `mcpass_get_player_passes` | `player` | The passes of any player, by name or UUID, also offline: the active one, points, level, end and how many rewards they unlocked. |
 | `mcpass_give_pass` | `player`, `pass` | Gives an online player a pass. Also a reward of other plugins. |
 | `mcpass_give_key` | `player`, `pass`, `amount` | Gives an online player tradable keys of a pass; `amount` is 1 to 64, 1 when left out. Also a reward of other plugins. |
 | `mcpass_give_points` | `player`, `pass`, `amount` | Adds points to a pass an online player owns. Also a reward of other plugins. |
@@ -42,8 +43,8 @@ A person confirms every tool that changes something.
 The two `my` tools answer only for the caller. The caller must be an online
 player; the server, the console, or an unreadable caller gets
 `Error: This tool is only available to an in-game player.` The tools resolve the
-caller's pass account exactly as the plugin does: always the player account. No reading tool takes a player argument, so no tool can read another
-player's passes. The tools that take a player are for operators.
+caller's pass account exactly as the plugin does: always the player account. Only `mcpass_get_player_passes` reads another
+player's passes, and like every tool that takes a player it is for operators.
 
 ## How they are bound
 
@@ -72,6 +73,7 @@ restricted.
 | `mcpass_unlock_reward` | `mcpass.tool.mcpass_unlock_reward` | `true` |
 | `mcpass_unlock_level` | `mcpass.tool.mcpass_unlock_level` | `true` |
 | `mcpass_activate_pass` | `mcpass.tool.mcpass_activate_pass` | `true` |
+| `mcpass_get_player_passes` | `mcpass.tool.mcpass_get_player_passes` | `op` |
 | `mcpass_give_pass` | `mcpass.tool.mcpass_give_pass` | `op` |
 | `mcpass_give_key` | `mcpass.tool.mcpass_give_key` | `op` |
 | `mcpass_give_points` | `mcpass.tool.mcpass_give_points` | `op` |

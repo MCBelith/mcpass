@@ -11,6 +11,13 @@ public final class DefaultSettings {
           # labelled "Expired" in the Ended Passes menu).
           success_points: 100
 
+        # What players are told in the chat. A change counts without a restart.
+        alerts:
+          # true or false: they were given a pass or keys of a pass.
+          pass_received: true
+          # true or false: they were given points.
+          points_received: true
+
         # --- Rewards ---
         rewards:
           # What a reward costs when neither the reward nor its pass has a cost of its own. Several parts are divided by
