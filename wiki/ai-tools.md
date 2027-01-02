@@ -3,7 +3,7 @@
 [← Back to README](../README.md)
 
 When [MCAgents](https://github.com/MCPaimon/mcagents) is installed, MCPass
-registers its AI tools with it: three that read and six that change passes. The tools need MCAgents 9.0.0 or newer,
+registers its AI tools with it: four that read and eleven that change passes. The tools need MCAgents 9.0.0 or newer,
 which is a soft dependency: without it
 MCPass runs exactly the same and registers nothing.
 
@@ -12,14 +12,27 @@ MCPass runs exactly the same and registers nothing.
 | `mcpass_get_my_passes` | none | The calling player's own passes: id, whether it is active, points, level, and when it ends. |
 | `mcpass_get_my_active_pass` | none | The calling player's active pass, or that they have none. |
 | `mcpass_list_passes` | none | The ids of every pass the server defines, and the currency, price per level, and level cap of each pass that sells levels. Reads no player's data. |
-
+| `mcpass_read_pass` | `pass`, `page` | What a pass holds on a page, what each reward costs, when it started and when it ends or that it has no end, and how far the caller is. |
+| `mcpass_unlock_reward` | `page`, `number` | Unlocks a reward of the caller's own active pass and takes what it costs. |
 | `mcpass_unlock_level` | none | Buys the next level of the caller's own active pass. |
 | `mcpass_activate_pass` | `pass` | Makes a pass the caller owns their active one. |
 | `mcpass_give_pass` | `player`, `pass` | Gives an online player a pass. Also a reward of other plugins. |
 | `mcpass_give_key` | `player`, `pass`, `amount` | Gives an online player tradable keys of a pass; `amount` is 1 to 64, 1 when left out. Also a reward of other plugins. |
 | `mcpass_give_points` | `player`, `pass`, `amount` | Adds points to a pass an online player owns. Also a reward of other plugins. |
-| `mcpass_create_pass` | `pass`, `head_texture` | Creates a pass. |
-| `mcpass_rename_pass` | `pass`, `name` | Changes the name players see; the id stays. |
+| `mcpass_create_pass` | `pass`, `name`, `head_texture`, `starts`, `ends`, `cost`, `from_inventory` | Creates a pass. With `from_inventory` the items of the caller's inventory become its first page. |
+| `mcpass_edit_pass` | `pass`, `name`, `head_texture`, `starts`, `ends`, `cost` | Changes what is given and leaves the rest. The id stays. |
+| `mcpass_add_rewards` | `pass`, `page` | Copies the items of the caller's inventory to a new page, or to the page named. |
+| `mcpass_edit_reward` | `pass`, `page`, `numbers`, `cost`, `item` | Changes the cost or the item of rewards. The item is the one in the caller's hand, one of their inventory, a plain one, or none. |
+| `mcpass_delete_pass` | `pass` | Deletes a pass for everybody. |
+
+[Pass rewards](rewards.md) explains numbers, costs and times. You can ask like this:
+
+```
+/mcpass ask Create a pass summer with the items in my inventory that ends in 30 days
+/mcpass ask What is in the pass summer and when does it end?
+/mcpass ask Make number 44 of the pass summer cost 30 gold blocks and 10 zombies
+/mcpass ask Delete the pass summer
+```
 
 All are filed under the `mcpass` MCAgents category, and the three rewards also under `reward`.
 A person confirms every tool that changes something.
@@ -55,13 +68,18 @@ restricted.
 | `mcpass_list_passes` | `mcpass.tool.mcpass_list_passes` | `true` |
 | `mcpass_get_my_passes` | `mcpass.tool.mcpass_get_my_passes` | `true` |
 | `mcpass_get_my_active_pass` | `mcpass.tool.mcpass_get_my_active_pass` | `true` |
+| `mcpass_read_pass` | `mcpass.tool.mcpass_read_pass` | `true` |
+| `mcpass_unlock_reward` | `mcpass.tool.mcpass_unlock_reward` | `true` |
 | `mcpass_unlock_level` | `mcpass.tool.mcpass_unlock_level` | `true` |
 | `mcpass_activate_pass` | `mcpass.tool.mcpass_activate_pass` | `true` |
 | `mcpass_give_pass` | `mcpass.tool.mcpass_give_pass` | `op` |
 | `mcpass_give_key` | `mcpass.tool.mcpass_give_key` | `op` |
 | `mcpass_give_points` | `mcpass.tool.mcpass_give_points` | `op` |
 | `mcpass_create_pass` | `mcpass.tool.mcpass_create_pass` | `op` |
-| `mcpass_rename_pass` | `mcpass.tool.mcpass_rename_pass` | `op` |
+| `mcpass_edit_pass` | `mcpass.tool.mcpass_edit_pass` | `op` |
+| `mcpass_add_rewards` | `mcpass.tool.mcpass_add_rewards` | `op` |
+| `mcpass_edit_reward` | `mcpass.tool.mcpass_edit_reward` | `op` |
+| `mcpass_delete_pass` | `mcpass.tool.mcpass_delete_pass` | `op` |
 
 `mcpass.tool.*` grants every tool with a `true` default; deny one node to hide that tool from a player.
 
@@ -96,6 +114,15 @@ Both need `mcpass.log`, which operators have. Whoever has it can also ask the AI
 | `pass_type.saved` | audit | A kind of pass was created or changed. |
 | `pass_type.items_changed` | audit | A page of items was edited. |
 | `pass_type.price_changed` | audit | The currency, the price or the highest level changed. |
+| `pass_type.season_changed` | audit | The start, the end or the cost of a pass changed. |
+| `pass_type.reward_cost_changed` | audit | A reward got a cost, or uses the one of its pass again. |
+| `pass_type.deleted` | audit | A pass was deleted. |
+| `pass.reward_unlocked` | audit | A reward was paid: the pass, the page and the number. |
+| `pass.reward_locked` | audit | A payment failed, so the reward was locked again. |
+| `pass.reward_collected` | audit | The item was handed out. |
+| `pass.reward_kept_for_later` | audit | The inventory was full, so the item waits. |
+| `pass.points_spent` | audit | Points were paid for a reward. |
+| `pass.reward_taken` | event | A player asked for a reward, and how it went. |
 
 Every use of a command, every menu a player opens, every use of an AI tool, each changed setting, failed and slow
 database calls, warnings, the start and the stop are written too. The log never holds chat, passwords, tokens, keys,

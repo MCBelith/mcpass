@@ -21,6 +21,7 @@ updated: 2026-12-04
 | Config keys or environment variables | `wiki/environment.md` |
 | MCAgents tools | `wiki/ai-tools.md` |
 | Pass levels, currencies, `/pass` | `wiki/levels.md` |
+| Rewards, costs, tasks, when a pass runs | `wiki/rewards.md` |
 | Requirements | `wiki/requirements.md` |
 | Modules or architecture | `wiki/system.md` |
 

@@ -36,6 +36,8 @@ rather than the settings.
 | `mcpass.editor` | op | Opening the pass editor (`/mcpass editor`) and editing existing passes. |
 | `mcpass.create` | op | Creating a new pass id through the editor (`/mcpass editor <newPassId>`). |
 | `mcpass.get.any` | op | Getting the head of a pass you do not own with `/mcpass get`, which also needs `mcpass.get`. That head works for everybody. |
+| `mcpass.rewards`, `mcpass.info` | everyone | Seeing what a pass holds, see [Pass rewards](rewards.md). |
+| `mcpass.capture`, `mcpass.cost`, `mcpass.season`, `mcpass.delete` | op | Filling, pricing, timing and deleting a pass by command, see [Pass rewards](rewards.md). |
 | `mcpass.admin` | op | Admin commands, including `/mcpass texture` and `/mcpass currency` (see [Pass levels](levels.md)). |
 
 `/mcpass help` and tab completion show a player only the commands they may use, and the server hides
@@ -64,9 +66,9 @@ edit existing passes while reserving the creation of new pass ids for admins.
    or `/mcpass editor <passId>`.
 2. **Item editor.** The editor is a six-row menu titled
    `Pass {Id} Editor - Page {n}` (for example `Pass Vip Editor - Page 1`), so the
-   page number lives in the title rather than an item. The top five rows (slots
-   0–44) are a freely editable canvas; empty slots show a tooltip-less black
-   stained glass filler, and the bottom row is a control bar:
+   page number lives in the title rather than an item. The places 10 to 16 and
+   18 to 44 hold the rewards; every other place is locked. Empty places show a
+   tooltip-less black stained glass filler, and the bottom row is a control bar:
    - **In-memory countdown (slot 45)** — a clock showing how long this page stays
      in memory after operators leave it (see [In-memory page retention](#7-in-memory-page-retention)).
    - **Save (slot 46)** — an emerald block. Saving writes the page and immediately
@@ -90,7 +92,7 @@ edit existing passes while reserving the creation of new pass ids for admins.
 
 ## 4. How items are stored
 
-On **Save**, the canvas (slots 0–44) is serialized slot-for-slot to a Base64
+On **Save**, the rewards (10 to 16 and 18 to 44) is serialized slot-for-slot to a Base64
 string and written to the page's `contents` column, so every item keeps its
 exact position and custom layouts are preserved. Filler placeholders are stripped
 before saving — a pane you genuinely place (with its normal tooltip) is kept,

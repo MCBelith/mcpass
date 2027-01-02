@@ -9,6 +9,7 @@ metadata:
 # Edit the Items of a Pass in MCPass
 
 Operators lay out the items of a pass in pages of 45 slots. This skill reads and writes those pages.
+Players can unlock only the items at 10 to 16 and 18 to 44. Leave the other slots empty.
 
 ## When to Use
 

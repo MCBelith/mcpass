@@ -16,10 +16,11 @@ updated: 2027-01-02
 - Skills for developers of other plugins in `skills/`, and repository skills that stand alone: complete.
 - One API file, `MCPassProvider`: complete, see [[0008-one-api-file]].
 - Passes owned by the player account, many per account with one active: complete, see [[account-model]].
-- Storage backends `sqlite`, `mysql`, `postgresql`, `mongodb`, `central`: complete, see [[plugin-descriptors#Settings]]. `central` needs `MCEngine/server-axum` 1.0.0 or newer, see [[0009-central-routes-under-api-mcpass]].
+- Storage backends `sqlite`, `mysql`, `postgresql`, `mongodb`, `central`: complete, see [[plugin-descriptors#Settings]]. `central` needs `MCEngine/server-axum` 1.17.0 or newer, see [[0009-central-routes-under-api-mcpass]].
 - Shared `accounts` table with a foreign key from `mcpass_accounts`: complete, see [[0005-reference-shared-accounts-table]].
 - Pass levels bought in a per-pass MCEconomy currency (`/mcpass level`, `/mcpass unlock`, `/mcpass currency`): complete, see [[host-bridges#MCEconomy]].
-- Read-only MCAgents tools with permission nodes: complete, see [[host-bridges#MCAgents]].
+- MCAgents tools with permission nodes: complete, see [[host-bridges#MCAgents]].
+- Rewards with costs, tasks and seasons (`/mcpass rewards`, `/mcpass cost`, AI tools): complete, see [[0012-rewards-with-costs]].
 - Universal jar for SpigotMC, PaperMC and Folia: complete, see [[module-layout]].
 - Tradable pass keys (`/mcpass give`, `mcpass_give_key`), used up by whoever claims the pass: complete.
 - `/mcpass version check` and one check after every server start, through `PluginVersions` of MCLibs.

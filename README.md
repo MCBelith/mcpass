@@ -80,8 +80,9 @@ Detailed documentation lives on the project website: **<https://mcbelith.github.
 - [Developer API Usage](wiki/api.md) — integrating with `MCPassProvider`.
 - [Environment Variables](wiki/environment.md) — publishing/consuming config.
 - [System Architecture](wiki/system.md) — modules, storage, and platforms.
-- [AI Tools](wiki/ai-tools.md) — the read-only MCAgents tools.
+- [AI Tools](wiki/ai-tools.md) — the MCAgents tools that read and change passes.
 - [Pass Levels](wiki/levels.md) — selling pass levels for an MCEconomy currency.
+- [Pass Rewards](wiki/rewards.md) — rewards, what they cost, and when a pass runs.
 
 ## Skills
 
