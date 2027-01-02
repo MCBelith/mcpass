@@ -6,6 +6,18 @@ package io.github.mcbelith.mcpass.bukkit.commands;
  */
 public final class PassPermissions {
 
+    /** Listing every pass the server defines. */
+    public static final String ALL = "mcpass.all";
+
+    /** Giving a player a pass with {@code /mcpass grant}. */
+    public static final String GRANT = "mcpass.grant";
+
+    /** Adding points to a player's pass with {@code /mcpass points}. */
+    public static final String POINTS = "mcpass.points";
+
+    /** Changing the name of a pass with {@code /mcpass rename}. */
+    public static final String RENAME = "mcpass.rename";
+
     /** Opening the pass menu. */
     public static final String GUI = "mcpass.gui";
 

@@ -39,7 +39,7 @@ class PassVisibilityTest {
     @Test
     void aSubcommandWithoutItsNodeIsRefused() {
         for (String subcommand : List.of("gui", "menu", "get", "list", "active", "level", "unlock", "create",
-                "editor", "give", "texture", "currency")) {
+                "editor", "give", "texture", "currency", "all", "grant", "points", "rename")) {
             assertTrue(answerTo(subcommand).endsWith("You do not have permission to use that."), subcommand);
         }
     }

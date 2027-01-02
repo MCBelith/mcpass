@@ -4,13 +4,17 @@ import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
 import io.github.mcbelith.mcpass.bukkit.gui.PassItemEditor;
 import io.github.mcbelith.mcpass.bukkit.gui.PassSelectionMenu;
 import io.github.mcbelith.mcpass.bukkit.util.PassHeadItem;
+import io.github.mcbelith.mcpass.bukkit.util.Replies;
+import io.github.mcbelith.mcpass.tools.PassOrderPort;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The {@code /mcpass} subcommands that create, edit and hand out passes.
@@ -24,6 +28,8 @@ public final class PassAdminCommands {
     private final PassDefinitionActions definitions;
     private final PassItemEditor editor;
     private final PassSelectionMenu selection;
+    private final PassOrderPort orders;
+    private final Replies replies;
 
     /**
      * Creates the subcommands.
@@ -32,14 +38,19 @@ public final class PassAdminCommands {
      * @param definitions Creates passes and sets their heads.
      * @param editor The item editor.
      * @param selection The menu that picks a pass to edit.
+     * @param orders Gives passes and points and renames passes.
+     * @param replies Sends answers from any thread.
      */
     public PassAdminCommands(Plugin plugin, PlatformScheduler scheduler, PassDefinitionActions definitions,
-                             PassItemEditor editor, PassSelectionMenu selection) {
+                             PassItemEditor editor, PassSelectionMenu selection,
+                             PassOrderPort orders, Replies replies) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.definitions = definitions;
         this.editor = editor;
         this.selection = selection;
+        this.orders = orders;
+        this.replies = replies;
     }
 
     void create(CommandSender sender, String[] args) {
@@ -72,6 +83,31 @@ public final class PassAdminCommands {
                 definitions.setTexture(player, args[1].toLowerCase(Locale.ROOT), args[2]);
             }
         });
+    }
+
+    void grant(CommandSender sender, String[] args) {
+        if (CommandGuards.check(sender, args.length >= 3, "§cUsage: /mcpass grant <player> <passId>")) {
+            answer(sender, orders.give(args[1], args[2]));
+        }
+    }
+
+    void points(CommandSender sender, String[] args) {
+        if (!CommandGuards.check(sender, args.length >= 4 && args[3].matches("[0-9]{1,9}"),
+                "§cUsage: /mcpass points <player> <passId> <amount>")) {
+            return;
+        }
+        answer(sender, orders.givePoints(args[1], args[2], Integer.parseInt(args[3])));
+    }
+
+    void rename(CommandSender sender, String[] args) {
+        if (CommandGuards.check(sender, args.length >= 3, "§cUsage: /mcpass rename <passId> <new name>")) {
+            answer(sender, orders.rename(args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length))));
+        }
+    }
+
+    private void answer(CommandSender sender, CompletableFuture<String> answer) {
+        replies.reportFailure(sender, "§cThat did not work. Please try again.", answer.thenAccept(text ->
+            replies.send(sender, (text.startsWith("Error: ") ? "§c" + text.substring(7) : "§a" + text))));
     }
 
     void give(CommandSender sender, String[] args) {

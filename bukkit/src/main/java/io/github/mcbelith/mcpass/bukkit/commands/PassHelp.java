@@ -15,6 +15,7 @@ final class PassHelp {
         line(sender, PassPermissions.GET, "get <passId> §7— get the head of a pass you own");
         line(sender, PassPermissions.LIST, "list §7— list your passes");
         line(sender, PassPermissions.ACTIVE, "active §7— show your active pass");
+        line(sender, PassPermissions.ALL, "all §7— list every pass of the server");
         line(sender, PassPermissions.LEVEL, "level §7— your active pass's level and next level price");
         if (economy) {
             line(sender, PassPermissions.UNLOCK, "unlock §7— buy the next level of your active pass");
@@ -30,6 +31,9 @@ final class PassHelp {
         line(sender, PassPermissions.ADMIN,
             "currency <passId> <currency> <cost> <maxLevel> §7— sell levels for a currency");
         line(sender, PassPermissions.ADMIN, "currency <passId> none §7— stop selling levels");
+        line(sender, PassPermissions.GRANT, "grant <player> <passId> §7— give a player a pass");
+        line(sender, PassPermissions.POINTS, "points <player> <passId> <amount> §7— add points to a pass");
+        line(sender, PassPermissions.RENAME, "rename <passId> <new name> §7— change the name of a pass");
         line(sender, PassPermissions.VERSION, "version check §7— check for a newer version");
     }
 

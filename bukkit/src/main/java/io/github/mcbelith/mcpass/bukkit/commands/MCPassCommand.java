@@ -66,6 +66,10 @@ public final class MCPassCommand implements CommandExecutor {
         switch (subcommand) {
             case "give" -> admin.give(sender, args);
             case "get" -> get(sender, args);
+            case "all" -> all(sender);
+            case "grant" -> admin.grant(sender, args);
+            case "points" -> admin.points(sender, args);
+            case "rename" -> admin.rename(sender, args);
             case "list" -> list(sender);
             case "active" -> active(sender);
             case "create" -> admin.create(sender, args);
@@ -119,7 +123,7 @@ public final class MCPassCommand implements CommandExecutor {
                     return;
                 }
                 replies.send(player, "§bYour passes:");
-                owned.forEach(pass -> replies.send(player, "§8- §f" + pass.getMcpassId()
+                owned.forEach(pass -> replies.send(player, "§8- §f" + shown(pass.getMcpassId())
                     + (pass.isActive() ? " §a(active)" : "") + " §7— " + pass.getPoints() + " pts"));
             })));
     }
@@ -128,8 +132,26 @@ public final class MCPassCommand implements CommandExecutor {
         CommandGuards.asPlayer(sender, "§cOnly players can use that.", player ->
             replies.reportFailure(player, UNREADABLE, passes.getActivePass(account(player)).thenAccept(active ->
                 replies.send(player, active
-                    .map(pass -> "§bActive pass: §f" + pass.getMcpassId() + " §7— " + pass.getPoints() + " pts")
+                    .map(pass -> "§bActive pass: §f" + shown(pass.getMcpassId()) + " §7— " + pass.getPoints() + " pts")
                     .orElse("§7You have no active pass. Activate one with its pass head.")))));
+    }
+
+    /** Every pass the server defines, for anyone who may see the list. */
+    private void all(CommandSender sender) {
+        replies.reportFailure(sender, "§cCould not read the passes. Please try again.",
+            passes.getPassDefinitions().thenAccept(definitions -> {
+                replies.send(sender, definitions.isEmpty() ? "§7This server has no passes yet." : "§bPasses:");
+                definitions.forEach(definition -> replies.send(sender, "§8- §f" + definition.getId()
+                    + (definition.getName().equals(definition.getId()) ? "" : " §7(" + definition.getName() + "§7)")
+                    + (definition.sellsLevels() ? " §7— levels: " + definition.getLevelCost() + " "
+                        + definition.getCurrency() + ", up to " + definition.getMaxLevel() : "")));
+            }));
+    }
+
+    /** The name players see, and the id when it differs. */
+    private String shown(String passId) {
+        String title = menu.title(passId);
+        return title.equalsIgnoreCase(passId) ? passId : title + " §7(" + passId + ")§f";
     }
 
     private static Account account(Player player) {

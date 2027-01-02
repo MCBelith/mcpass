@@ -27,8 +27,11 @@ MCAgents and MCEconomy are optional. Both appear only under `softdepend:` in
   `MCPassLifecycle` registers them through the MCLibs `AgentServices`, which finds
   the service a running MCAgents provides, and `BukkitPassToolPort` gives them
   live data. Without MCAgents no tool is registered.
-* Every tool has a permission node `mcpass.tool.<tool name>`, all default `true`
-  under `mcpass.tool.*`. A new tool needs its node in `plugin.yml`.
+* Every tool has a permission node `mcpass.tool.<tool name>` in `plugin.yml`. A
+  node of a tool every player may use defaults to `true` under `mcpass.tool.*`;
+  an operator tool defaults to `op` and is not a child.
+* `commands/PassOrders` makes the changes both the commands and the tools offer.
+  Giving a pass or points is also a reward (`AgentTool.REWARD_CATEGORY`).
 
 ## MCEconomy
 

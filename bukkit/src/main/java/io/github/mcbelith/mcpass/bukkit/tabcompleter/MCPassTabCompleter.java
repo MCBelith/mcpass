@@ -53,6 +53,11 @@ public class MCPassTabCompleter implements TabCompleter {
             return filter(names, args[2]);
         }
 
+        if (args.length == 2 && (args[0].equalsIgnoreCase("grant") && sender.hasPermission(PassPermissions.GRANT)
+                || args[0].equalsIgnoreCase("points") && sender.hasPermission(PassPermissions.POINTS))) {
+            return filter(sender.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+
         // /mcpass currency <passId> <currency|none> <costPerLevel> <maxLevel>
         if (args[0].equalsIgnoreCase("currency") && sender.hasPermission(PassPermissions.ADMIN)) {
             return switch (args.length) {

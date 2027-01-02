@@ -43,7 +43,8 @@ public final class PassDefinitionsTool extends PassTool {
         }
         List<MCPassDefinition> sorted = definitions.stream()
             .sorted(java.util.Comparator.comparing(MCPassDefinition::getId)).toList();
-        List<String> ids = sorted.stream().map(MCPassDefinition::getId).toList();
+        List<String> ids = sorted.stream().map(definition -> definition.getName().equals(definition.getId())
+            ? definition.getId() : definition.getId() + " (shown as " + definition.getName() + ")").toList();
         StringBuilder answer = new StringBuilder("Passes on this server (" + ids.size() + "): " + String.join(", ", ids));
         for (MCPassDefinition definition : sorted) {
             if (definition.sellsLevels()) {

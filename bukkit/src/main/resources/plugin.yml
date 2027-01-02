@@ -10,7 +10,7 @@ commands:
     usage: /mcpass help
     aliases: [pass]
     # Any one of them is enough. The server hides the command from a player who has none.
-    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat;mcpass.log
+    permission: mcpass.gui;mcpass.list;mcpass.get;mcpass.get.any;mcpass.active;mcpass.level;mcpass.unlock;mcpass.all;mcpass.grant;mcpass.points;mcpass.rename;mcpass.editor;mcpass.create;mcpass.admin;mcpass.version;mcpass.ask;mcpass.chat;mcpass.log
 api-version: '1.20'
 folia-supported: true
 author: MCBelith
@@ -25,6 +25,8 @@ permissions:
       mcpass.tool.mcpass_list_passes: true
       mcpass.tool.mcpass_get_my_passes: true
       mcpass.tool.mcpass_get_my_active_pass: true
+      mcpass.tool.mcpass_unlock_level: true
+      mcpass.tool.mcpass_activate_pass: true
   mcpass.tool.mcpass_list_passes:
     description: Let the AI list the pass definitions.
     default: true
@@ -34,6 +36,36 @@ permissions:
   mcpass.tool.mcpass_get_my_active_pass:
     description: Let the AI read your active pass.
     default: true
+  mcpass.tool.mcpass_give_pass:
+    description: Let the AI give a player a pass.
+    default: op
+  mcpass.tool.mcpass_give_points:
+    description: Let the AI add points to a player's pass.
+    default: op
+  mcpass.tool.mcpass_create_pass:
+    description: Let the AI create a pass.
+    default: op
+  mcpass.tool.mcpass_rename_pass:
+    description: Let the AI rename a pass.
+    default: op
+  mcpass.tool.mcpass_unlock_level:
+    description: Let the AI buy the next level of your active pass.
+    default: true
+  mcpass.tool.mcpass_activate_pass:
+    description: Let the AI change your active pass.
+    default: true
+  mcpass.all:
+    description: List every pass of the server with /mcpass all
+    default: true
+  mcpass.grant:
+    description: Give a player a pass with /mcpass grant
+    default: op
+  mcpass.points:
+    description: Add points to a player's pass with /mcpass points
+    default: op
+  mcpass.rename:
+    description: Change the name of a pass with /mcpass rename
+    default: op
   mcpass.gui:
     description: Open the pass menu with /mcpass gui
     default: true

@@ -62,6 +62,14 @@ public final class PassGuiService {
     }
 
     /**
+     * @param passId A pass id.
+     * @return The name players see for it.
+     */
+    public String title(String passId) {
+        return heads.title(passId);
+    }
+
+    /**
      * Handles a click in a menu.
      * @param player The player who clicked.
      * @param holder The menu.
@@ -116,7 +124,7 @@ public final class PassGuiService {
             : List.of("§7Final status: " + (pass.getPoints() >= successPoints ? "§aSucceeded" : "§cExpired"),
                 "§7Points: §f" + pass.getPoints() + " §8/ " + successPoints,
                 "§7Ended: §f" + pass.getTimeEnd());
-        return heads.resolve(pass.getMcpassId(), "§b" + GuiItems.title(pass.getMcpassId()), lore);
+        return heads.resolve(pass.getMcpassId(), "§b" + heads.title(pass.getMcpassId()), lore);
     }
 
     private ItemStack activePassItem(MCPass active) {
@@ -124,7 +132,7 @@ public final class PassGuiService {
             return GuiItems.button(Material.BOOK, "§7No active pass", List.of("§8Activate one with its pass head"));
         }
         int percent = Math.clamp(Math.round(active.getPoints() * 100.0 / successPoints), 0, 100);
-        return heads.resolve(active.getMcpassId(), "§aActive: §b" + GuiItems.title(active.getMcpassId()), List.of(
+        return heads.resolve(active.getMcpassId(), "§aActive: §b" + heads.title(active.getMcpassId()), List.of(
             "§7Status: §aActive",
             "§7Points: §f" + active.getPoints(),
             "§7Progress: §f" + percent + "%",

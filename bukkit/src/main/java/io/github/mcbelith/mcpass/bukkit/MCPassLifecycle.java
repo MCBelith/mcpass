@@ -4,6 +4,7 @@ import io.github.mcbelith.mcpass.bukkit.agents.BukkitPassToolPort;
 import io.github.mcbelith.mcpass.bukkit.commands.MCPassCommand;
 import io.github.mcbelith.mcpass.bukkit.commands.PassAdminCommands;
 import io.github.mcbelith.mcpass.bukkit.commands.PassLevelCommands;
+import io.github.mcbelith.mcpass.bukkit.commands.PassOrders;
 import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import io.github.mcbelith.mcpass.bukkit.economy.MCEconomyBridge;
 import io.github.mcbelith.mcpass.bukkit.gui.PassDefinitionActions;
@@ -34,6 +35,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -54,6 +56,7 @@ final class MCPassLifecycle {
     private StorageBootstrap storage;
     private PlatformTask pageSweep;
     private PassLevelService levels;
+    private PassOrders orders;
 
     /**
      * @param plugin The plugin this starts and stops.
@@ -113,8 +116,9 @@ final class MCPassLifecycle {
         PassItemEditor editor = new PassItemEditor(scheduler, passes, definitions, pages, replies);
         PassSelectionMenu selection = new PassSelectionMenu(scheduler, passes, heads, replies);
 
+        orders = new PassOrders(plugin, passes, heads);
         plugin.getCommand("mcpass").setExecutor(new MCPassCommand(plugin, scheduler, passes, replies, menu,
-            new PassAdminCommands(plugin, scheduler, definitions, editor, selection),
+            new PassAdminCommands(plugin, scheduler, definitions, editor, selection, orders, replies),
             new PassLevelCommands(passes, replies)));
         plugin.getCommand("mcpass").setTabCompleter(new MCPassTabCompleter(passes::isEconomyAvailable));
         PluginVersions.enable(plugin, "mcpass", PassPermissions.VERSION);
@@ -126,11 +130,12 @@ final class MCPassLifecycle {
         }
     }
 
-    /** Offers the read-only AI tools to MCAgents, when it is running. */
+    /** Offers the AI tools to MCAgents, when it is running. */
     private void registerAgentTools(MCPassProvider passes) {
         AgentServices.find(plugin).ifPresent(service ->
             service.registerCategory(PassTools.CATEGORY_ID, PassTools.CATEGORY_DESCRIPTION));
-        List<AgentTool> tools = PassTools.all(new BukkitPassToolPort(plugin, passes));
+        List<AgentTool> tools = new ArrayList<>(PassTools.all(new BukkitPassToolPort(plugin, passes)));
+        tools.addAll(PassTools.orders(orders));
         AgentServices.register(plugin, tools);
     }
 }

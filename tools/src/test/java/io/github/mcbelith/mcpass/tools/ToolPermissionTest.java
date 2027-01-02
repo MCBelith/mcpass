@@ -14,6 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ToolPermissionTest {
 
     @Test
+    void changesAreConfirmedAndOnlyGiftsAreRewards() {
+        var tools = PassTools.orders(null);
+
+        assertEquals(6, tools.stream().filter(AgentTool::needsConfirmation).count());
+        assertEquals(java.util.List.of("mcpass_give_pass", "mcpass_give_points"), tools.stream()
+            .filter(tool -> tool.getCategories().contains(AgentTool.REWARD_CATEGORY)).map(AgentTool::getName).toList());
+        tools.forEach(tool -> assertEquals("mcpass.tool." + tool.getName(), tool.getPermission()));
+    }
+
+    @Test
     void registeredToolsKeepTheirNodes() {
         assertEquals(Map.of(
                 "mcpass_get_my_passes", "mcpass.tool.mcpass_get_my_passes",

@@ -20,16 +20,22 @@ public final class PassHeadResolver {
 
     private final Map<String, String> textureByPassId = new ConcurrentHashMap<>();
 
+    private final Map<String, String> nameByPassId = new ConcurrentHashMap<>();
+
     /**
-     * Reads every texture again. The menus change when the read completes.
+     * Reads every texture and name again. The menus change when the read completes.
      * @param passes The MCPass API.
      * @return A future that completes when read.
      */
     public CompletableFuture<Void> reload(MCPassProvider passes) {
         return passes.getPassDefinitions().thenAccept(definitions -> {
             textureByPassId.clear();
+            nameByPassId.clear();
             for (MCPassDefinition definition : definitions) {
                 put(definition.getId(), definition.getHeadTexture());
+                if (!definition.getName().equals(definition.getId())) {
+                    rename(definition.getId(), definition.getName());
+                }
             }
         });
     }
@@ -41,6 +47,25 @@ public final class PassHeadResolver {
      */
     public void put(String passId, String headTexture) {
         textureByPassId.put(passId.toLowerCase(Locale.ROOT), headTexture == null ? "" : headTexture);
+    }
+
+    /**
+     * Sets the display name of one pass.
+     * @param passId The pass id.
+     * @param name The name.
+     */
+    public void rename(String passId, String name) {
+        nameByPassId.put(passId.toLowerCase(Locale.ROOT), name);
+    }
+
+    /**
+     * Writes the name players see for a pass.
+     * @param passId The pass id.
+     * @return Its display name, or the id as a title when it has none.
+     */
+    public String title(String passId) {
+        String name = nameByPassId.get(passId.toLowerCase(Locale.ROOT));
+        return name != null ? name : GuiItems.title(passId);
     }
 
     /**

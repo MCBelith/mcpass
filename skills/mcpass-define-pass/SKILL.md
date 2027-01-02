@@ -107,10 +107,12 @@ public final class PassCatalogue {
      or blank for a plain head. The menus of MCPass show a texture saved by another plugin after a restart.
    - `CompletableFuture<Optional<MCPassDefinition>> getPassDefinition(String passId)`
    - `CompletableFuture<Collection<MCPassDefinition>> getPassDefinitions()`
+   - `CompletableFuture<Void> renamePass(String passId, String name)`: changes the name players see (MCPass
+     0.21.0 or newer). The id stays, so keep ids, not names.
 
 - `io.github.mcbelith.mcpass.api.model.MCPassDefinition`: `String getId()`, `String getHeadTexture()` (may be
   blank), `String getCurrency()` (blank when no levels are sold), `long getLevelCost()`, `int getMaxLevel()`,
-  `boolean sellsLevels()`.
+  `boolean sellsLevels()`, `String getName()` (the display name, the id when none was given; 0.21.0 or newer).
 - A pass id is a code such as `season1`. It is accepted in any case and stored lower-case.
 
 Every function may be called on any thread, a game thread included, and none blocks. A future completes on

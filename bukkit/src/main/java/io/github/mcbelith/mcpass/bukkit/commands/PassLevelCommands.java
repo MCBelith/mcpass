@@ -119,7 +119,7 @@ public final class PassLevelCommands {
             : "§7" + explain(state));
     }
 
-    private static String explain(LevelPurchase state) {
+    static String explain(LevelPurchase state) {
         return switch (state.status()) {
             case NO_ACTIVE_PASS -> "You have no active pass. Activate one with its pass head.";
             case ENDED -> "Pass " + state.passId() + " has ended.";

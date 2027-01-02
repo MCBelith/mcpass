@@ -3,4 +3,5 @@
 dependencies {
     compileOnly project(':api')
     compileOnly 'io.github.mcengine:mclibs-api:0.16.0'
+    compileOnly 'io.github.mcengine:mclibs-common:0.16.0'
 }

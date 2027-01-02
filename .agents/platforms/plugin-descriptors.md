@@ -23,7 +23,7 @@ The only `plugin.yml` is in `bukkit/src/main/resources/`, and the only setting d
 - `depend: [MCLibs]` and `softdepend: [MCAgents, MCEconomy, MCMultiverse, MCRealm]`.
 - Command `mcpass` with `aliases: [pass]`. Its `permission:` lists every command node, because any one of them is enough, and its `usage` names no subcommand, because the server prints it to everyone.
 - There is no `libraries:` block: MCLibs provides the database drivers, and the server Gson.
-- `permissions:` declares `mcpass.gui`, `mcpass.get`, `mcpass.list`, `mcpass.active`, `mcpass.level` and `mcpass.unlock` (default `true`), `mcpass.admin`, `mcpass.get.any`, `mcpass.editor`, `mcpass.create` and `mcpass.version` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool under `mcpass.tool.*`.
+- `permissions:` declares `mcpass.gui`, `mcpass.get`, `mcpass.list`, `mcpass.active`, `mcpass.level`, `mcpass.unlock` and `mcpass.all` (default `true`), `mcpass.grant`, `mcpass.points`, `mcpass.rename`, `mcpass.admin`, `mcpass.get.any`, `mcpass.editor`, `mcpass.create` and `mcpass.version` (default `op`) and one `mcpass.tool.<tool name>` node per AI tool (the ones every player may use under `mcpass.tool.*`).
 
 ## Settings
 
