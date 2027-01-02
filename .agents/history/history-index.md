@@ -10,6 +10,7 @@ updated: 2027-01-02
 
 ## 2027
 
+- 2027-01-02: [[2027-01-02-pass-names-and-rewards|Pass Names and Rewards]]
 - 2027-01-02: [[2027-01-02-unlock-without-economy|Unlock Without Economy]]
 - 2027-01-01: [[2027-01-01-code-defaults|Code Defaults and Shared Models]]
 
