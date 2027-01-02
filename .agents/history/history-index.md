@@ -10,6 +10,7 @@ updated: 2027-01-02
 
 ## 2027
 
+- 2027-01-02: [[2027-01-02-reward-items|Reward Items by Name]]
 - 2027-01-02: [[2027-01-02-pass-alerts|Pass Alerts and Player Lookup]]
 - 2027-01-02: [[2027-01-02-pass-rewards|Pass Rewards]]
 - 2027-01-02: [[2027-01-02-pass-keys|Pass Keys]]
