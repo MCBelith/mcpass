@@ -62,6 +62,22 @@ public final class MCEconomyBridge implements PassEconomy {
         }
     }
 
+    @Override
+    public CompletableFuture<Void> deposit(Account account, String currency, long amount,
+                                           String referenceType, String referenceId) {
+        try {
+            MCEconomyProvider provider = provider();
+            Currency handle = provider == null ? null : provider.getCurrency(currency);
+            if (handle == null) {
+                return CompletableFuture.failedFuture(new IllegalStateException("MCEconomy cannot give the payment back"));
+            }
+            return provider.addBalance(account.type(), account.uuid(), handle, amount, LogScope.RECEIVE,
+                UUID.randomUUID(), referenceType, referenceId).thenAccept(balance -> { });
+        } catch (RuntimeException | LinkageError e) {
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
     /** Looked up on each use, so an MCEconomy that is enabled later is found. */
     private MCEconomyProvider provider() {
         Plugin economy = plugin.getServer().getPluginManager().getPlugin(PLUGIN_NAME);

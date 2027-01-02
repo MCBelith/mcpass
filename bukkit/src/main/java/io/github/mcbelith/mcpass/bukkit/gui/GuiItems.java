@@ -4,6 +4,7 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,6 +46,17 @@ final class GuiItems {
             item.setItemMeta(meta);
         }
         return item;
+    }
+
+    /**
+     * Writes a length of time.
+     * @param left The time.
+     * @return Days, hours and minutes, such as {@code 2d 3h 4m}.
+     */
+    static String length(Duration left) {
+        long days = left.toDays();
+        int hours = left.toHoursPart();
+        return (days > 0 ? days + "d " : "") + (days > 0 || hours > 0 ? hours + "h " : "") + left.toMinutesPart() + "m";
     }
 
     /**

@@ -1,11 +1,13 @@
 package io.github.mcbelith.mcpass.bukkit.storage;
 
 import io.github.mcbelith.mcpass.api.db.IMCPassDB;
+import io.github.mcbelith.mcpass.api.db.PassRewardStore;
 import io.github.mcbelith.mcpass.common.MCPassManager;
 import io.github.mcbelith.mcpass.common.PassLogEntries;
 import io.github.mcengine.mclibs.bukkit.log.PluginLogs;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformScheduler;
 import io.github.mcengine.mclibs.bukkit.scheduler.PlatformTask;
+import io.github.mcengine.mclibs.common.log.PluginLog;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.Plugin;
 
@@ -30,15 +32,18 @@ public final class StorageBootstrap {
     private final PlatformScheduler scheduler;
     private final String type;
     private final IMCPassDB database;
+    private final PassRewardStore rewards;
     private final AtomicBoolean attemptRunning = new AtomicBoolean();
     private volatile boolean ready;
     private volatile PlatformTask retry;
 
-    StorageBootstrap(Logger logger, PlatformScheduler scheduler, String type, IMCPassDB database) {
+    StorageBootstrap(Logger logger, PlatformScheduler scheduler, String type, IMCPassDB database,
+                     PassRewardStore rewards) {
         this.logger = logger;
         this.scheduler = scheduler;
         this.type = type;
         this.database = database;
+        this.rewards = rewards;
     }
 
     /**
@@ -50,9 +55,11 @@ public final class StorageBootstrap {
      */
     public static StorageBootstrap create(Plugin plugin, PlatformScheduler scheduler) {
         String type = plugin.getConfig().getString("database.type", "sqlite");
+        IMCPassDB database = MCPassManager.createDatabase(type, options(plugin, type));
+        PluginLog log = PluginLogs.of(plugin);
         return new StorageBootstrap(plugin.getLogger(), scheduler, type,
-            PluginLogs.of(plugin).observe(IMCPassDB.class, MCPassManager.createDatabase(type, options(plugin, type)),
-                PassLogEntries::describe));
+            log.observe(IMCPassDB.class, database, PassLogEntries::describe),
+            log.observe(PassRewardStore.class, database.rewards(), PassLogEntries::describe));
     }
 
     /**
@@ -61,6 +68,11 @@ public final class StorageBootstrap {
      */
     public IMCPassDB database() {
         return database;
+    }
+
+    /** {@return the storage of the rewards, whose changes are logged} */
+    public PassRewardStore rewards() {
+        return rewards;
     }
 
     /**
@@ -83,7 +95,7 @@ public final class StorageBootstrap {
         if (ready || !attemptRunning.compareAndSet(false, true)) {
             return;
         }
-        database.initializeSchema().thenCompose(done -> warmUp.get()).whenComplete((done, error) -> {
+        database.initializeSchema().thenCompose(done -> rewards.initializeRewards()).thenCompose(done -> warmUp.get()).whenComplete((done, error) -> {
             attemptRunning.set(false);
             if (error == null) {
                 ready = true;

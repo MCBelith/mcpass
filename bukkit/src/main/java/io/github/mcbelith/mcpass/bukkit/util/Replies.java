@@ -45,6 +45,16 @@ public final class Replies {
     }
 
     /**
+     * Sends the answer of an order, which an AI tool gives the same way.
+     * @param sender The recipient.
+     * @param answer The answer; one that starts with {@code Error:} is a refusal.
+     */
+    public void answer(CommandSender sender, CompletableFuture<String> answer) {
+        reportFailure(sender, "§cThat did not work. Please try again.", answer.thenAccept(text ->
+            send(sender, text.startsWith("Error: ") ? "§c" + text.substring(7) : "§a" + text)));
+    }
+
+    /**
      * Tells a sender when work they asked for fails, and logs why.
      * @param sender The recipient.
      * @param text The message.

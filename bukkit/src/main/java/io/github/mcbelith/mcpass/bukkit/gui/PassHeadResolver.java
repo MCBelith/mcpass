@@ -59,6 +59,20 @@ public final class PassHeadResolver {
     }
 
     /**
+     * Forgets a deleted pass.
+     * @param passId The pass id.
+     */
+    public void remove(String passId) {
+        textureByPassId.remove(passId.toLowerCase(Locale.ROOT));
+        nameByPassId.remove(passId.toLowerCase(Locale.ROOT));
+    }
+
+    /** {@return the id of every pass, in order} */
+    public List<String> ids() {
+        return textureByPassId.keySet().stream().sorted().toList();
+    }
+
+    /**
      * Writes the name players see for a pass.
      * @param passId The pass id.
      * @return Its display name, or the id as a title when it has none.

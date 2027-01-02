@@ -32,6 +32,7 @@ public final class MCPassCommand implements CommandExecutor {
     private final PassGuiService menu;
     private final PassAdminCommands admin;
     private final PassLevelCommands levels;
+    private final PassRewardCommands rewards;
 
     /**
      * Creates the command.
@@ -42,9 +43,11 @@ public final class MCPassCommand implements CommandExecutor {
      * @param menu The pass menu.
      * @param admin The administrative subcommands.
      * @param levels The pass level subcommands.
+     * @param rewards The reward subcommands.
      */
     public MCPassCommand(Plugin plugin, PlatformScheduler scheduler, MCPassProvider passes, Replies replies,
-                         PassGuiService menu, PassAdminCommands admin, PassLevelCommands levels) {
+                         PassGuiService menu, PassAdminCommands admin, PassLevelCommands levels,
+                         PassRewardCommands rewards) {
         this.plugin = plugin;
         this.scheduler = scheduler;
         this.passes = passes;
@@ -52,6 +55,7 @@ public final class MCPassCommand implements CommandExecutor {
         this.menu = menu;
         this.admin = admin;
         this.levels = levels;
+        this.rewards = rewards;
     }
 
     @Override
@@ -76,6 +80,12 @@ public final class MCPassCommand implements CommandExecutor {
             case "gui" -> CommandGuards.asPlayer(sender, "§cOnly players can open the pass menu.", menu::open);
             case "editor" -> admin.editor(sender, args);
             case "texture" -> admin.texture(sender, args);
+            case "rewards" -> rewards.rewards(sender, args);
+            case "info" -> rewards.info(sender, args);
+            case "capture" -> rewards.capture(sender, args);
+            case "cost" -> rewards.cost(sender, args);
+            case "season" -> rewards.season(sender, args);
+            case "delete" -> rewards.delete(sender, args);
             case "level" -> levels.level(sender);
             case "unlock" -> levels.unlock(sender);
             case "currency" -> levels.currency(sender, args);

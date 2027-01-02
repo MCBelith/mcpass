@@ -2,6 +2,7 @@ package io.github.mcbelith.mcpass.bukkit.tabcompleter;
 
 import io.github.mcbelith.mcpass.bukkit.commands.PassPermissions;
 import io.github.mcbelith.mcpass.bukkit.commands.PassSubcommands;
+import io.github.mcbelith.mcpass.common.reward.TaskType;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
@@ -10,25 +11,32 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Tab completion for {@code /mcpass}.
  *
- * <p>Completes the first-level subcommands, hiding the ones the sender has
- * no permission for, and offers online player names for the target argument of
- * {@code give}.</p>
+ * <p>Completes the subcommands the sender may use, and the passes, players, times and costs they take.</p>
  */
 public class MCPassTabCompleter implements TabCompleter {
 
+    /** The subcommands whose first argument is a pass. */
+    private static final Set<String> NAMES_PASS = Set.of("get", "rewards", "info", "editor", "capture", "cost", "season",
+        "delete", "give", "rename", "texture", "currency");
+
     private final BooleanSupplier economy;
+    private final Supplier<List<String>> passIds;
 
     /**
      * Creates the completer.
      * @param economy Whether MCEconomy runs, asked at each completion.
+     * @param passIds The ids of every pass, asked at each completion.
      */
-    public MCPassTabCompleter(BooleanSupplier economy) {
+    public MCPassTabCompleter(BooleanSupplier economy, Supplier<List<String>> passIds) {
         this.economy = economy;
+        this.passIds = passIds;
     }
 
     /** {@inheritDoc} */
@@ -41,6 +49,25 @@ public class MCPassTabCompleter implements TabCompleter {
                 subs.remove("unlock");
             }
             return filter(subs, args[0]);
+        }
+
+        if (!PassSubcommands.isAllowed(sender, args[0].toLowerCase(Locale.ROOT))) {
+            return List.of();
+        }
+        if (args.length == 2 && NAMES_PASS.contains(args[0].toLowerCase(Locale.ROOT))) {
+            return filter(passIds.get(), args[1]);
+        }
+        if (args.length > 2) {
+            List<String> more = switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "cost" -> cost(args);
+                case "season" -> args.length == 3 ? List.of("now", "none") : args.length == 4 ? List.of("30d", "90d", "none")
+                    : List.of();
+                case "delete" -> args.length == 3 ? List.of("confirm") : List.of();
+                default -> null;
+            };
+            if (more != null) {
+                return filter(more, args[args.length - 1]);
+            }
         }
 
         // /mcpass give <passId> [player] — complete online player names for the
@@ -69,6 +96,25 @@ public class MCPassTabCompleter implements TabCompleter {
         }
 
         return List.of();
+    }
+
+    /** cost <passId> <page> <numbers> <cost...> or cost <passId> default <cost...> */
+    private static List<String> cost(String[] args) {
+        if (args.length == 3) {
+            return List.of("default", "1");
+        }
+        boolean ofPass = args[2].equalsIgnoreCase("default");
+        if (args.length == 4 && !ofPass) {
+            return List.of("all", "10-16", "18-26", "27-35", "36-44");
+        }
+        List<String> parts = new ArrayList<>(List.of("points:1000", "currency:", "item:", "free"));
+        for (TaskType type : TaskType.values()) {
+            parts.add(type.code() + ":");
+        }
+        if (args.length == 5 && !ofPass) {
+            parts.add("default");
+        }
+        return parts;
     }
 
     /**

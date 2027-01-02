@@ -11,6 +11,14 @@ public final class DefaultSettings {
           # labelled "Expired" in the Ended Passes menu).
           success_points: 100
 
+        # --- Rewards ---
+        rewards:
+          # What a reward costs when neither the reward nor its pass has a cost of its own. Several parts are divided by
+          # spaces: points:1000, currency:star:5, item:iron_ingot:22, and things to do such as kill:zombie:10,
+          # mine:iron_ore:50, place:stone:20, collect:emerald:300, craft:bread:16, fish:any:5, eat:apple:3,
+          # walk_chunks:250 and play_minutes:60. free is nothing. Used from the next start.
+          default_cost: "points:1000"
+
         # --- GUI ---
         GUI:
           # Minutes an editor item page is kept in memory after the last operator
@@ -54,7 +62,7 @@ public final class DefaultSettings {
 
         # Central server owning all pass data, used when database.type is "central".
         # Every game server on the network points at the same MCEngine/server-axum
-        # deployment, version 1.0.0 or newer.
+        # deployment, version 1.17.0 or newer.
         central_server:
           # Base URL of the central server (no trailing slash). https, or http only to this machine.
           url: "https://server.com"

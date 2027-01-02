@@ -13,7 +13,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.InventoryHolder;
 
 /**
- * Keeps the pass selection and the editor's control bar read-only, and passes
+ * Keeps the pass selection and the editor read-only outside its rewards, and passes
  * clicks in them on.
  */
 public final class PassEditorListener implements Listener {
