@@ -27,8 +27,8 @@ public final class PassTools {
      * What the category holds, written for the AI model.
      */
     public static final String CATEGORY_DESCRIPTION =
-        "The server's passes (season, event and membership passes): read the caller's own passes and points, "
-            + "and the passes the server offers.";
+        "The server's passes (season, event and membership passes) with their rewards: read, create, edit, delete, give, "
+            + "activate them and unlock rewards.";
 
     /**
      * The answer to a caller that is not an online player.
@@ -80,13 +80,6 @@ public final class PassTools {
                     "\"player\",\"pass\",\"amount\""), reward,
                 (arguments, caller) -> port.givePoints(text(arguments, "player"), text(arguments, "pass"),
                     ToolArguments.integer(arguments, "amount", 0, 0, Integer.MAX_VALUE))),
-            new PassOrderTool("mcpass_create_pass", "Create a new pass definition.",
-                schema(pass + ",\"head_texture\":{\"type\":\"string\",\"description\":\"Base64 head texture, optional\"}",
-                    "\"pass\""), own,
-                (arguments, caller) -> port.create(text(arguments, "pass"), text(arguments, "head_texture"))),
-            new PassOrderTool("mcpass_rename_pass", "Change the name players see for a pass. Its id stays.",
-                schema(pass + ",\"name\":{\"type\":\"string\",\"maxLength\":64}", "\"pass\",\"name\""), own,
-                (arguments, caller) -> port.rename(text(arguments, "pass"), text(arguments, "name"))),
             new PassOrderTool("mcpass_unlock_level",
                 "Buy the next level of the calling player's own active pass. It costs the player money.",
                 schema("", ""), own,
@@ -105,7 +98,7 @@ public final class PassTools {
         return ToolArguments.text(arguments, name);
     }
 
-    private static String schema(String properties, String required) {
+    static String schema(String properties, String required) {
         return "{\"type\":\"object\",\"properties\":{" + properties + "},\"required\":[" + required
             + "],\"additionalProperties\":false}";
     }

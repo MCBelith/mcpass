@@ -9,9 +9,16 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
 
-/** One tool that changes passes. A person confirms every call an AI makes. */
+/** One tool that works on passes. A person confirms every call an AI makes, unless it only reads. */
 record PassOrderTool(String name, String description, String schema, List<String> categories,
+                     boolean needsConfirmation,
                      BiFunction<Map<String, Object>, ToolCaller, CompletableFuture<String>> work) implements AgentTool {
+
+    /** A tool that changes something. */
+    PassOrderTool(String name, String description, String schema, List<String> categories,
+                  BiFunction<Map<String, Object>, ToolCaller, CompletableFuture<String>> work) {
+        this(name, description, schema, categories, true, work);
+    }
 
     @Override
     public String getName() {
@@ -36,11 +43,6 @@ record PassOrderTool(String name, String description, String schema, List<String
     @Override
     public String getPermission() {
         return "mcpass.tool." + this.name;
-    }
-
-    @Override
-    public boolean needsConfirmation() {
-        return true;
     }
 
     @Override
